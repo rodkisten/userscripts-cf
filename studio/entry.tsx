@@ -302,7 +302,7 @@ function Studio() {
       .catch(() => setCopied(false));
   };
 
-  if (inspectorActive) return <><button type="button" onClick={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }}>← Studio</button><RodCodeWorkspace /></>;
+  if (inspectorActive) return <RodCodeWorkspace onBack={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }} />;
 
   return (
     <div className="studio-shell">

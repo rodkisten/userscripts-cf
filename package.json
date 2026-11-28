@@ -44,7 +44,9 @@
     "imports:preview": "node scripts/migrate-import-aliases.mjs",
     "imports:migrate": "node scripts/migrate-import-aliases.mjs --write",
     "imports:check": "node scripts/migrate-import-aliases.mjs --check",
-    "build:studio": "node build/design-system.mjs"
+    "build:studio": "node build/design-system.mjs",
+    "test:studio": "vitest run --config studio/vitest.config.ts",
+    "verify:studio": "pnpm run test:studio && pnpm run build:studio"
   },
   "devDependencies": {
     "@babel/parser": "8.1.2",

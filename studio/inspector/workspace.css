@@ -10,11 +10,11 @@
           --green: var(--success);
           --yellow: var(--warning);
           --red: var(--destructive);
-          --accent-subtle: rgba(59, 130, 246, 0.15);
-          --accent-hover: #2563eb;
-          --panel-hover: #27272a;
-          --panel-active: #3f3f46;
-          --font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          --accent-subtle: color-mix(in srgb, var(--primary) 15%, transparent);
+          --accent-hover: var(--primary);
+          --panel-hover: var(--secondary);
+          --panel-active: var(--input);
+          --font: Geist, system-ui, sans-serif;
           --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
         .rod-workspace, .rod-workspace * { box-sizing: border-box; }
@@ -162,8 +162,8 @@
         .rod-workspace .cm-editor .cm-line { padding-right: 8px; }
         .rod-workspace .cm-editor:not(.cm-focused) .cm-selectionBackground { background: var(--panel-2) !important; }
 
-       .rod-workspace @media(max-width:390px) { .rod-workspace .search-panel { gap:3px; padding:5px; } .rod-workspace .search-action { padding:3px 6px; } }
-       .rod-workspace @media (max-width: 739px) {
+       @media(max-width:390px) { .rod-workspace .search-panel { gap:3px; padding:5px; } .rod-workspace .search-action { padding:3px 6px; } }
+       @media (max-width: 739px) {
           .rod-workspace .sidebar { position: absolute; top: 0; bottom: 0; left: 0; z-index: 12; width: min(86vw, 330px); transform: translateX(-101%); transition: transform .18s ease; box-shadow: 10px 0 30px rgba(0,0,0,0.6); }
           .rod-workspace.sidebar-open .sidebar { transform: translateX(0); }
           .rod-workspace #overlay { position: absolute; z-index: 11; inset: 0; background: rgba(0,0,0,0.6); }
@@ -173,5 +173,5 @@
           .rod-workspace #crumb { display: none; }
           .rod-workspace .language { max-width: 106px; }
         }
-       .rod-workspace @media (min-width: 740px) { .rod-workspace #explorer-toggle { display: none; } }
-       .rod-workspace @media (prefers-reduced-motion: reduce) { .rod-workspace .sidebar, .rod-workspace #toast { transition: none; } }
+       @media (min-width: 740px) { .rod-workspace #explorer-toggle { display: none; } }
+       @media (prefers-reduced-motion: reduce) { .rod-workspace .sidebar, .rod-workspace #toast { transition: none; } }

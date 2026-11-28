@@ -4,18 +4,12 @@ import workspaceCss from "./workspace.css?inline";
 import { customHighlightStyle, getLanguageExtension, refreshDecorationEffect, searchRefreshEffect } from "./editor";
 import { DomTreeItem } from "./DomTreeItem";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { EditorState, Compartment, StateEffect } from '@codemirror/state';
+import { EditorState, Compartment } from '@codemirror/state';
 import { EditorView, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine, keymap, ViewPlugin, Decoration } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { foldGutter, foldKeymap, foldAll, unfoldAll, bracketMatching, indentOnInput, HighlightStyle, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
+import { foldGutter, foldKeymap, foldAll, unfoldAll, bracketMatching, indentOnInput } from '@codemirror/language';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { html } from '@codemirror/lang-html';
-import { javascript } from '@codemirror/lang-javascript';
-import { css } from '@codemirror/lang-css';
-import { json } from '@codemirror/lang-json';
-import { markdown } from '@codemirror/lang-markdown';
-import { tags } from '@lezer/highlight';
 import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from '@tanstack/virtual-core';
 
 // ============================================================================
@@ -68,7 +62,7 @@ import { decodeBase64Utf8, encodeBase64UrlUtf8, parseHash, detectLanguage, langF
 // MAIN APPLICATION COMPONENT
 // ============================================================================
 
-export default function RodCodeWorkspace() {
+export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const defaultBaseUrl = useMemo(() => window.location.href.split('#')[0], []);
 
   const { filesMap, setFilesMap, openTabs, setOpenTabs, activeId, setActiveId, explicitBase, setExplicitBase, fileFilter, setFileFilter, baseUrlInput, setBaseUrlInput, openUrlInput, setOpenUrlInput } = useProjectState(defaultBaseUrl, ROOT_ID);
@@ -1250,6 +1244,7 @@ export default function RodCodeWorkspace() {
       {/* HEADER / TOPBAR */}
       <header className="topbar">
         <div className="titlebar">
+          {onBack && <button type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}>←</button>}
           <button
             id="explorer-toggle"
             type="button"
