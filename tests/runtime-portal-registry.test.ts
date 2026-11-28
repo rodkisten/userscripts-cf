@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Window } from "happy-dom";
-import { createPortalRegistry, createPortalId, type PortalTarget } from "../src/core/portal-registry.js";
+import { createPortalRegistry, createPortalId, type PortalTarget } from "@/core/portal-registry.js";
 
 describe("React portal registry ownership", () => {
   it("keeps snapshots stable until a registry mutation", async () => {
