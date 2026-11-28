@@ -5,7 +5,6 @@
           --panel-3: var(--secondary);
           --border: var(--input);
           --text: var(--foreground);
-          --muted: var(--muted-foreground);
           --accent: var(--primary);
           --green: var(--success);
           --yellow: var(--warning);
@@ -31,12 +30,12 @@
         .rod-workspace .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
         .rod-workspace .brand-mark { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--panel-3); color: var(--accent); font: bold 13px var(--mono); border: 1px solid var(--border); }
         .rod-workspace .brand-name { font-weight: 700; font-size: 13px; letter-spacing: -.3px; white-space: nowrap; color: var(--text); }
-        .rod-workspace #crumb { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+        .rod-workspace #crumb { overflow: hidden; color: var(--muted-foreground); text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
         .rod-workspace .icon-button, .rod-workspace .toolbar button, .rod-workspace .sidebar button, .rod-workspace .tabs button, .rod-workspace .refs button {
           border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text);
           min-height: 27px; padding: 3px 8px; transition: background .15s ease, border-color .15s ease;
         }
-        .rod-workspace .icon-button:hover, .rod-workspace .toolbar button:hover, .rod-workspace .sidebar button:hover, .rod-workspace .tabs button:hover, .rod-workspace .refs button:hover { background: var(--panel-3); border-color: var(--muted); }
+        .rod-workspace .icon-button:hover, .rod-workspace .toolbar button:hover, .rod-workspace .sidebar button:hover, .rod-workspace .tabs button:hover, .rod-workspace .refs button:hover { background: var(--panel-3); border-color: var(--muted-foreground); }
         .rod-workspace .icon-button { flex: none; display: grid; place-items: center; font-size: 14px; width: 29px; padding: 0; }
         .rod-workspace .icon-button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-subtle); }
         .rod-workspace .language { max-width: 118px; min-width: 90px; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; min-height: 28px; font-size: 11px; }
@@ -49,48 +48,48 @@
 
         .rod-workspace .main { display: flex; position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
         .rod-workspace .sidebar { width: 250px; flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--border); }
-        .rod-workspace .sidebar-heading { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 12px 12px 8px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-        .rod-workspace .sidebar-heading button { background: transparent; min-height: 25px; border: 0; padding: 1px 5px; color: var(--muted); }
+        .rod-workspace .sidebar-heading { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 12px 12px 8px; color: var(--muted-foreground); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+        .rod-workspace .sidebar-heading button { background: transparent; min-height: 25px; border: 0; padding: 1px 5px; color: var(--muted-foreground); }
         .rod-workspace .sidebar-search { margin: 1px 10px 10px; width: calc(100% - 20px); min-height: 33px; border: 1px solid var(--border); background: var(--panel-2); border-radius: 6px; padding: 7px 9px; color: var(--text); font-size: 12px; }
         .rod-workspace .sidebar-search:focus { border-color: var(--accent); outline: none; }
         .rod-workspace .tree { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
-        .rod-workspace .section-title { display: flex; gap: 7px; align-items: center; padding: 8px 11px; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: var(--muted); }
+        .rod-workspace .section-title { display: flex; gap: 7px; align-items: center; padding: 8px 11px; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: var(--muted-foreground); }
         .rod-workspace .section-title small { font-weight: 500; opacity: .8; }
         .rod-workspace .file-row { display: grid; grid-template-columns: 15px minmax(0, 1fr) 14px; align-items: center; gap: 7px; width: 100%; min-height: 40px; padding: 7px 10px 7px 13px; border: none !important; border-radius: 0 !important; text-align: left; background: transparent !important; }
         .rod-workspace .file-row[data-active="true"] { background: var(--panel-2) !important; box-shadow: inset 2px 0 var(--accent); }
         .rod-workspace .file-row:hover { background: var(--panel-2) !important; }
         .rod-workspace .file-row:active { background: var(--panel-3) !important; }
-        .rod-workspace .file-icon { font-size: 11px; font-family: var(--mono); font-weight: 700; color: var(--muted); }
+        .rod-workspace .file-icon { font-size: 11px; font-family: var(--mono); font-weight: 700; color: var(--muted-foreground); }
         .rod-workspace .file-row[data-kind="css"] .file-icon { color: var(--accent); }
         .rod-workspace .file-row[data-kind="js"] .file-icon { color: var(--yellow); }
         .rod-workspace .file-info { overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
         .rod-workspace .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
-        .rod-workspace .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted); }
+        .rod-workspace .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted-foreground); }
         .rod-workspace .file-state { text-align: right; font-size: 11px; color: var(--green); }
         .rod-workspace .file-state[data-status="error"] { color: var(--red); }
         .rod-workspace .file-state[data-status="loading"] { color: var(--yellow); }
         .rod-workspace .sidebar-bottom { border-top: 1px solid var(--border); flex: none; padding: 10px; display: grid; gap: 7px; background: var(--panel); }
-        .rod-workspace .sidebar-bottom label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+        .rod-workspace .sidebar-bottom label { font-size: 10px; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; }
         .rod-workspace .base-input-row, .rod-workspace .open-url-row { display: flex; gap: 5px; }
         .rod-workspace .sidebar-bottom input { min-width: 0; width: 100%; border: 1px solid var(--border); background: var(--panel-2); padding: 7px 9px; border-radius: 6px; color: var(--text); font-size: 12px; }
         .rod-workspace .sidebar-bottom input:focus { border-color: var(--accent); outline: none; }
         .rod-workspace .sidebar-bottom button { flex: none; padding: 0 8px; }
-        .rod-workspace .base-note { color: var(--muted); font-size: 10px; line-height: 1.45; }
+        .rod-workspace .base-note { color: var(--muted-foreground); font-size: 10px; line-height: 1.45; }
         .rod-workspace #overlay { display: none; }
 
         .rod-workspace .workbench { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
         .rod-workspace .tabs { flex: none; display: flex; gap: 1px; overflow-x: auto; min-height: 31px; background: var(--panel); border-bottom: 1px solid var(--border); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .rod-workspace .tabs .tab { border: 0; border-right: 1px solid var(--border); border-radius: 0; background: var(--panel); color: var(--muted); display: flex; align-items: center; gap: 7px; min-width: 108px; max-width: 210px; white-space: nowrap; padding: 7px 12px; min-height: 31px; }
+        .rod-workspace .tabs .tab { border: 0; border-right: 1px solid var(--border); border-radius: 0; background: var(--panel); color: var(--muted-foreground); display: flex; align-items: center; gap: 7px; min-width: 108px; max-width: 210px; white-space: nowrap; padding: 7px 12px; min-height: 31px; }
         .rod-workspace .tabs .tab:hover { background: var(--panel-2); color: var(--text); }
         .rod-workspace .tabs .tab[data-active="true"] { background: var(--bg); color: var(--text); box-shadow: inset 0 2px var(--accent); }
         .rod-workspace .tab .tab-name { overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
         .rod-workspace .tab .tab-close { font-size: 14px; opacity: .65; line-height: 1; padding: 3px 5px; margin-right: -5px; border-radius: 4px; }
         .rod-workspace .tab .tab-close:hover { background: var(--panel-3); opacity: 1; }
         .rod-workspace .refs { min-height: 29px; max-height: 35px; display: flex; gap: 5px; align-items: center; flex: none; padding: 4px 9px; border-bottom: 1px solid var(--border); background: var(--panel); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .rod-workspace .refs-label { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+        .rod-workspace .refs-label { font-size: 10px; font-weight: 700; color: var(--muted-foreground); white-space: nowrap; }
         .rod-workspace .refs button { flex: none; min-height: 26px; padding: 3px 8px; font: 11px var(--mono); color: var(--text); background: var(--panel-2); border-color: var(--border); }
-        .rod-workspace .refs button:hover { background: var(--panel-3); border-color: var(--muted); }
-        .rod-workspace .refs .no-refs { font-size: 11px; color: var(--muted); white-space: nowrap; }
+        .rod-workspace .refs button:hover { background: var(--panel-3); border-color: var(--muted-foreground); }
+        .rod-workspace .refs .no-refs { font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
 
         .rod-workspace #inspector-dom { min-height: 100%; color: var(--text); }
         .rod-workspace .dom-tools { display: flex; gap: 5px; align-items: center; padding: 8px; position: sticky; top: 0; background: var(--panel); z-index: 3; border-bottom: 1px solid var(--border); }
@@ -105,20 +104,20 @@
         .rod-workspace .dom-tag { color: var(--accent); }
         .rod-workspace .dom-attr { color: var(--yellow); }
         .rod-workspace .dom-string { color: var(--green); }
-        .rod-workspace .dom-punc { color: var(--muted); }
-        .rod-workspace .dom-comment { color: var(--muted); font-style: italic; }
+        .rod-workspace .dom-punc { color: var(--muted-foreground); }
+        .rod-workspace .dom-comment { color: var(--muted-foreground); font-style: italic; }
         .rod-workspace .dom-children { margin-left: 15px; border-left: 1px solid var(--border); }
         .rod-workspace #dom-details { border-top: 1px solid var(--border); background: var(--panel); padding: 10px; overflow-wrap: anywhere; white-space: pre-wrap; font: 11px/1.5 var(--mono); color: var(--text); }
         .rod-workspace #dom-details button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-top: 7px; }
         .rod-workspace #dom-details button:hover { background: var(--panel-3); }
         .rod-workspace .inspector-nav { display: flex; gap: 4px; overflow: auto; padding: 5px 8px; background: var(--panel); border-bottom: 1px solid var(--border); flex: none; }
-        .rod-workspace .inspector-nav button { flex: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; font-size: 11px; padding: 6px 9px; }
+        .rod-workspace .inspector-nav button { flex: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted-foreground); border-radius: 6px; font-size: 11px; padding: 6px 9px; }
         .rod-workspace .inspector-nav button:hover { color: var(--text); background: var(--panel-3); }
         .rod-workspace .inspector-nav button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); border-color: var(--accent); }
         .rod-workspace #inspector-output { flex: 1; min-height: 0; overflow: auto; font: 12px/1.5 var(--mono); background: var(--bg); color: var(--text); }
         .rod-workspace #inspector-output details { border-bottom: 1px solid var(--border); padding: 9px; overflow-wrap: anywhere; background: var(--panel); }
         .rod-workspace #inspector-output summary { color: var(--accent); cursor: pointer; }
-        .rod-workspace #inspector-output pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); margin: 6px 0 0; }
+        .rod-workspace #inspector-output pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted-foreground); margin: 6px 0 0; }
 
         .rod-workspace .editor-area { flex: 1; position: relative; min-width: 0; min-height: 0; }
         .rod-workspace #editor, .rod-workspace #fallback { display: block; width: 100%; height: 100%; overflow: hidden; }
@@ -128,33 +127,33 @@
         .rod-workspace .cm-editor { height: 100%; width: 100%; font-size: 13px; min-width: 0; }
         .rod-workspace .cm-scroller { height: 100%; overflow-x: auto !important; overflow-y: auto !important; line-height: 1.58; font-family: var(--mono) !important; -webkit-overflow-scrolling: touch; }
         .rod-workspace .cm-content { padding: 10px 0 40px; min-width: max-content; caret-color: var(--accent) !important; }
-        .rod-workspace .cm-gutters { flex-shrink: 0; background: var(--panel) !important; color: var(--muted) !important; border-right: 1px solid var(--border) !important; }
-        .rod-workspace .cm-foldGutter { width: 21px; font-size: 16px; color: var(--muted); }
+        .rod-workspace .cm-gutters { flex-shrink: 0; background: var(--panel) !important; color: var(--muted-foreground) !important; border-right: 1px solid var(--border) !important; }
+        .rod-workspace .cm-foldGutter { width: 21px; font-size: 16px; color: var(--muted-foreground); }
         .rod-workspace .cm-foldGutter .cm-gutterElement { min-width: 20px; cursor: pointer; touch-action: manipulation; }
         .rod-workspace .cm-activeLine, .rod-workspace .cm-activeLineGutter { background: var(--panel-2) !important; }
         .rod-workspace .cm-selectionBackground { background: var(--panel-3) !important; }
-        .rod-workspace .cm-resource-link { color: var(--accent) !important; text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 3px; cursor: pointer; }
+        .rod-workspace .cm-resource-link { color: var(--accent) !important; text-decoration: underline dotted var(--muted-foreground) 1px; text-underline-offset: 3px; cursor: pointer; }
         .rod-workspace .cm-resource-link:hover { background: var(--panel-2); text-decoration-style: solid; }
 
-        .rod-workspace .footer { flex: none; display: flex; align-items: center; gap: 9px; justify-content: space-between; min-height: 30px; padding: 5px 11px calc(5px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--panel); color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+        .rod-workspace .footer { flex: none; display: flex; align-items: center; gap: 9px; justify-content: space-between; min-height: 30px; padding: 5px 11px calc(5px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--panel); color: var(--muted-foreground); font-size: 10px; font-variant-numeric: tabular-nums; }
         .rod-workspace #status { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .rod-workspace #position { flex: none; white-space: nowrap; }
         .rod-workspace #toast { position: fixed; z-index: 30; left: 50%; bottom: calc(49px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100vw - 20px); padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-3); color: var(--text); font-size: 12px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity .15s; }
         .rod-workspace #toast[data-show="true"] { opacity: 1; }
-        .rod-workspace .empty-tree { padding: 8px 14px 16px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+        .rod-workspace .empty-tree { padding: 8px 14px 16px; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
 
         .rod-workspace .search-results { flex: none; height: 138px; overflow: auto; position: relative; background: var(--panel); border-bottom: 1px solid var(--border); overscroll-behavior: contain; }
         .rod-workspace .search-results-inner { position: relative; width: 100%; }
         .rod-workspace .search-result { position: absolute; left: 0; right: 0; height: 32px; display: flex; gap: 9px; align-items: center; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; padding: 0 12px; font: 11px var(--mono); }
         .rod-workspace .search-result[data-active="true"] { background: var(--panel-3); color: var(--text); border-left: 2px solid var(--accent); }
         .rod-workspace .search-result-line { color: var(--accent); flex: none; min-width: 48px; }
-        .rod-workspace .search-result-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+        .rod-workspace .search-result-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted-foreground); }
         .rod-workspace .search-panel { flex: none; padding: 7px 9px; gap: 5px; align-items: center; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; }
         .rod-workspace .search-input { flex: 1 1 125px; min-width: 80px; max-width: 100%; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text); padding: 4px 9px; font-size: 14px; outline: none; }
         .rod-workspace .search-input:focus { border-color: var(--accent); }
-        .rod-workspace .search-count { color: var(--muted); font: 11px var(--mono); white-space: nowrap; min-width: 37px; text-align: center; }
+        .rod-workspace .search-count { color: var(--muted-foreground); font: 11px var(--mono); white-space: nowrap; min-width: 37px; text-align: center; }
         .rod-workspace .search-action { min-height: 28px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text); font-size: 12px; }
-        .rod-workspace .search-action:hover { background: var(--panel-3); border-color: var(--muted); }
+        .rod-workspace .search-action:hover { background: var(--panel-3); border-color: var(--muted-foreground); }
         .rod-workspace .search-action[aria-pressed="true"] { background: var(--panel-3); color: var(--text); border-color: var(--accent); }
         .rod-workspace .search-action:disabled { opacity: .4; }
         .rod-workspace .cm-search-match { background: rgba(234, 179, 8, 0.15); border-bottom: 1px solid var(--yellow); }

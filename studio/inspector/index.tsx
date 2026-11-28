@@ -1,3 +1,4 @@
+import { Input } from "../../src/runtime/react-ui/uai/input";
 import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
@@ -1356,7 +1357,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               ✕
             </WorkspaceButton>
           </div>
-          <input
+          <Input
             className="sidebar-search"
             type="search"
             placeholder="Filtrar arquivos…"
@@ -1432,7 +1433,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           <div className="sidebar-bottom">
             <label htmlFor="base-url">URL base para caminhos relativos</label>
             <div className="base-input-row">
-              <input
+              <Input
                 id="base-url"
                 type="url"
                 spellCheck={false}
@@ -1451,7 +1452,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             </div>
             <label htmlFor="url-input">Abrir HTML por URL (CORS)</label>
             <div className="open-url-row">
-              <input
+              <Input
                 id="url-input"
                 type="url"
                 spellCheck={false}
@@ -1526,7 +1527,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               {inspectorTab === 'dom' && (
                 <section id="inspector-dom">
                   <div className="dom-tools">
-                    <input
+                    <Input
                       type="search"
                       placeholder="Buscar CSS selector ou texto…"
                       autoComplete="off"
@@ -1705,7 +1706,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               {/* SEARCH PANEL */}
               {searchOpen && (
                 <div className="search-panel" role="search" aria-label="Buscar no código">
-                  <input
+                  <Input
                     ref={searchInputRef}
                     className="search-input"
                     type="search"

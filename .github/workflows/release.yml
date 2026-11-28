@@ -541,12 +541,17 @@ jobs:
           USERSCRIPTS_PREVIEW_URL: https://userscripts-playground.migos.club
         run: node build/preview-userscripts.mjs
 
+      - name: Test Studio utilities
+        run: pnpm run test:studio
+
       - name: Restore design-system build
         id: design-system
         uses: actions/cache@v4
         with:
-          path: dist/design-system.js
-          key: pages-design-system-v1-${{ hashFiles('studio/**', 'src/**', 'build/design-system.mjs', 'build/css-modules.mjs', 'build/styles.mjs', 'build/runtime-helpers.mjs', 'build/svg.mjs', 'vite.config.js', 'package.json', 'pnpm-lock.yaml') }}
+          path: |
+            dist/design-system.js
+            dist/design-system.css
+          key: pages-design-system-v2-${{ hashFiles('studio/**', 'src/**', 'build/design-system.mjs', 'build/css-modules.mjs', 'build/styles.mjs', 'build/runtime-helpers.mjs', 'build/svg.mjs', 'vite.config.js', 'package.json', 'pnpm-lock.yaml') }}
 
       - name: Generate static playground
         env:

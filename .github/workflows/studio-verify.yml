@@ -1,8 +1,5 @@
 name: Studio Verify
 on:
-  push:
-    branches: [main]
-    paths: ['studio/**', 'src/**', 'build/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/studio-verify.yml']
   pull_request:
     paths: ['studio/**', 'src/**', 'build/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/studio-verify.yml']
   workflow_dispatch:
