@@ -1,3 +1,4 @@
+import { structureDocument } from "../../src/shared/inspector/structure";
 import { readPayload } from "../../src/shared/inspector/protocol";
 import { Input } from "../../src/runtime/react-ui/uai/input";
 import { WorkspaceButton } from "./WorkspaceButton";
@@ -845,14 +846,21 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
-        resetProject(payload.html || '', { lang: 'html', name: 'index.html', base: payload.url || '' });
+        if (payload.structure) {
+          const structure = structureDocument(payload.structure);
+          setDomDoc(structure);
+          setDomExpandedNodes(new Set([structure.documentElement]));
+          setInspectorTab('dom');
+        } else if (payload.html) {
+          resetProject(payload.html, { lang: 'html', name: 'index.html', base: payload.url || '' });
+        }
         setDiagnosticsData({
           url: payload.url,
           title: payload.title,
           time: payload.time,
           userAgent: payload.userAgent,
           htmlLength: (payload.html || '').length,
-          domExported: Boolean(payload.html),
+          domExported: Boolean(payload.html || payload.structure),
         });
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));

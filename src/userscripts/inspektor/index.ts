@@ -1,3 +1,4 @@
+import { captureStructure, elementPath } from "../../shared/inspector/structure";
 import { INSPECTOR_ORIGIN as ORIGIN, INSPECTOR_URL as TARGET, envelope, readCommand } from "../../shared/inspector/protocol";
 import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
 import { observePageConsole } from "../../runtime/console-observer.js";
@@ -205,7 +206,8 @@ export default {
         title: document.title,
         time: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        html: "", // Raw DOM may contain passwords, tokens and personal information.
+        html: "", // Never export raw DOM.
+        structure: captureStructure(document.documentElement),
         network: [...network],
         console: [...logs],
       });
@@ -352,6 +354,7 @@ export default {
         kind: "selection",
         session,
         selector,
+        path: elementPath(node, document.documentElement) ?? undefined,
         tag: selection.tag,
         attributes: selection.attributes,
       });

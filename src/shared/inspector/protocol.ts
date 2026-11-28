@@ -1,7 +1,8 @@
+import type { DomStructure } from "./structure";
 export const INSPECTOR_ORIGIN = "https://userscripts-playground.migos.club";
 export const INSPECTOR_URL = INSPECTOR_ORIGIN + "/design-system.html#dom-inspector";
 export type InspectorPayload =
-  | { kind: "snapshot"; session: string; url: string; title: string; time: string; userAgent: string; html: string; network: unknown[]; console: unknown[] }
+  | { kind: "snapshot"; session: string; url: string; title: string; time: string; userAgent: string; html: string; structure?: DomStructure; network: unknown[]; console: unknown[] }
   | { kind: "event"; session: string; channel: "network" | "console"; data: unknown }
   | { kind: "selection"; session: string; selector: string; tag?: string; attributes?: string[]; path?: number[] };
 export type InspectorCommand = { kind: "ready" | "pick" } | { kind: "highlight"; selector: string };
