@@ -373,8 +373,8 @@ jobs:
           package-manager: pnpm
           install: "false"
           cache: "false"
+          script: ":"
 
-      - uses: pnpm/action-setup@v4
       - name: Bootstrap CI tooling
         run: pnpm install --no-frozen-lockfile
 

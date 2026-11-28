@@ -112,6 +112,8 @@ jobs:
           node-version: "24"
           package-manager: pnpm
           install: "false"
+          cache: "false"
+          script: ":"
 
       # The release workflow can recover from package.json updates merged without
       # a matching lockfile. The version commit below persists the repaired lock.
