@@ -167,16 +167,20 @@ export function inlineCSSModules() {
       // Segunda etapa de otimização: mescla regras idênticas não-adjacentes
       // (especialmente útil após a injeção dos estilos base compartilhados).
       const originalCSS = result.code.toString();
-      const optimized = deduplicateCSS(originalCSS);
-      const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);
+      
+      // @INFO: removed because lightningcss already does it
+      // const optimized = deduplicateCSS(originalCSS);
+      // const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);
 
+      /*
       if (savedBytes > 0) {
         console.info(
           `[css-dedup] ${path.basename(cssPath)}: ${optimized.merged} merged rules, ${savedBytes} bytes saved`,
         );
       }
+      */
 
-      return `export const css = ${JSON.stringify(optimized.css)}; export default ${JSON.stringify(classes)};`;
+      return `export const css = ${JSON.stringify(originalCSS)}; export default ${JSON.stringify(classes)};`;
     },
   };
 }
