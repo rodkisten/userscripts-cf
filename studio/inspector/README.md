@@ -134,7 +134,7 @@ Commands use a flat envelope:
 | Script → Studio | event | session, channel (network / console / events), data |
 | Script → Studio | selection | session, selector, optional tag, attribute names and numeric element path |
 
-The script creates a UUID per initialization. The Studio accepts messages from window.opener with HTTP(S) origins and pins the first snapshot origin and session. The userscript checks the exact Studio origin and popup window reference. The initial ready uses a wildcard because the opener origin is not known yet; subsequent pick/highlight commands target the pinned origin. Validation in readPayload/readCommand is shallow, not a complete schema or authentication layer. The page and opener are not trusted security principals.
+The script creates a UUID per initialization. The Studio accepts messages from window.opener with HTTP(S) origins and pins the first snapshot origin and session. The userscript checks the exact Studio origin and popup window reference. The initial ready uses a wildcard because the opener origin is not known yet; subsequent pick/highlight commands target the pinned origin. Validation in readPayload/readCommand includes bounded recursive structural checks, history limits, session length and selection path checks. Event data remains loosely typed; this is not an authentication layer. The page and opener are not trusted security principals.
 
 ## 5. Capture and lifecycle
 
@@ -230,7 +230,7 @@ Manual smoke checklist:
 - Actual CI green status and Safari behavior are unverified at this baseline.
 - Reconnect/heartbeat and explicit session recovery are not implemented.
 - Full snapshots are still transported; introduce versioned deltas and recovery snapshots.
-- Add stronger recursive protocol validation, rate limits and privacy review.
+- Add channel-specific event schemas, rate limits and privacy review.
 - Add unit coverage for structural reconciliation and transport state.
 - Complete stable-ID bidirectional selection, tree virtualization and shared UI migration.
 - Add opt-in sanitized event payloads and listener lifecycle diagnostics; no replay without explicit safeguards.
