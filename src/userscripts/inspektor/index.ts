@@ -212,6 +212,16 @@ export default {
         console: [...logs],
       });
 
+    let structureTimer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new MutationObserver(() => {
+      if (!popup || popup.closed || structureTimer !== undefined) return;
+      structureTimer = setTimeout(() => {
+        structureTimer = undefined;
+        if (popup && !popup.closed) send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+      }, 750);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+
     const open = () => {
       // Depende exclusivamente do evento "ready" enviado pelo popup ao montar
       popup = window.open(TARGET, "_blank");
@@ -428,6 +438,8 @@ export default {
 
     ctx.onDispose(() => {
       cancelPick();
+      observer.disconnect();
+      if (structureTimer !== undefined) clearTimeout(structureTimer);
       stopFetch();
       stopXHR();
       stopConsole();

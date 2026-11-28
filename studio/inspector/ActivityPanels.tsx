@@ -1,3 +1,4 @@
+import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import React from 'react';
 export function ActivityPanels({ inspectorTab, networkEvents, consoleEvents, diagnosticsData }) {
 return <>
@@ -8,7 +9,7 @@ return <>
                       <summary>
                         {`${entry.method || 'GET'} ${entry.status ?? '…'} ${entry.url || ''}`}
                       </summary>
-                      <pre>{JSON.stringify(entry, null, 2)}</pre>
+                      <ObjectInspector data={entry} options={{ expandDepth: 1 }} />
                     </details>
                   ))}
                 </div>
@@ -19,18 +20,14 @@ return <>
                   {consoleEvents.map((entry, idx) => (
                     <details key={idx}>
                       <summary>{`${entry.level || 'log'} · ${entry.time || ''}`}</summary>
-                      <pre>{JSON.stringify(entry, null, 2)}</pre>
+                      <ObjectInspector data={entry} options={{ expandDepth: 1 }} />
                     </details>
                   ))}
                 </div>
               )}
 
               {inspectorTab === 'diagnostics' && (
-                <pre id="inspector-diagnostics" style={{ padding: '12px' }}>
-                  {diagnosticsData
-                    ? JSON.stringify(diagnosticsData, null, 2)
-                    : 'Aguardando snapshot do Rod Inspector…'}
-                </pre>
+                <div id="inspector-diagnostics" className="p-3">{diagnosticsData ? <ObjectInspector data={diagnosticsData} options={{ expandDepth: 1 }} /> : "Aguardando snapshot do Rod Inspector…"}</div>
               )}
 </>;
 }

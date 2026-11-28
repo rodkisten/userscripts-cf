@@ -1,3 +1,4 @@
+import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import { structureDocument } from "../../src/shared/inspector/structure";
 import { readPayload } from "../../src/shared/inspector/protocol";
 import { Input } from "../../src/runtime/react-ui/uai/input";
@@ -826,7 +827,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           try {
             if (payload.selector) target = domDoc.querySelector(payload.selector);
           } catch {}
-          const resolved = target || domByPath(payload.path, domDoc.documentElement);
+          const resolved = target || (Array.isArray(payload.path) ? domByPath(payload.path, domDoc.documentElement) : null);
           if (resolved) {
             const chain = new Set();
             let curr = resolved;
@@ -864,6 +865,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         });
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));
+      } else if (payload.kind === 'structure' && payload.session === inspectorSessionRef.current) {
+        const next = structureDocument(payload.structure);
+        setDomDoc(next);
+        setDomExpandedNodes(new Set([next.documentElement]));
+        setDomSelectedNode(null);
       } else if (payload.kind === 'event' && payload.session === inspectorSessionRef.current) {
         if (payload.channel === 'network') {
           setNetworkEvents((prev) => [...prev.slice(-599), payload.data]);
@@ -1610,7 +1616,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     <div className="dom-tools">
                       <code>{remoteSelection.selector}</code>
                       <WorkspaceButton onClick={() => window.opener?.postMessage({ rodInspector: 1, kind: "highlight", selector: remoteSelection.selector }, openerOriginRef.current)}>Localizar na página</WorkspaceButton>
-                      <span>{remoteSelection.attributes?.join(", ")}</span>
+                      <ObjectInspector data={remoteSelection} options={{ expandDepth: 1 }} />
                     </div>
                   )}
                   {domSelectedNode && (
