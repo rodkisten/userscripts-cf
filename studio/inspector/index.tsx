@@ -69,7 +69,7 @@ function encodeBase64UrlUtf8(value) {
 
 function parseHash() {
   const raw = window.location.hash.slice(1);
-  if (!raw) return null;
+  if (!raw || raw === 'dom-inspector') return null;
   const isParams = /^(?:code|b64|base64|url|lang|base|name)=/i.test(raw) || /&(?:code|b64|base64|url)=/i.test(raw);
   const params = isParams ? new URLSearchParams(raw) : null;
   const value = params ? params.get('code') ?? params.get('b64') ?? params.get('base64') : decodeURIComponent(raw);
@@ -364,7 +364,7 @@ function DomTreeItem({
             {Array.from(node.attributes)
               .slice(0, 16)
               .map((attr) => (
-                <React.Fragment key="{attr.name}">
+                <React.Fragment key={attr.name}>
                   <span className="dom-attr"> {attr.name}</span>
                   <span className="dom-punc">=&quot;</span>
                   <span className="dom-string">{attr.value.slice(0, 180)}</span>
@@ -384,7 +384,7 @@ function DomTreeItem({
       {hasChildren && isExpanded && (
         <div className="dom-children" role="group">
           {children.slice(0, 600).map((child, idx) => (
-            <DomTreeItem expandedSet="{expandedSet}" key="{idx}" node="{child}" onSelect="{onSelect}" onToggle="{onToggle}" selectedNode="{selectedNode}"/>
+            <DomTreeItem expandedSet={expandedSet} key={idx} node={child} onSelect={onSelect} onToggle={onToggle} selectedNode={selectedNode}/>
           ))}
           {children.length > 600 && <span className="dom-comment">… mais nós omitidos</span>}
         </div>
@@ -1893,7 +1893,7 @@ export default function RodCodeWorkspace() {
               </p>
             ) : (
               groupedTree.map((group) => (
-                <React.Fragment key="{group.kind}">
+                <React.Fragment key={group.kind}>
                   <div className="section-title">
                     {group.name}
                     <small> {group.files.length}</small>
@@ -2084,7 +2084,7 @@ export default function RodCodeWorkspace() {
                   <div id="dom-tree" role="tree" aria-label="Árvore DOM">
                     {domSearchMatches ? (
                       domSearchMatches.map((node, i) => (
-                        <DomTreeItem expandedSet="{domExpandedNodes}" key="{i}" node="{node}" onSelect="{setDomSelectedNode}" onToggle="{(targetNode)" selectedNode="{domSelectedNode}"> {
+                        <DomTreeItem expandedSet={domExpandedNodes} key={i} node={node} onSelect={setDomSelectedNode} onToggle="{(targetNode)" selectedNode={domSelectedNode}> {
                             setDomExpandedNodes((prev) => {
                               const next = new Set(prev);
                               if (next.has(targetNode)) next.delete(targetNode);
@@ -2095,7 +2095,7 @@ export default function RodCodeWorkspace() {
                         />
                       ))
                     ) : domDoc?.documentElement ? (
-                      <DomTreeItem expandedSet="{domExpandedNodes}" node="{domDoc.documentElement}" onSelect="{setDomSelectedNode}" onToggle="{(targetNode)" selectedNode="{domSelectedNode}"> {
+                      <DomTreeItem expandedSet={domExpandedNodes} node={domDoc.documentElement} onSelect={setDomSelectedNode} onToggle="{(targetNode)" selectedNode={domSelectedNode}> {
                           setDomExpandedNodes((prev) => {
                             const next = new Set(prev);
                             if (next.has(targetNode)) next.delete(targetNode);
