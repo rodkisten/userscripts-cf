@@ -8,7 +8,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import { format } from "prettier";
-import { AgentReporter, ansi } from "../scripts/utils/ci-logger.mjs";
+import { AgentReporter, ansi } from "@rodkisten/uai/logger";
 import { build as viteBuild } from "vite";
 
 import { stripBuildComments } from "./strip-comments.mjs";
@@ -32,8 +32,8 @@ const brotliAsync = promisify(brotliCompress);
 // ============================================================================
 // // @TODO: Mover para build/vitest-reporter.mjs
 // ============================================================================
-export { isCI } from "../scripts/utils/ci-logger.mjs";
-export { AgentReporter as BuildReporter } from "../scripts/utils/ci-logger.mjs";
+export { isCI } from "@rodkisten/uai/logger";
+export { AgentReporter as BuildReporter } from "@rodkisten/uai/logger";
 
 export const fmt = {
   duration: (ms) => (ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`),
