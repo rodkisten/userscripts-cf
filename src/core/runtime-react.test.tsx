@@ -183,15 +183,17 @@ describe("createRuntime (runtime-react)", () => {
         id: "test-script-ctx",
         name: "Test Script Context",
         match: "*://*/*",
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              host: HTMLDivElement;
-              mountReact(el: React.ReactElement): () => void;
-            };
-          }).ui;
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                host: HTMLDivElement;
+                mountReact(el: React.ReactElement): () => void;
+              };
+            }).ui;
 
-          disposePortal = ui.mountReact(<ContextReader />);
+            disposePortal = ui.mountReact(<ContextReader />);
+          },
         },
       };
 
@@ -225,14 +227,16 @@ describe("createRuntime (runtime-react)", () => {
         id: "shadow-target-script",
         name: "Shadow Target Script",
         match: "*://*/*",
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              mountReact(el: React.ReactElement, target?: ShadowRoot): () => void;
-            };
-          }).ui;
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                mountReact(el: React.ReactElement, target?: ShadowRoot): () => void;
+              };
+            }).ui;
 
-          disposePortal = ui.mountReact(<div className="inside-shadow">Shadow Content</div>, externalShadow);
+            disposePortal = ui.mountReact(<div className="inside-shadow">Shadow Content</div>, externalShadow);
+          },
         },
       };
 
@@ -260,20 +264,22 @@ describe("createRuntime (runtime-react)", () => {
         id: "style-script-a",
         name: "Style Script A",
         match: "*://*/*",
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              style(css: string): HTMLStyleElement;
-              pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
-              mount(node: Node): Node;
-            };
-          }).ui;
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                style(css: string): HTMLStyleElement;
+                pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
+                mount(node: Node): Node;
+              };
+            }).ui;
 
-          createdShadowStyle = ui.style(".box { color: red; }");
-          createdPageStyle = ui.pageStyle("body { --accent: blue; }", { id: "shared-page-style" });
-          const span = document.createElement("span");
-          span.textContent = "raw-node";
-          ui.mount(span);
+            createdShadowStyle = ui.style(".box { color: red; }");
+            createdPageStyle = ui.pageStyle("body { --accent: blue; }", { id: "shared-page-style" });
+            const span = document.createElement("span");
+            span.textContent = "raw-node";
+            ui.mount(span);
+          },
         },
       };
 
@@ -281,15 +287,17 @@ describe("createRuntime (runtime-react)", () => {
         id: "style-script-b",
         name: "Style Script B",
         match: "*://*/*",
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
-            };
-          }).ui;
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
+              };
+            }).ui;
 
-          // Atualiza o mesmo <style id="shared-page-style">
-          ui.pageStyle("body { --accent: green; }", { id: "shared-page-style" });
+            // Atualiza o mesmo <style id="shared-page-style">
+            ui.pageStyle("body { --accent: green; }", { id: "shared-page-style" });
+          },
         },
       };
 
@@ -317,16 +325,18 @@ describe("createRuntime (runtime-react)", () => {
         id: "register-styles-script",
         name: "Register Styles Script",
         match: "*://*/*",
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              root: ShadowRoot;
-              registerStyles(...styles: string[]): () => void;
-            };
-          }).ui;
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                root: ShadowRoot;
+                registerStyles(...styles: string[]): () => void;
+              };
+            }).ui;
 
-          disposeStyles = ui.registerStyles(".btn { display: inline-flex; }");
-          expect(ui.root).toBeInstanceOf(ShadowRoot);
+            disposeStyles = ui.registerStyles(".btn { display: inline-flex; }");
+            expect(ui.root).toBeInstanceOf(ShadowRoot);
+          },
         },
       };
 
@@ -347,10 +357,12 @@ describe("createRuntime (runtime-react)", () => {
         id: "aborted-script",
         name: "Aborted Script",
         match: "*://*/*",
-        setup(ctx) {
-          capturedMountReact = (ctx as unknown as {
-            ui: { mountReact(el: React.ReactElement): () => void };
-          }).ui.mountReact;
+        module: {
+          init(ctx) {
+            capturedMountReact = (ctx as unknown as {
+              ui: { mountReact(el: React.ReactElement): () => void };
+            }).ui.mountReact;
+          },
         },
       };
 
