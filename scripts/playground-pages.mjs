@@ -17,7 +17,7 @@ import {
 const PLAYGROUND_URL = 'https://userscripts-playground.migos.club/';
 
 const RELEVANT_CHANGE_PATTERN =
-  /^(src\/|playground\/|studio\/|build\/|hosting\/|assets\/|package(-lock)?\.json$|userscripts\.config\.js$|distribution\.config\.js$|vite\.config\.js$|\.github\/workflows\/playground-pages\.yml$)/;
+  /^(src\/|playground\/|studio\/|build\/|hosting\/|assets\/|package(-lock)?\.json$|pnpm-lock\.yaml$|userscripts\.config\.js$|distribution\.config\.js$|vite\.config\.js$|\.github\/workflows\/(?:playground-pages|release)\.yml$)/;
 
 const REQUIRED_REACT_DEPS = ['vite', 'typescript', 'react', 'react-dom'];
 const FORBIDDEN_LEGACY_DEPS = ['solid-js', '@solidjs/vite-plugin', '@solidjs/compiler'];

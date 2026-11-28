@@ -1,8 +1,7 @@
 /** @jsxImportSource react */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { lazy, Suspense } from "react";
-const RodCodeWorkspace = lazy(() => import("./inspector/index"));
+import RodCodeWorkspace from "./inspector/index";
 import { CodeEditor } from "../src/runtime/react-ui/uai/code-editor";
 import { RodMenu, RodMenuHost } from "../src/runtime/react-ui/index";
 import { ObjectInspector } from "../src/runtime/react-ui/src/ObjectInspector";
@@ -303,7 +302,7 @@ function Studio() {
       .catch(() => setCopied(false));
   };
 
-  if (inspectorActive) return <><button type="button" onClick={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }}>← Studio</button><Suspense fallback={<p>Carregando Inspector…</p>}><RodCodeWorkspace /></Suspense></>;
+  if (inspectorActive) return <><button type="button" onClick={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }}>← Studio</button><RodCodeWorkspace /></>;
 
   return (
     <div className="studio-shell">
