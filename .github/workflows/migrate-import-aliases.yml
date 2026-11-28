@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -52,7 +52,7 @@ jobs:
       - name: Apply migration
         if: inputs.mode == 'migrate'
         run: |
-          npm run imports:migrate
+          npm run imports:migrate --quiet
           cp .cache/import-migration.json \
              .cache/import-applied.json
 
