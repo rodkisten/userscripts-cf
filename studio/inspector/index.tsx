@@ -1,3 +1,4 @@
+import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
 import workspaceCss from "./workspace.css?inline";
@@ -1244,8 +1245,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       {/* HEADER / TOPBAR */}
       <header className="topbar">
         <div className="titlebar">
-          {onBack && <button type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}>←</button>}
-          <button
+          {onBack && <WorkspaceButton type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}>←</WorkspaceButton>}
+          <WorkspaceButton
             id="explorer-toggle"
             type="button"
             className="icon-button"
@@ -1254,7 +1255,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             onClick={() => setSidebarOpen((prev) => !prev)}
           >
             ☰
-          </button>
+          </WorkspaceButton>
           <div className="brand">
             <span className="brand-mark">{'{ }'}</span>
             <span className="brand-name">Rod Code</span>
@@ -1284,7 +1285,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         </div>
 
         <nav className="toolbar" aria-label="Ações">
-          <button
+          <WorkspaceButton
             type="button"
             onClick={() => {
               setSearchOpen(true);
@@ -1295,47 +1296,47 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             }}
           >
             ⌕ Buscar
-          </button>
-          <button
+          </WorkspaceButton>
+          <WorkspaceButton
             type="button"
             className="primary"
             disabled={isFormatting}
             onClick={handleFormatCode}
           >
             {isFormatting ? 'Formatando…' : '✦ Prettier'}
-          </button>
-          <button
+          </WorkspaceButton>
+          <WorkspaceButton
             type="button"
             data-active={String(wordWrap)}
             aria-pressed={wordWrap}
             onClick={handleToggleWrap}
           >
             ↵ Wrap
-          </button>
-          <button
+          </WorkspaceButton>
+          <WorkspaceButton
             type="button"
             onClick={() => cmViewRef.current && foldAll(cmViewRef.current)}
           >
             ⌄ Recolher
-          </button>
-          <button
+          </WorkspaceButton>
+          <WorkspaceButton
             type="button"
             onClick={() => cmViewRef.current && unfoldAll(cmViewRef.current)}
           >
             › Expandir
-          </button>
-          <button type="button" onClick={handleCopyCode}>
+          </WorkspaceButton>
+          <WorkspaceButton type="button" onClick={handleCopyCode}>
             Copiar
-          </button>
-          <button type="button" onClick={handleCopyLink}>
+          </WorkspaceButton>
+          <WorkspaceButton type="button" onClick={handleCopyLink}>
             Copiar link
-          </button>
-          <button type="button" onClick={() => fileInputRef.current?.click()}>
+          </WorkspaceButton>
+          <WorkspaceButton type="button" onClick={() => fileInputRef.current?.click()}>
             Abrir arquivo
-          </button>
-          <button type="button" onClick={handleSaveFile}>
+          </WorkspaceButton>
+          <WorkspaceButton type="button" onClick={handleSaveFile}>
             Salvar
-          </button>
+          </WorkspaceButton>
         </nav>
       </header>
 
@@ -1347,13 +1348,13 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             <span>
               Explorador <span>({filesMap.size})</span>
             </span>
-            <button
+            <WorkspaceButton
               type="button"
               title="Fechar explorador"
               onClick={() => setSidebarOpen(false)}
             >
               ✕
-            </button>
+            </WorkspaceButton>
           </div>
           <input
             className="sidebar-search"
@@ -1378,7 +1379,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     <small> {group.files.length}</small>
                   </div>
                   {group.files.map((file) => (
-                    <button
+                    <WorkspaceButton
                       key={file.id}
                       type="button"
                       className="file-row"
@@ -1421,7 +1422,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                           ? '✓'
                           : '·'}
                       </span>
-                    </button>
+                    </WorkspaceButton>
                   ))}
                 </React.Fragment>
               ))
@@ -1440,9 +1441,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 onChange={(e) => setBaseUrlInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSetBaseUrl()}
               />
-              <button type="button" onClick={handleSetBaseUrl}>
+              <WorkspaceButton type="button" onClick={handleSetBaseUrl}>
                 OK
-              </button>
+              </WorkspaceButton>
             </div>
             <div className="base-note">
               Use a URL original do HTML. Recursos externos precisam permitir CORS para leitura no
@@ -1459,17 +1460,17 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 onChange={(e) => setOpenUrlInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && openHtmlUrl(openUrlInput)}
               />
-              <button type="button" onClick={() => openHtmlUrl(openUrlInput)}>
+              <WorkspaceButton type="button" onClick={() => openHtmlUrl(openUrlInput)}>
                 Abrir
-              </button>
+              </WorkspaceButton>
             </div>
-            <button
+            <WorkspaceButton
               type="button"
               style={{ width: '100%', minHeight: '32px' }}
               onClick={handleReloadAssets}
             >
               ↻ Recarregar JS/CSS
-            </button>
+            </WorkspaceButton>
           </div>
         </aside>
 
@@ -1479,14 +1480,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         <section className="workbench" aria-label="Mini editor VS Code">
           {/* INSPECTOR NAVIGATION */}
           <nav className="inspector-nav" aria-label="Painéis de diagnóstico">
-            <button
+            <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'dom'}
               onClick={() => setInspectorTab('dom')}
             >
               ◇ DOM
-            </button>
-            <button
+            </WorkspaceButton>
+            <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'source'}
               onClick={() => {
@@ -1495,28 +1496,28 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               }}
             >
               ⌘ Source
-            </button>
-            <button
+            </WorkspaceButton>
+            <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'network'}
               onClick={() => setInspectorTab('network')}
             >
               ⇄ Network <span>{networkEvents.length}</span>
-            </button>
-            <button
+            </WorkspaceButton>
+            <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'console'}
               onClick={() => setInspectorTab('console')}
             >
               ▣ Console <span>{consoleEvents.length}</span>
-            </button>
-            <button
+            </WorkspaceButton>
+            <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'diagnostics'}
               onClick={() => setInspectorTab('diagnostics')}
             >
               ⚙ Diagnóstico
-            </button>
+            </WorkspaceButton>
           </nav>
 
           {/* INSPECTOR PANELS (DOM / NETWORK / CONSOLE / DIAGNOSTICS) */}
@@ -1532,7 +1533,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       value={domQuery}
                       onChange={(e) => setDomQuery(e.target.value)}
                     />
-                    <button
+                    <WorkspaceButton
                       type="button"
                       onClick={() => {
                         if (!window.opener) {
@@ -1543,8 +1544,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       }}
                     >
                       ⌖ Pick
-                    </button>
-                    <button
+                    </WorkspaceButton>
+                    <WorkspaceButton
                       type="button"
                       onClick={() => {
                         const code = cmViewRef.current
@@ -1554,7 +1555,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       }}
                     >
                       ↻
-                    </button>
+                    </WorkspaceButton>
                     <span id="dom-count">
                       {domSearchMatches ? `${domSearchMatches.length} resultados` : domNodeCount}
                     </span>
@@ -1596,7 +1597,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                               .map((a) => `${a.name}="${a.value}"`)
                               .join('\n')}
                           </pre>
-                          <button
+                          <WorkspaceButton
                             type="button"
                             onClick={() => {
                               setInspectorTab('source');
@@ -1620,7 +1621,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                             }}
                           >
                             Abrir no Source ↗
-                          </button>
+                          </WorkspaceButton>
                         </>
                       )}
                     </div>
@@ -1642,7 +1643,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   if (!file) return null;
                   const isActive = id === activeId;
                   return (
-                    <button
+                    <WorkspaceButton
                       key={id}
                       type="button"
                       className="tab"
@@ -1677,7 +1678,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                           ×
                         </span>
                       )}
-                    </button>
+                    </WorkspaceButton>
                   );
                 })}
               </div>
@@ -1689,14 +1690,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   <span className="no-refs">Sem arquivos vinculados neste código</span>
                 ) : (
                   activeFile.refs.slice(0, 40).map((ref) => (
-                    <button
+                    <WorkspaceButton
                       key={`${ref.from}:${ref.url}`}
                       type="button"
                       title={ref.url}
                       onClick={() => openReference(ref)}
                     >
                       ↗ {ref.raw}
-                    </button>
+                    </WorkspaceButton>
                   ))
                 )}
               </div>
@@ -1734,7 +1735,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                         searchMatches.length >= 20000 ? '+' : ''
                       }`}
                   </span>
-                  <button
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     title="Anterior"
@@ -1743,8 +1744,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     onClick={() => goToSearchResult(searchIndex - 1)}
                   >
                     ↑
-                  </button>
-                  <button
+                  </WorkspaceButton>
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     title="Próximo"
@@ -1753,8 +1754,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     onClick={() => goToSearchResult(searchIndex + 1)}
                   >
                     ↓
-                  </button>
-                  <button
+                  </WorkspaceButton>
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     aria-pressed={searchCaseSensitive}
@@ -1762,8 +1763,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     onClick={() => setSearchCaseSensitive((v) => !v)}
                   >
                     Aa
-                  </button>
-                  <button
+                  </WorkspaceButton>
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     aria-pressed={searchRegex}
@@ -1771,8 +1772,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     onClick={() => setSearchRegex((v) => !v)}
                   >
                     .*
-                  </button>
-                  <button
+                  </WorkspaceButton>
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     aria-pressed={searchResultsOpen}
@@ -1790,8 +1791,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     }}
                   >
                     ☷
-                  </button>
-                  <button
+                  </WorkspaceButton>
+                  <WorkspaceButton
                     className="search-action"
                     type="button"
                     aria-label="Fechar busca"
@@ -1802,7 +1803,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     }}
                   >
                     ✕
-                  </button>
+                  </WorkspaceButton>
                 </div>
               )}
 
@@ -1838,7 +1839,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                         .trim();
 
                       return (
-                        <button
+                        <WorkspaceButton
                           key={item.key}
                           type="button"
                           className="search-result"
@@ -1848,7 +1849,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                         >
                           <span className="search-result-line">L{lineNumber}</span>
                           <span className="search-result-snippet">{snippet}</span>
-                        </button>
+                        </WorkspaceButton>
                       );
                     })}
                   </div>

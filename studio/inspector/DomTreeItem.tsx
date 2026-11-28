@@ -1,3 +1,4 @@
+import { WorkspaceButton } from "./WorkspaceButton";
 import React, { useMemo } from 'react';
 export function DomTreeItem({
   node,
@@ -26,7 +27,7 @@ export function DomTreeItem({
 
   return (
     <div role="treeitem" aria-expanded={hasChildren ? isExpanded : undefined}>
-      <button
+      <WorkspaceButton
         type="button"
         className="dom-row"
         data-selected={String(isSelected)}
@@ -55,7 +56,7 @@ export function DomTreeItem({
         ) : (
           <span className="dom-comment">&lt;!-- {(node.textContent || '').slice(0, 160)} --&gt;</span>
         )}
-      </button>
+      </WorkspaceButton>
 
       {hasChildren && isExpanded && (
         <div className="dom-children" role="group">
