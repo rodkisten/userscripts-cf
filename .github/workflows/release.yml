@@ -442,6 +442,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Bootstrap dependencies for CI scripts
+        run: |
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
       - name: Synchronize pnpm lockfile and capture final commit
         id: sync
         env:
@@ -458,10 +463,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ needs.dependencies.outputs.sha }}
 
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies for change detection
+        run: pnpm install --frozen-lockfile
 
       - name: Detect preview changes and explicit triggers
         id: detect
