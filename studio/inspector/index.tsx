@@ -1,3 +1,8 @@
+import { ActivityPanels } from "./ActivityPanels";
+import { useProjectState } from "./useProjectState";
+import workspaceCss from "./workspace.css?inline";
+import { customHighlightStyle, getLanguageExtension, refreshDecorationEffect, searchRefreshEffect } from "./editor";
+import { DomTreeItem } from "./DomTreeItem";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { EditorState, Compartment, StateEffect } from '@codemirror/state';
 import { EditorView, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine, keymap, ViewPlugin, Decoration } from '@codemirror/view';
@@ -55,117 +60,9 @@ import { decodeBase64Utf8, encodeBase64UrlUtf8, parseHash, detectLanguage, langF
 // CODEMIRROR EXTENSIONS & THEME
 // ============================================================================
 
-const customHighlightStyle = syntaxHighlighting(
-  HighlightStyle.define([
-    { tag: [tags.keyword, tags.modifier], color: 'var(--accent)' },
-    { tag: [tags.variableName, tags.name], color: 'var(--text)' },
-    { tag: [tags.definition(tags.variableName), tags.function(tags.variableName)], color: 'var(--accent)' },
-    { tag: [tags.string, tags.special(tags.string)], color: 'var(--green)' },
-    { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--yellow)' },
-    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--muted)', fontStyle: 'italic' },
-    { tag: [tags.tagName, tags.typeName, tags.className], color: 'var(--red)' },
-    { tag: [tags.attributeName, tags.propertyName], color: 'var(--yellow)' },
-    { tag: [tags.operator, tags.punctuation], color: 'var(--text)' },
-    { tag: tags.invalid, color: 'var(--red)', textDecoration: 'underline' },
-  ]),
-  { fallback: true }
-);
-
-function getLanguageExtension(lang) {
-  switch (lang) {
-    case 'html':
-      return html();
-    case 'javascript':
-      return javascript({ jsx: true });
-    case 'typescript':
-      return javascript({ typescript: true, jsx: true });
-    case 'css':
-      return css();
-    case 'json':
-      return json();
-    case 'markdown':
-      return markdown();
-    default:
-      return [];
-  }
-}
-
-const refreshDecorationEffect = StateEffect.define();
-const searchRefreshEffect = StateEffect.define();
-
 // ============================================================================
 // SUB-COMPONENTS
 // ============================================================================
-
-function DomTreeItem({
-  node,
-  selectedNode,
-  expandedSet,
-  onToggle,
-  onSelect,
-}) {
-  const children = useMemo(() => {
-    if (!node.childNodes) return [];
-    return Array.from(node.childNodes).filter(
-      (n) => n.nodeType === 1 || n.nodeType === 8 || (n.nodeType === 3 && n.textContent.trim())
-    );
-  }, [node]);
-
-  const hasChildren = children.length > 0;
-  const isExpanded = expandedSet.has(node);
-  const isSelected = selectedNode === node;
-
-  const handleClick = () => {
-    onSelect(node);
-    if (hasChildren) {
-      onToggle(node);
-    }
-  };
-
-  return (
-    <div role="treeitem" aria-expanded={hasChildren ? isExpanded : undefined}>
-      <button
-        type="button"
-        className="dom-row"
-        data-selected={String(isSelected)}
-        onClick={handleClick}
-      >
-        <span className="dom-caret">{hasChildren ? (isExpanded ? '▾' : '▸') : ' '}</span>
-        {node.nodeType === 1 ? (
-          <>
-            <span className="dom-punc">&lt;</span>
-            <span className="dom-tag">{node.localName}</span>
-            {Array.from(node.attributes)
-              .slice(0, 16)
-              .map((attr) => (
-                <React.Fragment key={attr.name}>
-                  <span className="dom-attr"> {attr.name}</span>
-                  <span className="dom-punc">=&quot;</span>
-                  <span className="dom-string">{attr.value.slice(0, 180)}</span>
-                  <span className="dom-punc">&quot;</span>
-                </React.Fragment>
-              ))}
-            {node.attributes.length > 16 && <span className="dom-comment"> …</span>}
-            <span className="dom-punc">&gt;</span>
-          </>
-        ) : node.nodeType === 3 ? (
-          <span className="dom-string">{(node.textContent || '').trim().slice(0, 200)}</span>
-        ) : (
-          <span className="dom-comment">&lt;!-- {(node.textContent || '').slice(0, 160)} --&gt;</span>
-        )}
-      </button>
-
-      {hasChildren && isExpanded && (
-        <div className="dom-children" role="group">
-          {children.slice(0, 600).map((child, idx) => (
-            <DomTreeItem expandedSet={expandedSet} key={idx} node={child} onSelect={onSelect} onToggle={onToggle} selectedNode={selectedNode}/>
-          ))}
-          {children.length > 600 && <span className="dom-comment">… mais nós omitidos</span>}
-        </div>
-      )}
-    </div>
-  );
-}
 
 // ============================================================================
 // MAIN APPLICATION COMPONENT
@@ -174,15 +71,7 @@ function DomTreeItem({
 export default function RodCodeWorkspace() {
   const defaultBaseUrl = useMemo(() => window.location.href.split('#')[0], []);
 
-  // Project & File State
-  const [filesMap, setFilesMap] = useState(() => new Map());
-  const [openTabs, setOpenTabs] = useState([ROOT_ID]);
-  const [activeId, setActiveId] = useState(ROOT_ID);
-  const [explicitBase, setExplicitBase] = useState('');
-  const [fileFilter, setFileFilter] = useState('');
-  const [baseUrlInput, setBaseUrlInput] = useState(defaultBaseUrl);
-  const [openUrlInput, setOpenUrlInput] = useState('');
-
+  const { filesMap, setFilesMap, openTabs, setOpenTabs, activeId, setActiveId, explicitBase, setExplicitBase, fileFilter, setFileFilter, baseUrlInput, setBaseUrlInput, openUrlInput, setOpenUrlInput } = useProjectState(defaultBaseUrl, ROOT_ID);
   // Editor & UI State
   const [wordWrap, setWordWrap] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -1357,186 +1246,7 @@ export default function RodCodeWorkspace() {
 
   return (
     <div className={`rod-workspace ${sidebarOpen ? 'sidebar-open' : ''}`}>
-      <style>{`
-        :root {
-          --bg: #0a0a0b;
-          --panel: #111113;
-          --panel-2: #18181b;
-          --panel-3: #222226;
-          --border: #27272a;
-          --text: #fafafa;
-          --muted: #a1a1aa;
-          --accent: #3b82f6;
-          --green: #22c55e;
-          --yellow: #eab308;
-          --red: #ef4444;
-          --accent-subtle: rgba(59, 130, 246, 0.15);
-          --accent-hover: #2563eb;
-          --panel-hover: #27272a;
-          --panel-active: #3f3f46;
-          --font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        }
-        * { box-sizing: border-box; }
-        html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
-        .rod-workspace { display: flex; flex-direction: column; width: 100%; height: 100vh; height: 100dvh; color-scheme: dark; }
-        .rod-workspace button, .rod-workspace input, .rod-workspace select { font: inherit; }
-        .rod-workspace button { font-size: 12px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; }
-        .rod-workspace button:focus-visible, .rod-workspace input:focus-visible, .rod-workspace select:focus-visible, .rod-workspace textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-        .rod-workspace button:disabled { opacity: .55; cursor: progress; }
-        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-        .topbar { flex: none; z-index: 7; background: var(--panel); border-bottom: 1px solid var(--border); padding-top: env(safe-area-inset-top, 0px); }
-        .titlebar { min-height: 37px; padding: 3px 9px; display: flex; align-items: center; gap: 7px; }
-        .brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-        .brand-mark { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 6px; background: var(--panel-3); color: var(--accent); font: bold 13px var(--mono); border: 1px solid var(--border); }
-        .brand-name { font-weight: 700; font-size: 13px; letter-spacing: -.3px; white-space: nowrap; color: var(--text); }
-        #crumb { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-        .icon-button, .toolbar button, .sidebar button, .tabs button, .refs button {
-          border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text);
-          min-height: 27px; padding: 3px 8px; transition: background .15s ease, border-color .15s ease;
-        }
-        .icon-button:hover, .toolbar button:hover, .sidebar button:hover, .tabs button:hover, .refs button:hover { background: var(--panel-3); border-color: var(--muted); }
-        .icon-button { flex: none; display: grid; place-items: center; font-size: 14px; width: 29px; padding: 0; }
-        .icon-button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-subtle); }
-        .language { max-width: 118px; min-width: 90px; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; min-height: 28px; font-size: 11px; }
-        .toolbar { display: flex; gap: 4px; padding: 3px 9px 5px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .toolbar::-webkit-scrollbar, .tabs::-webkit-scrollbar, .refs::-webkit-scrollbar { display: none; }
-        .toolbar button { flex: none; white-space: nowrap; font-size: 11px; }
-        .toolbar button.primary { background: var(--panel-3); border-color: var(--border); color: var(--text); }
-        .toolbar button.primary:hover { background: var(--panel-active); }
-        .toolbar button[data-active="true"] { color: var(--text); background: var(--panel-3); border-color: var(--accent); }
-
-        .main { display: flex; position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
-        .sidebar { width: 250px; flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--border); }
-        .sidebar-heading { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 12px 12px 8px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-        .sidebar-heading button { background: transparent; min-height: 25px; border: 0; padding: 1px 5px; color: var(--muted); }
-        .sidebar-search { margin: 1px 10px 10px; width: calc(100% - 20px); min-height: 33px; border: 1px solid var(--border); background: var(--panel-2); border-radius: 6px; padding: 7px 9px; color: var(--text); font-size: 12px; }
-        .sidebar-search:focus { border-color: var(--accent); outline: none; }
-        .tree { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
-        .section-title { display: flex; gap: 7px; align-items: center; padding: 8px 11px; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; font-weight: 700; color: var(--muted); }
-        .section-title small { font-weight: 500; opacity: .8; }
-        .file-row { display: grid; grid-template-columns: 15px minmax(0, 1fr) 14px; align-items: center; gap: 7px; width: 100%; min-height: 40px; padding: 7px 10px 7px 13px; border: none !important; border-radius: 0 !important; text-align: left; background: transparent !important; }
-        .file-row[data-active="true"] { background: var(--panel-2) !important; box-shadow: inset 2px 0 var(--accent); }
-        .file-row:hover { background: var(--panel-2) !important; }
-        .file-row:active { background: var(--panel-3) !important; }
-        .file-icon { font-size: 11px; font-family: var(--mono); font-weight: 700; color: var(--muted); }
-        .file-row[data-kind="css"] .file-icon { color: var(--accent); }
-        .file-row[data-kind="js"] .file-icon { color: var(--yellow); }
-        .file-info { overflow: hidden; display: flex; flex-direction: column; gap: 2px; }
-        .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
-        .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted); }
-        .file-state { text-align: right; font-size: 11px; color: var(--green); }
-        .file-state[data-status="error"] { color: var(--red); }
-        .file-state[data-status="loading"] { color: var(--yellow); }
-        .sidebar-bottom { border-top: 1px solid var(--border); flex: none; padding: 10px; display: grid; gap: 7px; background: var(--panel); }
-        .sidebar-bottom label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-        .base-input-row, .open-url-row { display: flex; gap: 5px; }
-        .sidebar-bottom input { min-width: 0; width: 100%; border: 1px solid var(--border); background: var(--panel-2); padding: 7px 9px; border-radius: 6px; color: var(--text); font-size: 12px; }
-        .sidebar-bottom input:focus { border-color: var(--accent); outline: none; }
-        .sidebar-bottom button { flex: none; padding: 0 8px; }
-        .base-note { color: var(--muted); font-size: 10px; line-height: 1.45; }
-        #overlay { display: none; }
-
-        .workbench { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
-        .tabs { flex: none; display: flex; gap: 1px; overflow-x: auto; min-height: 31px; background: var(--panel); border-bottom: 1px solid var(--border); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .tabs .tab { border: 0; border-right: 1px solid var(--border); border-radius: 0; background: var(--panel); color: var(--muted); display: flex; align-items: center; gap: 7px; min-width: 108px; max-width: 210px; white-space: nowrap; padding: 7px 12px; min-height: 31px; }
-        .tabs .tab:hover { background: var(--panel-2); color: var(--text); }
-        .tabs .tab[data-active="true"] { background: var(--bg); color: var(--text); box-shadow: inset 0 2px var(--accent); }
-        .tab .tab-name { overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-        .tab .tab-close { font-size: 14px; opacity: .65; line-height: 1; padding: 3px 5px; margin-right: -5px; border-radius: 4px; }
-        .tab .tab-close:hover { background: var(--panel-3); opacity: 1; }
-        .refs { min-height: 29px; max-height: 35px; display: flex; gap: 5px; align-items: center; flex: none; padding: 4px 9px; border-bottom: 1px solid var(--border); background: var(--panel); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-        .refs-label { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-        .refs button { flex: none; min-height: 26px; padding: 3px 8px; font: 11px var(--mono); color: var(--text); background: var(--panel-2); border-color: var(--border); }
-        .refs button:hover { background: var(--panel-3); border-color: var(--muted); }
-        .refs .no-refs { font-size: 11px; color: var(--muted); white-space: nowrap; }
-
-        #inspector-dom { min-height: 100%; color: var(--text); }
-        .dom-tools { display: flex; gap: 5px; align-items: center; padding: 8px; position: sticky; top: 0; background: var(--panel); z-index: 3; border-bottom: 1px solid var(--border); }
-        .dom-tools input { min-width: 0; flex: 1; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; padding: 7px 9px; font-size: 12px; }
-        .dom-tools button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; }
-        #dom-count { font-size: 10px; color: var(--accent); white-space: nowrap; }
-        #dom-tree { padding: 8px 0; overflow: auto; max-height: 65vh; font: 12px/1.6 var(--mono); }
-        .dom-row { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; min-height: 24px; padding: 2px 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; max-width: none; border-radius: 4px; }
-        .dom-row[data-selected="true"] { background: var(--panel-3); color: var(--text); }
-        .dom-row:hover { background: var(--panel-2); }
-        .dom-caret { display: inline-block; width: 16px; color: var(--accent); flex: none; }
-        .dom-tag { color: var(--accent); }
-        .dom-attr { color: var(--yellow); }
-        .dom-string { color: var(--green); }
-        .dom-punc { color: var(--muted); }
-        .dom-comment { color: var(--muted); font-style: italic; }
-        .dom-children { margin-left: 15px; border-left: 1px solid var(--border); }
-        #dom-details { border-top: 1px solid var(--border); background: var(--panel); padding: 10px; overflow-wrap: anywhere; white-space: pre-wrap; font: 11px/1.5 var(--mono); color: var(--text); }
-        #dom-details button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; margin-top: 7px; }
-        #dom-details button:hover { background: var(--panel-3); }
-        .inspector-nav { display: flex; gap: 4px; overflow: auto; padding: 5px 8px; background: var(--panel); border-bottom: 1px solid var(--border); flex: none; }
-        .inspector-nav button { flex: none; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; font-size: 11px; padding: 6px 9px; }
-        .inspector-nav button:hover { color: var(--text); background: var(--panel-3); }
-        .inspector-nav button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); border-color: var(--accent); }
-        #inspector-output { flex: 1; min-height: 0; overflow: auto; font: 12px/1.5 var(--mono); background: var(--bg); color: var(--text); }
-        #inspector-output details { border-bottom: 1px solid var(--border); padding: 9px; overflow-wrap: anywhere; background: var(--panel); }
-        #inspector-output summary { color: var(--accent); cursor: pointer; }
-        #inspector-output pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); margin: 6px 0 0; }
-
-        .editor-area { flex: 1; position: relative; min-width: 0; min-height: 0; }
-        #editor, #fallback { display: block; width: 100%; height: 100%; overflow: hidden; }
-        #fallback { resize: none; border: 0; padding: 12px 12px 30px; background: var(--bg); color: var(--text); outline: none; font: 13px/1.58 var(--mono); tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        #fallback[data-nowrap="true"] { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-
-        .cm-editor { height: 100%; width: 100%; font-size: 13px; min-width: 0; }
-        .cm-scroller { height: 100%; overflow-x: auto !important; overflow-y: auto !important; line-height: 1.58; font-family: var(--mono) !important; -webkit-overflow-scrolling: touch; }
-        .cm-content { padding: 10px 0 40px; min-width: max-content; caret-color: var(--accent) !important; }
-        .cm-gutters { flex-shrink: 0; background: var(--panel) !important; color: var(--muted) !important; border-right: 1px solid var(--border) !important; }
-        .cm-foldGutter { width: 21px; font-size: 16px; color: var(--muted); }
-        .cm-foldGutter .cm-gutterElement { min-width: 20px; cursor: pointer; touch-action: manipulation; }
-        .cm-activeLine, .cm-activeLineGutter { background: var(--panel-2) !important; }
-        .cm-selectionBackground { background: var(--panel-3) !important; }
-        .cm-resource-link { color: var(--accent) !important; text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 3px; cursor: pointer; }
-        .cm-resource-link:hover { background: var(--panel-2); text-decoration-style: solid; }
-
-        .footer { flex: none; display: flex; align-items: center; gap: 9px; justify-content: space-between; min-height: 30px; padding: 5px 11px calc(5px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--panel); color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-        #status { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        #position { flex: none; white-space: nowrap; }
-        #toast { position: fixed; z-index: 30; left: 50%; bottom: calc(49px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100vw - 20px); padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-3); color: var(--text); font-size: 12px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity .15s; }
-        #toast[data-show="true"] { opacity: 1; }
-        .empty-tree { padding: 8px 14px 16px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-
-        .search-results { flex: none; height: 138px; overflow: auto; position: relative; background: var(--panel); border-bottom: 1px solid var(--border); overscroll-behavior: contain; }
-        .search-results-inner { position: relative; width: 100%; }
-        .search-result { position: absolute; left: 0; right: 0; height: 32px; display: flex; gap: 9px; align-items: center; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; padding: 0 12px; font: 11px var(--mono); }
-        .search-result[data-active="true"] { background: var(--panel-3); color: var(--text); border-left: 2px solid var(--accent); }
-        .search-result-line { color: var(--accent); flex: none; min-width: 48px; }
-        .search-result-snippet { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
-        .search-panel { flex: none; padding: 7px 9px; gap: 5px; align-items: center; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; }
-        .search-input { flex: 1 1 125px; min-width: 80px; max-width: 100%; height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text); padding: 4px 9px; font-size: 14px; outline: none; }
-        .search-input:focus { border-color: var(--accent); }
-        .search-count { color: var(--muted); font: 11px var(--mono); white-space: nowrap; min-width: 37px; text-align: center; }
-        .search-action { min-height: 28px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-2); color: var(--text); font-size: 12px; }
-        .search-action:hover { background: var(--panel-3); border-color: var(--muted); }
-        .search-action[aria-pressed="true"] { background: var(--panel-3); color: var(--text); border-color: var(--accent); }
-        .search-action:disabled { opacity: .4; }
-        .cm-search-match { background: rgba(234, 179, 8, 0.15); border-bottom: 1px solid var(--yellow); }
-        .cm-search-current { background: rgba(59, 130, 246, 0.3) !important; outline: 1px solid var(--accent); border-radius: 2px; }
-        .cm-editor .cm-line { padding-right: 8px; }
-        .cm-editor:not(.cm-focused) .cm-selectionBackground { background: var(--panel-2) !important; }
-
-        @media(max-width:390px) { .search-panel { gap:3px; padding:5px; } .search-action { padding:3px 6px; } }
-        @media (max-width: 739px) {
-          .sidebar { position: absolute; top: 0; bottom: 0; left: 0; z-index: 12; width: min(86vw, 330px); transform: translateX(-101%); transition: transform .18s ease; box-shadow: 10px 0 30px rgba(0,0,0,0.6); }
-          .rod-workspace.sidebar-open .sidebar { transform: translateX(0); }
-          #overlay { position: absolute; z-index: 11; inset: 0; background: rgba(0,0,0,0.6); }
-          .rod-workspace.sidebar-open #overlay { display: block; }
-          .titlebar { gap: 5px; }
-          .brand-name { font-size: 12px; }
-          #crumb { display: none; }
-          .language { max-width: 106px; }
-        }
-        @media (min-width: 740px) { #explorer-toggle { display: none; } }
-        @media (prefers-reduced-motion: reduce) { .sidebar, #toast { transition: none; } }
-      `}</style>
-
+      <style>{workspaceCss}</style>
       {/* HEADER / TOPBAR */}
       <header className="topbar">
         <div className="titlebar">
@@ -1858,7 +1568,7 @@ export default function RodCodeWorkspace() {
                   <div id="dom-tree" role="tree" aria-label="Árvore DOM">
                     {domSearchMatches ? (
                       domSearchMatches.map((node, i) => (
-                        <DomTreeItem expandedSet={domExpandedNodes} key={i} node={node} onSelect={setDomSelectedNode} onToggle="{(targetNode)" selectedNode={domSelectedNode}> {
+                        <DomTreeItem expandedSet={domExpandedNodes} key={i} node={node} onSelect={setDomSelectedNode} selectedNode={domSelectedNode} onToggle={(targetNode) => {
                             setDomExpandedNodes((prev) => {
                               const next = new Set(prev);
                               if (next.has(targetNode)) next.delete(targetNode);
@@ -1869,7 +1579,7 @@ export default function RodCodeWorkspace() {
                         />
                       ))
                     ) : domDoc?.documentElement ? (
-                      <DomTreeItem expandedSet={domExpandedNodes} node={domDoc.documentElement} onSelect={setDomSelectedNode} onToggle="{(targetNode)" selectedNode={domSelectedNode}> {
+                      <DomTreeItem expandedSet={domExpandedNodes} node={domDoc.documentElement} onSelect={setDomSelectedNode} selectedNode={domSelectedNode} onToggle={(targetNode) => {
                           setDomExpandedNodes((prev) => {
                             const next = new Set(prev);
                             if (next.has(targetNode)) next.delete(targetNode);
@@ -1923,37 +1633,7 @@ export default function RodCodeWorkspace() {
                 </section>
               )}
 
-              {inspectorTab === 'network' && (
-                <div id="inspector-network">
-                  {networkEvents.map((entry, idx) => (
-                    <details key={idx}>
-                      <summary>
-                        {`${entry.method || 'GET'} ${entry.status ?? '…'} ${entry.url || ''}`}
-                      </summary>
-                      <pre>{JSON.stringify(entry, null, 2)}</pre>
-                    </details>
-                  ))}
-                </div>
-              )}
-
-              {inspectorTab === 'console' && (
-                <div id="inspector-console">
-                  {consoleEvents.map((entry, idx) => (
-                    <details key={idx}>
-                      <summary>{`${entry.level || 'log'} · ${entry.time || ''}`}</summary>
-                      <pre>{JSON.stringify(entry, null, 2)}</pre>
-                    </details>
-                  ))}
-                </div>
-              )}
-
-              {inspectorTab === 'diagnostics' && (
-                <pre id="inspector-diagnostics" style={{ padding: '12px' }}>
-                  {diagnosticsData
-                    ? JSON.stringify(diagnosticsData, null, 2)
-                    : 'Aguardando snapshot do Rod Inspector…'}
-                </pre>
-              )}
+              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData }} />
             </div>
           )}
 
