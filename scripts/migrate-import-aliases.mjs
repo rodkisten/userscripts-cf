@@ -1,15 +1,15 @@
 // @ts-check
-import ts from 'typescript';
-import fs from 'node:fs';
-import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import ts from "typescript";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const CONFIG = {
   rootDir: process.cwd(),
-  srcDirName: 'src',
-  aliasPrefix: '@/',
-  reportPath: '.cache/import-migration.json',
-  commitMessage: 'chore(imports): migrate relative imports to @/ alias',
+  srcDirName: "src",
+  aliasPrefix: "@/",
+  reportPath: ".cache/import-migration.json",
+  commitMessage: "chore(imports): migrate relative imports to @/ alias",
   excludedDirs: new Set([
     "node_modules",
     ".git",
@@ -38,16 +38,16 @@ const USE_COLOR =
   (Boolean(process.stdout.isTTY) || Boolean(process.env.GITHUB_ACTIONS) || Boolean(process.env.FORCE_COLOR));
 
 const c = {
-  reset: USE_COLOR ? '\x1b[0m' : '',
-  bold: USE_COLOR ? '\x1b[1m' : '',
-  dim: USE_COLOR ? '\x1b[2m' : '',
-  red: USE_COLOR ? '\x1b[31m' : '',
-  green: USE_COLOR ? '\x1b[32m' : '',
-  yellow: USE_COLOR ? '\x1b[33m' : '',
-  blue: USE_COLOR ? '\x1b[34m' : '',
-  magenta: USE_COLOR ? '\x1b[35m' : '',
-  cyan: USE_COLOR ? '\x1b[36m' : '',
-  gray: USE_COLOR ? '\x1b[90m' : '',
+  reset: USE_COLOR ? "\x1b[0m" : "",
+  bold: USE_COLOR ? "\x1b[1m" : "",
+  dim: USE_COLOR ? "\x1b[2m" : "",
+  red: USE_COLOR ? "\x1b[31m" : "",
+  green: USE_COLOR ? "\x1b[32m" : "",
+  yellow: USE_COLOR ? "\x1b[33m" : "",
+  blue: USE_COLOR ? "\x1b[34m" : "",
+  magenta: USE_COLOR ? "\x1b[35m" : "",
+  cyan: USE_COLOR ? "\x1b[36m" : "",
+  gray: USE_COLOR ? "\x1b[90m" : "",
 };
 
 /**
@@ -100,7 +100,7 @@ ${c.bold}Options:${c.reset}
     quiet,
     allowUnresolved,
     changedOnly,
-    mode: ci ? 'ci-pr-autofix' : write ? 'write' : check ? 'check' : 'dry-run',
+    mode: ci ? "ci-pr-autofix" : write ? "write" : check ? "check" : "dry-run",
   };
 }
 
@@ -111,10 +111,10 @@ ${c.bold}Options:${c.reset}
  * @returns {string}
  */
 function runGit(args, cwd) {
-  return execFileSync('git', args, {
+  return execFileSync("git", args, {
     cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 }
 
@@ -125,32 +125,32 @@ function runGit(args, cwd) {
  */
 function getFilesWithImportChangesFromGitDiff(rootRealPath) {
   const baseBranch = process.env.GITHUB_BASE_REF;
-  let baseRef = 'HEAD~1';
+  let baseRef = "HEAD~1";
 
   if (baseBranch) {
     try {
-      runGit(['rev-parse', '--verify', `origin/${baseBranch}`], rootRealPath);
+      runGit(["rev-parse", "--verify", `origin/${baseBranch}`], rootRealPath);
       baseRef = `origin/${baseBranch}...HEAD`;
     } catch {
       try {
-        runGit(['rev-parse', '--verify', baseBranch], rootRealPath);
+        runGit(["rev-parse", "--verify", baseBranch], rootRealPath);
         baseRef = `${baseBranch}...HEAD`;
       } catch {
-        baseRef = 'HEAD~1';
+        baseRef = "HEAD~1";
       }
     }
   } else {
     try {
-      runGit(['rev-parse', '--verify', 'HEAD~1'], rootRealPath);
-      baseRef = 'HEAD~1';
+      runGit(["rev-parse", "--verify", "HEAD~1"], rootRealPath);
+      baseRef = "HEAD~1";
     } catch {
-      return { files: [], baseRef: 'none', skippedReason: 'Initial commit (no parent commit)' };
+      return { files: [], baseRef: "none", skippedReason: "Initial commit (no parent commit)" };
     }
   }
 
-  let rawDiff = '';
+  let rawDiff = "";
   try {
-    rawDiff = runGit(['diff', '--unified=0', '--diff-filter=ACMR', baseRef], rootRealPath);
+    rawDiff = runGit(["diff", "--unified=0", "--diff-filter=ACMR", baseRef], rootRealPath);
   } catch (err) {
     return {
       files: [],
@@ -160,15 +160,15 @@ function getFilesWithImportChangesFromGitDiff(rootRealPath) {
   }
 
   if (!rawDiff) {
-    return { files: [], baseRef, skippedReason: 'Empty git diff' };
+    return { files: [], baseRef, skippedReason: "Empty git diff" };
   }
 
   /** @type {Set<string>} */
   const matchedFiles = new Set();
-  let currentFile = '';
+  let currentFile = "";
 
-  for (const line of rawDiff.split('\n')) {
-    if (line.startsWith('+++ b/')) {
+  for (const line of rawDiff.split("\n")) {
+    if (line.startsWith("+++ b/")) {
       currentFile = line.slice(6).trim();
       continue;
     }
@@ -178,7 +178,7 @@ function getFilesWithImportChangesFromGitDiff(rootRealPath) {
     // Verifica se a linha adicionada contém import / export / require
     if (CONFIG.diffImportLineRegex.test(line)) {
       const fileName = path.basename(currentFile);
-      const parts = currentFile.split('/');
+      const parts = currentFile.split("/");
       const hasExcludedDir = parts.some((part) => CONFIG.excludedDirs.has(part));
 
       if (
@@ -208,9 +208,9 @@ function getFilesWithImportChangesFromGitDiff(rootRealPath) {
 function commitAndPushIfPullRequest(rootRealPath, fileReports) {
   const eventName = process.env.GITHUB_EVENT_NAME;
 
-  if (eventName !== 'pull_request') {
+  if (eventName !== "pull_request") {
     console.log(
-      `${c.dim}ℹ Skipping git commit: GITHUB_EVENT_NAME is "${eventName || 'local'}" (expected "pull_request").${c.reset}`,
+      `${c.dim}ℹ Skipping git commit: GITHUB_EVENT_NAME is "${eventName || "local"}" (expected "pull_request").${c.reset}`,
     );
     return false;
   }
@@ -232,23 +232,23 @@ function commitAndPushIfPullRequest(rootRealPath, fileReports) {
   }
 
   // Garante que estamos na branch correta (actions/checkout em PR faz detached HEAD)
-  runGit(['checkout', branchRef], rootRealPath);
+  runGit(["checkout", branchRef], rootRealPath);
 
-  runGit(['config', 'user.name', 'github-actions[bot]'], rootRealPath);
-  runGit(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], rootRealPath);
+  runGit(["config", "user.name", "github-actions[bot]"], rootRealPath);
+  runGit(["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], rootRealPath);
 
   const changedPaths = fileReports.map((f) => f.file);
-  runGit(['add', '--', ...changedPaths], rootRealPath);
+  runGit(["add", "--", ...changedPaths], rootRealPath);
 
   // Verifica se há algo staged antes de commitar
-  const staged = runGit(['diff', '--cached', '--name-only'], rootRealPath);
+  const staged = runGit(["diff", "--cached", "--name-only"], rootRealPath);
   if (!staged) {
     console.log(`${c.dim}ℹ Nothing staged to commit.${c.reset}`);
     return false;
   }
 
-  runGit(['commit', '-m', CONFIG.commitMessage], rootRealPath);
-  runGit(['push', 'origin', `HEAD:${branchRef}`], rootRealPath);
+  runGit(["commit", "-m", CONFIG.commitMessage], rootRealPath);
+  runGit(["push", "origin", `HEAD:${branchRef}`], rootRealPath);
 
   console.log(
     `\n${c.bold}${c.green}🚀 Committed and pushed ${changedPaths.length} file(s) to branch "${branchRef}"${c.reset}`,
@@ -263,7 +263,7 @@ function commitAndPushIfPullRequest(rootRealPath, fileReports) {
 function splitSpecifierQuery(specifier) {
   const match = specifier.match(/^([^?#]+)([?#].*)$/);
   if (!match) {
-    return { cleanPath: specifier, query: '' };
+    return { cleanPath: specifier, query: "" };
   }
   return { cleanPath: match[1], query: match[2] };
 }
@@ -283,14 +283,14 @@ function loadCompilerOptions(rootDir) {
   };
 
   const configPath =
-    ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.app.json') ||
-    ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
+    ts.findConfigFile(rootDir, ts.sys.fileExists, "tsconfig.app.json") ||
+    ts.findConfigFile(rootDir, ts.sys.fileExists, "tsconfig.json");
 
   if (!configPath) return defaults;
 
   const config = ts.readConfigFile(configPath, ts.sys.readFile);
   if (config.error) {
-    const message = ts.flattenDiagnosticMessageText(config.error.messageText, '\n');
+    const message = ts.flattenDiagnosticMessageText(config.error.messageText, "\n");
     throw new Error(`Unable to read ${path.basename(configPath)}: ${message}`);
   }
 
@@ -383,24 +383,24 @@ function diagnoseFailure(cleanPath, targetPath, resolutionResult) {
 
   if (CONFIG.assetRegex.test(cleanPath)) {
     return existsExact
-      ? 'Asset/style file exists on disk (handled via asset path)'
-      : 'Asset/style file does not exist on disk';
+      ? "Asset/style file exists on disk (handled via asset path)"
+      : "Asset/style file does not exist on disk";
   }
 
   if (existsExact) {
     const stat = fs.statSync(targetPath);
     if (stat.isDirectory()) {
-      return 'Target is a directory without a resolvable index file';
+      return "Target is a directory without a resolvable index file";
     }
-    return 'File exists on disk, but TS compilerOptions rejected the extension/module';
+    return "File exists on disk, but TS compilerOptions rejected the extension/module";
   }
 
   const failedLocations = resolutionResult?.failedLookupLocations || [];
   if (failedLocations.length > 0) {
-    return 'Module not found on disk after checking standard TS extensions';
+    return "Module not found on disk after checking standard TS extensions";
   }
 
-  return 'Unknown module resolution failure';
+  return "Unknown module resolution failure";
 }
 
 function main() {
@@ -420,8 +420,8 @@ function main() {
     diffInfo = getFilesWithImportChangesFromGitDiff(rootRealPath);
 
     if (diffInfo.files.length === 0) {
-      console.log('');
-      console.log(divider('IMPORT ALIAS MIGRATION (GIT DIFF)'));
+      console.log("");
+      console.log(divider("IMPORT ALIAS MIGRATION (GIT DIFF)"));
       console.log(
         `\n  ${c.green}✔ No import changes detected in git diff${c.reset} ${c.gray}(${diffInfo.skippedReason || `base: ${diffInfo.baseRef}`})${c.reset}\n`,
       );
@@ -466,10 +466,7 @@ function main() {
       const resolvedRealPath = fs.realpathSync(targetPath);
       if (!isInside(srcRealPath, resolvedRealPath)) return null;
 
-      const relativeToSrc = path
-        .relative(srcRealPath, targetPath)
-        .split(path.sep)
-        .join('/');
+      const relativeToSrc = path.relative(srcRealPath, targetPath).split(path.sep).join("/");
 
       return `${CONFIG.aliasPrefix}${relativeToSrc}${query}`;
     }
@@ -485,9 +482,7 @@ function main() {
     const resolved = resolution.resolvedModule?.resolvedFileName;
 
     if (!resolved) {
-      const { line, character } = sourceFile.getLineAndCharacterOfPosition(
-        literalNode.getStart(sourceFile),
-      );
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(literalNode.getStart(sourceFile));
 
       unresolved.push({
         file: path.relative(rootRealPath, containingFile),
@@ -578,7 +573,7 @@ function main() {
   }
 
   const report = {
-    mode: abortedWrite ? 'write (aborted)' : cli.mode,
+    mode: abortedWrite ? "write (aborted)" : cli.mode,
     allowUnresolved: cli.allowUnresolved,
     diffBase: diffInfo?.baseRef ?? null,
     committed,
@@ -602,14 +597,14 @@ function main() {
   }
 }
 
-function divider(title = '') {
+function divider(title = "") {
   const width = 64;
   if (!title) {
-    return `${c.gray}${'─'.repeat(width)}${c.reset}`;
+    return `${c.gray}${"─".repeat(width)}${c.reset}`;
   }
   const label = ` ${title} `;
   const remaining = Math.max(0, width - label.length - 2);
-  return `${c.gray}──${c.reset}${c.bold}${c.cyan}${label}${c.reset}${c.gray}${'─'.repeat(remaining)}${c.reset}`;
+  return `${c.gray}──${c.reset}${c.bold}${c.cyan}${label}${c.reset}${c.gray}${"─".repeat(remaining)}${c.reset}`;
 }
 
 function printSummary(report, quiet, abortedWrite) {
@@ -620,25 +615,35 @@ function printSummary(report, quiet, abortedWrite) {
       ? `${c.bold}${c.yellow}⚠ COMPLETED WITH WARNINGS${c.reset}`
       : `${c.bold}${c.green}✔ OK${c.reset}`;
 
-  console.log('');
+  console.log("");
   console.log(`${c.cyan}╭──────────────────────────────────────────────────────────────╮${c.reset}`);
-  console.log(`${c.cyan}│${c.reset}  ${c.bold}IMPORT ALIAS MIGRATION${c.reset}                                      ${c.cyan}│${c.reset}`);
+  console.log(
+    `${c.cyan}│${c.reset}  ${c.bold}IMPORT ALIAS MIGRATION${c.reset}                                      ${c.cyan}│${c.reset}`,
+  );
   console.log(`${c.cyan}╰──────────────────────────────────────────────────────────────╯${c.reset}`);
-  console.log('');
+  console.log("");
   console.log(`  ${c.dim}Status${c.reset}            ${statusBadge}`);
   console.log(`  ${c.dim}Mode${c.reset}              ${c.bold}${report.mode}${c.reset}`);
   if (report.diffBase) {
     console.log(`  ${c.dim}Git Diff Base${c.reset}     ${c.magenta}${report.diffBase}${c.reset}`);
   }
-  console.log(`  ${c.dim}Allow Unresolved${c.reset}  ${report.allowUnresolved ? `${c.green}true${c.reset}` : `${c.gray}false${c.reset}`}`);
+  console.log(
+    `  ${c.dim}Allow Unresolved${c.reset}  ${report.allowUnresolved ? `${c.green}true${c.reset}` : `${c.gray}false${c.reset}`}`,
+  );
   console.log(`  ${c.dim}Scanned Files${c.reset}     ${c.bold}${report.scanned}${c.reset}`);
-  console.log(`  ${c.dim}Changed Files${c.reset}     ${report.changed > 0 ? `${c.yellow}${c.bold}${report.changed}${c.reset}` : `${c.green}0${c.reset}`}`);
-  console.log(`  ${c.dim}Migrated Imports${c.reset}  ${report.migrated > 0 ? `${c.cyan}${c.bold}${report.migrated}${c.reset}` : `${c.gray}0${c.reset}`}`);
-  console.log(`  ${c.dim}Unresolved${c.reset}        ${hasUnresolved ? `${c.red}${c.bold}${report.unresolved.length}${c.reset}` : `${c.green}0${c.reset}`}`);
+  console.log(
+    `  ${c.dim}Changed Files${c.reset}     ${report.changed > 0 ? `${c.yellow}${c.bold}${report.changed}${c.reset}` : `${c.green}0${c.reset}`}`,
+  );
+  console.log(
+    `  ${c.dim}Migrated Imports${c.reset}  ${report.migrated > 0 ? `${c.cyan}${c.bold}${report.migrated}${c.reset}` : `${c.gray}0${c.reset}`}`,
+  );
+  console.log(
+    `  ${c.dim}Unresolved${c.reset}        ${hasUnresolved ? `${c.red}${c.bold}${report.unresolved.length}${c.reset}` : `${c.green}0${c.reset}`}`,
+  );
   if (report.committed) {
     console.log(`  ${c.dim}PR Auto-Commit${c.reset}    ${c.green}${c.bold}✔ Pushed${c.reset}`);
   }
-  console.log('');
+  console.log("");
 
   if (!quiet && report.files.length > 0) {
     if (IS_CI) console.log(`::group::Migrated Files (${report.files.length})`);
@@ -653,8 +658,8 @@ function printSummary(report, quiet, abortedWrite) {
       }
     }
 
-    console.log('');
-    if (IS_CI) console.log('::endgroup::');
+    console.log("");
+    if (IS_CI) console.log("::endgroup::");
   }
 
   if (hasUnresolved) {
@@ -666,26 +671,26 @@ function printSummary(report, quiet, abortedWrite) {
     console.log(divider(headerTitle));
 
     for (const item of report.unresolved) {
-      console.error(
-        `\n  ${c.red}${c.bold}✖ ${item.file}:${item.line}:${item.column}${c.reset}`,
-      );
+      console.error(`\n  ${c.red}${c.bold}✖ ${item.file}:${item.line}:${item.column}${c.reset}`);
       console.error(`    ${c.dim}Specifier :${c.reset} ${c.yellow}"${item.specifier}"${c.reset}`);
       console.error(`    ${c.dim}Target    :${c.reset} ${item.resolvedTarget}`);
       console.error(`    ${c.dim}Reason    :${c.reset} ${c.red}${item.reason}${c.reset}`);
       if (item.searchedLocations.length > 0) {
-        console.error(`    ${c.dim}Tried     :${c.reset} ${c.gray}${item.searchedLocations.join(', ')}${c.reset}`);
+        console.error(
+          `    ${c.dim}Tried     :${c.reset} ${c.gray}${item.searchedLocations.join(", ")}${c.reset}`,
+        );
       }
 
       if (IS_CI) {
-        const level = report.allowUnresolved ? 'warning' : 'error';
+        const level = report.allowUnresolved ? "warning" : "error";
         console.log(
           `::${level} file=${item.file},line=${item.line},col=${item.column}::Unresolved import "${item.specifier}" — ${item.reason}`,
         );
       }
     }
 
-    console.log('');
-    if (IS_CI) console.log('::endgroup::');
+    console.log("");
+    if (IS_CI) console.log("::endgroup::");
   }
 
   console.log(divider());
