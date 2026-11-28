@@ -1,3 +1,4 @@
+import { VirtualActivityList } from "./VirtualActivityList";
 import { EventsPanel } from "./EventsPanel";
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import React from 'react';
@@ -5,25 +6,13 @@ export function ActivityPanels({ inspectorTab, networkEvents, consoleEvents, dia
 return <>
               {inspectorTab === 'network' && (
                 <div id="inspector-network">
-                  {networkEvents.map((entry, idx) => (
-                    <details key={idx}>
-                      <summary>
-                        {`${entry.method || 'GET'} ${entry.status ?? '…'} ${entry.url || ''}`}
-                      </summary>
-                      <ObjectInspector data={entry} options={{ expandDepth: 1 }} />
-                    </details>
-                  ))}
+                  <VirtualActivityList entries={networkEvents} renderSummary={entry => `${entry.method || "GET"} ${entry.status ?? "…"} ${entry.url || ""}`} renderDetails={entry => <ObjectInspector data={entry} options={{ expandDepth: 1 }} />} />
                 </div>
               )}
 
               {inspectorTab === 'console' && (
                 <div id="inspector-console">
-                  {consoleEvents.map((entry, idx) => (
-                    <details key={idx}>
-                      <summary>{`${entry.level || 'log'} · ${entry.time || ''}`}</summary>
-                      <ObjectInspector data={entry} options={{ expandDepth: 1 }} />
-                    </details>
-                  ))}
+                  <VirtualActivityList entries={consoleEvents} renderSummary={entry => `${entry.level || "log"} · ${entry.time || ""}`} renderDetails={entry => <ObjectInspector data={entry} options={{ expandDepth: 1 }} />} />
                 </div>
               )}
 

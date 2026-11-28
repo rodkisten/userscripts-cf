@@ -178,6 +178,10 @@ Local emissions publish diagnostic metadata even when there are no listeners. Sh
 
 The Events panel supports case-insensitive multi-term search across name, namespace, scope and transport, local/shared filtering, namespace filtering, expandable ObjectInspector rows, pause/resume and clear. Pause drops new streamed events in Studio; it does not stop capture in the source page. Clear only clears Studio history; a later snapshot can restore source history. Shared namespaces are not necessarily unique userscript identities. Listener registration/removal, payload inspection and replay are not implemented.
 
+### Virtualized activity panels
+
+Network, Console and Events share VirtualActivityList, using TanStack Virtual Core with dynamic row measurement, 36px initial estimates and eight-row overscan. Expanded record identities are retained while rows leave the viewport; nested ObjectInspector state may reset on remount. Filtering precedes virtualization.
+
 ## 8. UI architecture
 
 React owns workspace UI state. CodeMirror 6 owns editor state and language extensions. UAI provides shared Button, Input and ObjectInspector components. The latter renders structured values in Network, Console, Diagnostics and remote selection details. Existing workspace CSS is scoped and uses semantic theme tokens; migration to shared Radix/shadcn components is incomplete (native selects remain). The userscript uses the runtime-owned UI mount; the standalone workspace is a Studio page, not a second injected Shadow DOM root.
