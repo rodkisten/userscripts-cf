@@ -33,6 +33,8 @@
  * // @connect raw.githubusercontent.com
  */
 
+export {};
+
 declare const unsafeWindow: (Window & typeof globalThis) | undefined;
 declare const GM_addElement: ((tag: string, attributes?: Record<string, unknown>) => Element) | undefined;
 declare const GM_xmlhttpRequest: ((options: Record<string, unknown>) => void) | undefined;
@@ -42,6 +44,8 @@ declare const GM:
       getValue?: (key: string, fallback?: unknown) => Promise<unknown>;
       setValue?: (key: string, value: unknown) => Promise<void>;
       deleteValue?: (key: string) => Promise<void>;
+      setClipboard?: (text: string, type?: string) => void | Promise<void>;
+      download?: (options: any) => any;
     }
   | undefined;
 declare const GM_getValue: ((key: string, fallback?: unknown) => unknown) | undefined;
