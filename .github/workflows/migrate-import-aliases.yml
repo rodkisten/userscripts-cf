@@ -20,7 +20,6 @@ on:
       - 'tests/**'
       - 'studio/**'
       - 'scripts/**'
-      - 'userscripts/**'
       - '*.ts'
       - '*.tsx'
       - '*.js'
@@ -260,7 +259,6 @@ jobs:
             tests/**
             studio/**
             scripts/**
-            userscripts/**
             *.ts
             *.tsx
             *.js
@@ -323,4 +321,5 @@ jobs:
           commit_message: 'refactor: migrate imports to root alias'
           commit_user_name: 'github-actions[bot]'
           commit_user_email: '41898282+github-actions[bot]@users.noreply.github.com'
-          file_pattern: 'src/** tests/** studio/** scripts/** userscripts/** *.ts *.tsx *.js *.jsx *.mts *.cts *.mjs *.cjs'
+          file_pattern: '.'
+          add_options: '-u'
