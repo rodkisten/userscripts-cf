@@ -350,9 +350,10 @@ function printSummary(report, quiet) {
 
   if (report.unresolved.length > 0) {
     console.error('\nUnresolved imports (write aborted):');
-    for (const item of report.unresolved) {
-      console.error(`  ${item.file}: ${item.specifier}`);
-    }
+    console.log(":::error:::Não deu ", report.unresolved.length)
+ //   for (const item of report.unresolved) {
+ //     console.error(`  ${item.file}: ${item.specifier}`);
+ //   }
   }
 }
 
