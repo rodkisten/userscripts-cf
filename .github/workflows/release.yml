@@ -179,7 +179,7 @@ jobs:
             echo "resume=true" >> "$GITHUB_OUTPUT"
             echo "♻️ Resuming incomplete release v$VERSION"
           else
-            pnpm version "$BUMP" --no-git-tag-version --ignore-scripts
+            pnpm version "$BUMP" --no-git-tag-version --ignore-scripts --allow-dirty
             VERSION="$(node -p 'require("./package.json").version')"
             echo "resume=false" >> "$GITHUB_OUTPUT"
             echo "🆕 Bumped version to v$VERSION ($BUMP)"
