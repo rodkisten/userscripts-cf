@@ -2,12 +2,14 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const CONFIG = {
   rootDir: process.cwd(),
   srcDirName: 'src',
   aliasPrefix: '@/',
   reportPath: '.cache/import-migration.json',
+  commitMessage: 'chore(imports): migrate relative imports to @/ alias',
   excludedDirs: new Set([
     'node_modules',
     '.git',
@@ -26,6 +28,8 @@ const CONFIG = {
   sourceFileRegex: /\.(?:[cm]?[jt]s|[jt]sx)$/,
   ignoredFileRegex: /(?:\.d\.[cm]?ts|\.min\.[cm]?js|\.user\.js)$/,
   assetRegex: /\.(?:css|scss|sass|less|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|eot|json|wasm)$/i,
+  // Detecta linhas adicionadas no diff contendo import/export/require
+  diffImportLineRegex: /^\+(?!\+\+)\s*(?:import\b|export\b|.*?\b(?:import|require)\s*\()/,
 };
 
 const IS_CI = Boolean(process.env.GITHUB_ACTIONS || process.env.CI);
@@ -70,36 +74,193 @@ function parseCliArgs(argv) {
 ${c.bold}${c.cyan}Usage:${c.reset} node migrate-imports.js [options]
 
 ${c.bold}Options:${c.reset}
-  ${c.green}--write${c.reset}             Apply changes to files on disk (aborts on unresolved unless --allow-unresolved is set)
-  ${c.green}--check${c.reset}             Exit with code 1 if any file requires migration (for CI)
-  ${c.green}--allow-unresolved${c.reset}  Allow --write to proceed and --check to ignore unresolved imports
+  ${c.green}--write${c.reset}             Apply changes to files on disk
+  ${c.green}--check${c.reset}             Exit with code 1 if any file requires migration
+  ${c.green}--ci${c.reset}                GitHub Actions mode: scan git diff for touched imports, write & auto-commit on PRs
+  ${c.green}--changed-only${c.reset}      Only scan files with import changes in git diff
+  ${c.green}--allow-unresolved${c.reset}  Allow --write/--ci to proceed and --check to ignore unresolved imports
   ${c.green}--quiet${c.reset}             Suppress per-file diff output
   ${c.green}-h, --help${c.reset}          Show this help message
 `);
     process.exit(0);
   }
 
-  const write = args.has('--write');
+  const ci = args.has('--ci');
+  const write = args.has('--write') || ci;
   const check = args.has('--check');
   const quiet = args.has('--quiet');
   const allowUnresolved = args.has('--allow-unresolved');
+  const changedOnly = args.has('--changed-only') || ci;
 
-  if (write && check) {
+  if (args.has('--write') && check) {
     throw new Error('--write and --check are mutually exclusive');
   }
 
   return {
+    ci,
     write,
     check,
     quiet,
     allowUnresolved,
-    mode: write ? 'write' : check ? 'check' : 'dry-run',
+    changedOnly,
+    mode: ci ? 'ci-pr-autofix' : write ? 'write' : check ? 'check' : 'dry-run',
   };
 }
 
 /**
+ * Executes a git command safely and returns trimmed stdout.
+ * @param {string[]} args
+ * @param {string} cwd
+ * @returns {string}
+ */
+function runGit(args, cwd) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+/**
+ * Inspects git diff to find source files that had import/export/require lines added or modified.
+ * @param {string} rootRealPath
+ * @returns {{ files: string[], baseRef: string, skippedReason?: string }}
+ */
+function getFilesWithImportChangesFromGitDiff(rootRealPath) {
+  const baseBranch = process.env.GITHUB_BASE_REF;
+  let baseRef = 'HEAD~1';
+
+  if (baseBranch) {
+    try {
+      runGit(['rev-parse', '--verify', `origin/${baseBranch}`], rootRealPath);
+      baseRef = `origin/${baseBranch}...HEAD`;
+    } catch {
+      try {
+        runGit(['rev-parse', '--verify', baseBranch], rootRealPath);
+        baseRef = `${baseBranch}...HEAD`;
+      } catch {
+        baseRef = 'HEAD~1';
+      }
+    }
+  } else {
+    try {
+      runGit(['rev-parse', '--verify', 'HEAD~1'], rootRealPath);
+      baseRef = 'HEAD~1';
+    } catch {
+      return { files: [], baseRef: 'none', skippedReason: 'Initial commit (no parent commit)' };
+    }
+  }
+
+  let rawDiff = '';
+  try {
+    rawDiff = runGit(['diff', '--unified=0', '--diff-filter=ACMR', baseRef], rootRealPath);
+  } catch (err) {
+    return {
+      files: [],
+      baseRef,
+      skippedReason: `Unable to compute git diff (${err instanceof Error ? err.message : String(err)})`,
+    };
+  }
+
+  if (!rawDiff) {
+    return { files: [], baseRef, skippedReason: 'Empty git diff' };
+  }
+
+  /** @type {Set<string>} */
+  const matchedFiles = new Set();
+  let currentFile = '';
+
+  for (const line of rawDiff.split('\n')) {
+    if (line.startsWith('+++ b/')) {
+      currentFile = line.slice(6).trim();
+      continue;
+    }
+
+    if (!currentFile) continue;
+
+    // Verifica se a linha adicionada contém import / export / require
+    if (CONFIG.diffImportLineRegex.test(line)) {
+      const fileName = path.basename(currentFile);
+      const parts = currentFile.split('/');
+      const hasExcludedDir = parts.some((part) => CONFIG.excludedDirs.has(part));
+
+      if (
+        !hasExcludedDir &&
+        CONFIG.sourceFileRegex.test(fileName) &&
+        !CONFIG.ignoredFileRegex.test(fileName)
+      ) {
+        const absPath = path.join(rootRealPath, currentFile);
+        if (fs.existsSync(absPath)) {
+          matchedFiles.add(absPath);
+        }
+      }
+    }
+  }
+
+  return {
+    files: Array.from(matchedFiles),
+    baseRef,
+  };
+}
+
+/**
+ * Commits and pushes migrated files when running inside a GitHub Actions Pull Request.
+ * @param {string} rootRealPath
+ * @param {FileReport[]} fileReports
+ */
+function commitAndPushIfPullRequest(rootRealPath, fileReports) {
+  const eventName = process.env.GITHUB_EVENT_NAME;
+
+  if (eventName !== 'pull_request') {
+    console.log(
+      `${c.dim}ℹ Skipping git commit: GITHUB_EVENT_NAME is "${eventName || 'local'}" (expected "pull_request").${c.reset}`,
+    );
+    return false;
+  }
+
+  // Evita falha de permissão em PRs vindos de forks externos
+  const headRepo = process.env.GITHUB_HEAD_REPOSITORY;
+  const baseRepo = process.env.GITHUB_REPOSITORY;
+  if (headRepo && baseRepo && headRepo !== baseRepo) {
+    console.log(
+      `${c.yellow}⚠ Skipping auto-commit: PR originates from a fork (${headRepo} -> ${baseRepo}).${c.reset}`,
+    );
+    return false;
+  }
+
+  const branchRef = process.env.GITHUB_HEAD_REF;
+  if (!branchRef) {
+    console.log(`${c.yellow}⚠ Skipping auto-commit: GITHUB_HEAD_REF is not set.${c.reset}`);
+    return false;
+  }
+
+  // Garante que estamos na branch correta (actions/checkout em PR faz detached HEAD)
+  runGit(['checkout', branchRef], rootRealPath);
+
+  runGit(['config', 'user.name', 'github-actions[bot]'], rootRealPath);
+  runGit(['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], rootRealPath);
+
+  const changedPaths = fileReports.map((f) => f.file);
+  runGit(['add', '--', ...changedPaths], rootRealPath);
+
+  // Verifica se há algo staged antes de commitar
+  const staged = runGit(['diff', '--cached', '--name-only'], rootRealPath);
+  if (!staged) {
+    console.log(`${c.dim}ℹ Nothing staged to commit.${c.reset}`);
+    return false;
+  }
+
+  runGit(['commit', '-m', CONFIG.commitMessage], rootRealPath);
+  runGit(['push', 'origin', `HEAD:${branchRef}`], rootRealPath);
+
+  console.log(
+    `\n${c.bold}${c.green}🚀 Committed and pushed ${changedPaths.length} file(s) to branch "${branchRef}"${c.reset}`,
+  );
+  return true;
+}
+
+/**
  * Splits Vite/bundler query strings and hashes from an import specifier.
- * Example: "./style.css?inline" -> { cleanPath: "./style.css", query: "?inline" }
  * @param {string} specifier
  */
 function splitSpecifierQuery(specifier) {
@@ -268,6 +429,28 @@ function main() {
     throw new Error(`Root ${CONFIG.srcDirName}/ directory not found`);
   }
 
+  /** @type {Iterable<string>} */
+  let filesToScan;
+  let diffInfo = null;
+
+  if (cli.changedOnly) {
+    diffInfo = getFilesWithImportChangesFromGitDiff(rootRealPath);
+
+    if (diffInfo.files.length === 0) {
+      console.log('');
+      console.log(divider('IMPORT ALIAS MIGRATION (GIT DIFF)'));
+      console.log(
+        `\n  ${c.green}✔ No import changes detected in git diff${c.reset} ${c.gray}(${diffInfo.skippedReason || `base: ${diffInfo.baseRef}`})${c.reset}\n`,
+      );
+      console.log(divider());
+      process.exit(0);
+    }
+
+    filesToScan = diffInfo.files;
+  } else {
+    filesToScan = walkSourceFiles(rootRealPath);
+  }
+
   const srcRealPath = fs.realpathSync(srcDir);
   const compilerOptions = loadCompilerOptions(rootRealPath);
   const resolutionCache = ts.createModuleResolutionCache(
@@ -294,16 +477,12 @@ function main() {
    * @returns {string | null}
    */
   function migrateSpecifier(specifier, containingFile, sourceFile, literalNode) {
-    // Only process relative imports
     if (!/^\.{1,2}(?:\/|$)/.test(specifier)) return null;
 
-    // Strip Vite/bundler query strings (?inline, ?component, ?raw, ?url, etc.) for resolution
     const { cleanPath, query } = splitSpecifierQuery(specifier);
-
     const targetPath = path.resolve(path.dirname(containingFile), cleanPath);
     if (!isInside(srcRealPath, targetPath)) return null;
 
-    // 1. Direct resolution for static assets / stylesheets (e.g. .css?inline, .svg?component)
     if (CONFIG.assetRegex.test(cleanPath) && fs.existsSync(targetPath)) {
       const resolvedRealPath = fs.realpathSync(targetPath);
       if (!isInside(srcRealPath, resolvedRealPath)) return null;
@@ -316,7 +495,6 @@ function main() {
       return `${CONFIG.aliasPrefix}${relativeToSrc}${query}`;
     }
 
-    // 2. TypeScript module resolution (using cleanPath without query string)
     const resolution = ts.resolveModuleName(
       cleanPath,
       containingFile,
@@ -348,7 +526,6 @@ function main() {
       return null;
     }
 
-    // Verify symlinks don't escape src/
     const resolvedRealPath = fs.realpathSync(resolved);
     if (!isInside(srcRealPath, resolvedRealPath)) {
       return null;
@@ -362,7 +539,7 @@ function main() {
     return `${CONFIG.aliasPrefix}${relativeToSrc}${query}`;
   }
 
-  for (const file of walkSourceFiles(rootRealPath)) {
+  for (const file of filesToScan) {
     scanned++;
     const original = fs.readFileSync(file, 'utf8');
     const sourceFile = ts.createSourceFile(file, original, ts.ScriptTarget.Latest, true);
@@ -395,14 +572,12 @@ function main() {
 
     if (edits.length === 0) continue;
 
-    // Apply edits from bottom to top to preserve string indices
     edits.sort((a, b) => b.start - a.start);
     let output = original;
     for (const edit of edits) {
       output = output.slice(0, edit.start) + edit.to + output.slice(edit.end);
     }
 
-    // Restore chronological order for reporting
     edits.reverse();
 
     migratedCount += edits.length;
@@ -415,15 +590,22 @@ function main() {
 
   const abortedWrite = cli.write && unresolved.length > 0 && !cli.allowUnresolved;
 
-  if (cli.write && !abortedWrite) {
+  if (cli.write && !abortedWrite && pendingWrites.length > 0) {
     for (const { file, output } of pendingWrites) {
       fs.writeFileSync(file, output, 'utf8');
     }
   }
 
+  let committed = false;
+  if (cli.ci && !abortedWrite && fileReports.length > 0) {
+    committed = commitAndPushIfPullRequest(rootRealPath, fileReports);
+  }
+
   const report = {
     mode: abortedWrite ? 'write (aborted)' : cli.mode,
     allowUnresolved: cli.allowUnresolved,
+    diffBase: diffInfo?.baseRef ?? null,
+    committed,
     scanned,
     changed: fileReports.length,
     migrated: migratedCount,
@@ -469,11 +651,17 @@ function printSummary(report, quiet, abortedWrite) {
   console.log('');
   console.log(`  ${c.dim}Status${c.reset}            ${statusBadge}`);
   console.log(`  ${c.dim}Mode${c.reset}              ${c.bold}${report.mode}${c.reset}`);
+  if (report.diffBase) {
+    console.log(`  ${c.dim}Git Diff Base${c.reset}     ${c.magenta}${report.diffBase}${c.reset}`);
+  }
   console.log(`  ${c.dim}Allow Unresolved${c.reset}  ${report.allowUnresolved ? `${c.green}true${c.reset}` : `${c.gray}false${c.reset}`}`);
   console.log(`  ${c.dim}Scanned Files${c.reset}     ${c.bold}${report.scanned}${c.reset}`);
   console.log(`  ${c.dim}Changed Files${c.reset}     ${report.changed > 0 ? `${c.yellow}${c.bold}${report.changed}${c.reset}` : `${c.green}0${c.reset}`}`);
   console.log(`  ${c.dim}Migrated Imports${c.reset}  ${report.migrated > 0 ? `${c.cyan}${c.bold}${report.migrated}${c.reset}` : `${c.gray}0${c.reset}`}`);
   console.log(`  ${c.dim}Unresolved${c.reset}        ${hasUnresolved ? `${c.red}${c.bold}${report.unresolved.length}${c.reset}` : `${c.green}0${c.reset}`}`);
+  if (report.committed) {
+    console.log(`  ${c.dim}PR Auto-Commit${c.reset}    ${c.green}${c.bold}✔ Pushed${c.reset}`);
+  }
   console.log('');
 
   if (!quiet && report.files.length > 0) {
@@ -512,7 +700,6 @@ function printSummary(report, quiet, abortedWrite) {
         console.error(`    ${c.dim}Tried     :${c.reset} ${c.gray}${item.searchedLocations.join(', ')}${c.reset}`);
       }
 
-      // Emite anotação nativa no PR / Job Summary do GitHub Actions
       if (IS_CI) {
         const level = report.allowUnresolved ? 'warning' : 'error';
         console.log(
