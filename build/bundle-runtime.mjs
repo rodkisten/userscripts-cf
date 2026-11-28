@@ -1,4 +1,17 @@
-// build/bundle-runtime.mjs
+/**
+ * @fileoverview Empacotador de runtime por mundo de execução (`sandbox` e `page`).
+ *
+ * Responsabilidades:
+ * 1. Gera um entrypoint virtual dinâmico contendo apenas os userscripts do mundo alvo
+ *    e seleciona entre o runtime completo com React (`runtime-react.js`) ou o runtime
+ *    leve em Vanilla JS (`runtime-vanilla.js`) via análise estática de features.
+ * 2. Injeta `define` flags (`__ROD_FEATURE_*__`) e shims virtuais para permitir que o
+ *    tree-shaking do Rolldown/Vite elimine subsistemas não utilizados (storage, menu, toaster).
+ * 3. Audita em tempo de transformação todas as chamadas `createRoot` / `hydrateRoot` para
+ *    garantir que apenas `src/core/runtime-react.tsx` instancie React roots.
+ * 4. Controla a concorrência de builds Vite/Rolldown para evitar saturação de CPU/memória.
+ */
+
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
@@ -15,6 +28,49 @@ import { fmt } from "./format.mjs";
 const SOURCE_EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
 const REACT_ROOT_CALL_RE = /\b(?:createRoot|hydrateRoot)\b/;
 
+// Regexes pré-compiladas para o resolveId (executado milhares de vezes por build)
+const STORAGE_FEATURE_RE = /(?:^|\/)runtime\/modular\/features\/storage\.(?:js|ts)$/;
+const MENU_FEATURE_RE = /(?:^|\/)runtime\/modular\/features\/menu\.(?:js|ts)$/;
+const TOASTER_FEATURE_RE = /(?:^|\/)runtime\/modular\/features\/toaster\.(?:js|ts|tsx)$/;
+
+const VIRTUAL_ENTRY_ID = "\0userscripts-cf-entry";
+const VIRTUAL_SHIM_IDS = {
+  storage: "\0userscripts-cf-storage-disabled",
+  menu: "\0userscripts-cf-menu-disabled",
+  toaster: "\0userscripts-cf-toaster-disabled",
+};
+
+const SHIM_CODE = {
+  storage: `
+    const unavailable = Object.freeze({
+      create() {
+        throw new Error("RodStorage capability was removed from this userscript bundle");
+      },
+    });
+    export function createStorageFeature() {
+      return unavailable;
+    }
+  `,
+  menu: `
+    export function createMenuFeature() {
+      return undefined;
+    }
+  `,
+  toaster: `
+    export function createToasterFeature() {
+      return undefined;
+    }
+  `,
+};
+
+// Cache compartilhado entre os múltiplos bundles do mesmo build para evitar
+// re-parsear os mesmos arquivos de `src/` ao auditar chamadas `createRoot`.
+const rootCallsCache = new Map();
+
+/**
+ * Plugin Vite que inspeciona arquivos de `src/` em busca de chamadas `createRoot`/`hydrateRoot`
+ * para validar a propriedade única do React root no pós-build.
+ */
 function createRootAuditPlugin(root, rootCallsites) {
   const sourceDirectory = path.resolve(root, "src") + path.sep;
 
@@ -31,7 +87,11 @@ function createRootAuditPlugin(root, rootCallsites) {
       if (!REACT_ROOT_CALL_RE.test(code) && !code.includes("react-dom/client")) return null;
 
       const relative = path.relative(root, absoluteId).split(path.sep).join("/");
-      const calls = inspectReactRootCalls(code, relative);
+      let calls = rootCallsCache.get(relative);
+      if (!calls) {
+        calls = inspectReactRootCalls(code, relative);
+        rootCallsCache.set(relative, calls);
+      }
       if (calls.length > 0) {
         rootCallsites.set(relative, calls);
       }
@@ -40,6 +100,9 @@ function createRootAuditPlugin(root, rootCallsites) {
   };
 }
 
+/**
+ * Resolve e carrega o entrypoint virtual gerado em memória para a combinação target + world.
+ */
 function createVirtualEntryPlugin(virtualID, entryCode) {
   return {
     name: "userscripts-cf-entry",
@@ -52,72 +115,45 @@ function createVirtualEntryPlugin(virtualID, entryCode) {
   };
 }
 
+/**
+ * Substitui subsistemas desativados (storage, menu, toaster) por stubs leves em tempo de
+ * resolução de módulos, garantindo tree-shaking completo mesmo quando há referências indiretas.
+ */
 function createFeatureShimPlugin(featureDefines) {
-  const disabled = {
-    storage: featureDefines.__ROD_FEATURE_STORAGE__ === "false",
-    menu: featureDefines.__ROD_FEATURE_MENU__ === "false",
-    toaster: featureDefines.__ROD_FEATURE_TOASTER__ === "false",
-  };
+  const disabledStorage = featureDefines.__ROD_FEATURE_STORAGE__ === "false";
+  const disabledMenu = featureDefines.__ROD_FEATURE_MENU__ === "false";
+  const disabledToaster = featureDefines.__ROD_FEATURE_TOASTER__ === "false";
 
-  const virtualIDs = {
-    storage: "\0userscripts-cf-storage-disabled",
-    menu: "\0userscripts-cf-menu-disabled",
-    toaster: "\0userscripts-cf-toaster-disabled",
-  };
+  // Se todas as features estão habilitadas (ex: standalone), não precisa interceptar nada
+  if (!disabledStorage && !disabledMenu && !disabledToaster) {
+    return { name: "userscripts-cf-feature-shims" };
+  }
 
   return {
     name: "userscripts-cf-feature-shims",
     enforce: "pre",
     resolveId(source) {
-      const normalized = source.replaceAll("\\", "/");
+      // Fast-path: evita normalização e regex na esmagadora maioria dos imports
+      if (!source.includes("features")) return null;
 
-      if (disabled.storage && /(?:^|\/)runtime\/modular\/features\/storage\.(?:js|ts)$/.test(normalized)) {
-        return virtualIDs.storage;
+      const normalized = source.includes("\\") ? source.replaceAll("\\", "/") : source;
+
+      if (disabledStorage && STORAGE_FEATURE_RE.test(normalized)) {
+        return VIRTUAL_SHIM_IDS.storage;
       }
-
-      if (disabled.menu && /(?:^|\/)runtime\/modular\/features\/menu\.(?:js|ts)$/.test(normalized)) {
-        return virtualIDs.menu;
+      if (disabledMenu && MENU_FEATURE_RE.test(normalized)) {
+        return VIRTUAL_SHIM_IDS.menu;
       }
-
-      if (
-        disabled.toaster &&
-        /(?:^|\/)runtime\/modular\/features\/toaster\.(?:js|ts|tsx)$/.test(normalized)
-      ) {
-        return virtualIDs.toaster;
+      if (disabledToaster && TOASTER_FEATURE_RE.test(normalized)) {
+        return VIRTUAL_SHIM_IDS.toaster;
       }
 
       return null;
     },
     load(id) {
-      if (id === virtualIDs.storage) {
-        return `
-          const unavailable = Object.freeze({
-            create() {
-              throw new Error("RodStorage capability was removed from this userscript bundle");
-            },
-          });
-          export function createStorageFeature() {
-            return unavailable;
-          }
-        `;
-      }
-
-      if (id === virtualIDs.menu) {
-        return `
-          export function createMenuFeature() {
-            return undefined;
-          }
-        `;
-      }
-
-      if (id === virtualIDs.toaster) {
-        return `
-          export function createToasterFeature() {
-            return undefined;
-          }
-        `;
-      }
-
+      if (id === VIRTUAL_SHIM_IDS.storage) return SHIM_CODE.storage;
+      if (id === VIRTUAL_SHIM_IDS.menu) return SHIM_CODE.menu;
+      if (id === VIRTUAL_SHIM_IDS.toaster) return SHIM_CODE.toaster;
       return null;
     },
   };
@@ -126,6 +162,10 @@ function createFeatureShimPlugin(featureDefines) {
 // ============================================================================
 // // @TODO: Mover para build/runtime-codegen.mjs
 // ============================================================================
+/**
+ * Determina se o bundle precisa carregar o runtime completo com React (`runtime-react.js`)
+ * ou pode usar o runtime leve sem React (`runtime-vanilla.js`).
+ */
 function needsReactRuntime(options) {
   const used = new Set(options.features || []);
   const paths = new Set(options.paths || []);
@@ -133,7 +173,7 @@ function needsReactRuntime(options) {
     options.dynamic || options.dock || !Array.isArray(options.features) || !Array.isArray(options.paths),
   );
   if (fullRuntime) return true;
-  if (["menu", "toaster", "toast"].some((feature) => used.has(feature))) return true;
+  if (used.has("menu") || used.has("toaster") || used.has("toast")) return true;
   if (!used.has("ui")) return false;
 
   const uiPaths = [...paths].filter(
@@ -145,6 +185,10 @@ function needsReactRuntime(options) {
   );
 }
 
+/**
+ * Gera o código-fonte do módulo virtual de entrada que importa os userscripts selecionados,
+ * inicializa o runtime apropriado e, quando habilitado, acopla o painel global `RodDock`.
+ */
 function buildVirtualEntryCode(root, definitions, options) {
   const imports = new Array(definitions.length);
   const entries = new Array(definitions.length);
@@ -181,9 +225,13 @@ function buildVirtualEntryCode(root, definitions, options) {
   `;
 }
 
+/**
+ * Calcula as constantes de compilação (`define`) usadas para eliminar dead-code de
+ * capabilities não utilizadas pelo conjunto de scripts do bundle.
+ */
 function resolveFeatureDefines(options) {
-  // A dynamic ctx[key] lookup must preserve the complete runtime. The
-  // standalone installer also preserves global Dock/clipboard functionality.
+  // Um acesso dinâmico `ctx[key]` exige preservar todo o runtime. O instalador
+  // standalone também preserva o Dock global e suporte a clipboard.
   const used = new Set(options.features || []);
   const fullRuntime = Boolean(options.dynamic || options.dock || !Array.isArray(options.features));
   const enabled = (feature) => fullRuntime || used.has(feature);
@@ -212,6 +260,10 @@ function resolveFeatureDefines(options) {
 // ============================================================================
 // // @TODO: Mover para build/runtime-validator.mjs
 // ============================================================================
+/**
+ * Garante que o output do Vite/Rolldown consiste em exatamente 1 chunk JS autocontido
+ * (sem code-splitting nem assets externos, que não funcionam em userscripts).
+ */
 function validateSingleChunkOutput(output) {
   const chunks = [];
   const cssAssets = [];
@@ -246,6 +298,11 @@ function validateSingleChunkOutput(output) {
   return { chunk: chunks[0], cssAssets };
 }
 
+/**
+ * Valida a invariante arquitetural de React roots:
+ * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/runtime-react.tsx`.
+ * - Mundos Vanilla não podem reter nenhum root nem importar `runtime-react.tsx`.
+ */
 function validateAndAuditReactRoots(rootCallsites, chunkModules, expectReact) {
   const EXPECTED_OWNER = "src/core/runtime-react.tsx";
   const runtimeOwnerCalls = [];
@@ -294,31 +351,32 @@ function validateAndAuditReactRoots(rootCallsites, chunkModules, expectReact) {
   return { roots: 0, owner: null };
 }
 
+/**
+ * Coleta estatísticas de tamanho renderizado por módulo para o relatório de auditoria pós-build.
+ */
 function emitBundleStats(root, chunk, featureDefines, reactRootAudit, onBundleStats) {
   const rawEntries = Object.entries(chunk.modules || {});
   const modules = new Array(rawEntries.length);
-  const includedModules = [];
   let totalRenderedModuleBytes = 0;
 
   for (let i = 0; i < rawEntries.length; i++) {
     const [rawId, info] = rawEntries[i];
     const renderedBytes = info.renderedLength ?? 0;
-    const mod = {
+    modules[i] = {
       id: path.isAbsolute(rawId) ? path.relative(root, rawId).split(path.sep).join("/") : rawId,
       renderedBytes,
       originalBytes: info.originalLength ?? 0,
       removedExportsCount: info.removedExports?.length ?? 0,
     };
-    modules[i] = mod;
 
     if (renderedBytes > 0) {
       totalRenderedModuleBytes += renderedBytes;
-      includedModules.push(mod);
     }
   }
 
+  // Ordena uma única vez e deriva `includedModules` preservando a ordem
   modules.sort((a, b) => b.renderedBytes - a.renderedBytes || a.id.localeCompare(b.id));
-  includedModules.sort((a, b) => b.renderedBytes - a.renderedBytes || a.id.localeCompare(b.id));
+  const includedModules = modules.filter((m) => m.renderedBytes > 0);
 
   const parsedDefines = {};
   for (const [key, value] of Object.entries(featureDefines)) {
@@ -339,10 +397,8 @@ function emitBundleStats(root, chunk, featureDefines, reactRootAudit, onBundleSt
 // ============================================================================
 // ORQUESTRADOR PRINCIPAL (build/bundle-runtime.mjs)
 // ============================================================================
-// Every bundleRuntime call is a full Vite/Rolldown build. compileTarget fans
-// out sandbox+page worlds across all targets with Promise.all, so without a
-// bound a 12-target build launches ~24 concurrent bundlers and oversubscribes
-// small CI runners. USERSCRIPTS_BUILD_CONCURRENCY overrides the default.
+// Limita a quantidade de bundlers Vite/Rolldown ativos simultaneamente para evitar
+// contenção de CPU/memória quando `compileTarget` dispara sandbox + page em paralelo.
 const BUILD_CONCURRENCY = Math.max(
   1,
   Math.min(8, Number(process.env.USERSCRIPTS_BUILD_CONCURRENCY) || availableParallelism() || 2),
@@ -364,9 +420,12 @@ function releaseBuildSlot() {
   else activeBuilds--;
 }
 
+/**
+ * Executa o build Vite/Rolldown para um subconjunto de definições pertencentes ao mesmo
+ * mundo (`sandbox` ou `page`) e retorna o código JS autocontido pronto para instalação.
+ */
 export async function bundleRuntime(root, definitions, options = {}) {
   const t0 = performance.now();
-  const virtualID = "\0userscripts-cf-entry";
   const rootCallsites = new Map();
 
   const entryCode = buildVirtualEntryCode(root, definitions, options);
@@ -384,7 +443,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
         createRootAuditPlugin(root, rootCallsites),
         createFeatureShimPlugin(featureDefines),
         instrumentErrorsPlugin(root),
-        createVirtualEntryPlugin(virtualID, entryCode),
+        createVirtualEntryPlugin(VIRTUAL_ENTRY_ID, entryCode),
       ],
       build: {
         write: false,
@@ -418,11 +477,10 @@ export async function bundleRuntime(root, definitions, options = {}) {
     }
   }
 
-  // compileTarget formats the assembled userscript body once per target.
-  // Skipping Prettier here avoids ~24 multi-MB parses per full build.
+  // compileTarget formata o userscript montado uma única vez por target.
+  // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   const bundled = readableStrings(cssPrelude + chunk.code);
 
-  // Log opcional se o caller injetar o contexto `log` do BuildReporter
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;
     options.log.info(
