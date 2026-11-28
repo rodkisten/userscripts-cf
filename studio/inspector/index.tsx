@@ -96,6 +96,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // DOM Inspector State
   const [domDoc, setDomDoc] = useState(null);
   const [domQuery, setDomQuery] = useState('');
+  const [remoteSelection, setRemoteSelection] = useState(null);
+  const openerOriginRef = useRef('');
+  const domDocRef = useRef(domDoc);
+  domDocRef.current = domDoc;
   const [domSelectedNode, setDomSelectedNode] = useState(null);
   const [domExpandedNodes, setDomExpandedNodes] = useState(() => new Set());
   const [domNodeCount, setDomNodeCount] = useState('0 nós');
@@ -807,11 +811,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       } catch {
         return;
       }
+      if (openerOriginRef.current && event.origin !== openerOriginRef.current) return;
       const payload = event.data.payload;
       if (!payload) return;
 
       if (payload.kind === 'selection' && payload.session === inspectorSessionRef.current) {
         setInspectorTab('dom');
+        setRemoteSelection({ selector: payload.selector, tag: payload.tag, attributes: payload.attributes });
+        const domDoc = domDocRef.current;
         if (domDoc?.documentElement) {
           let target = null;
           try {
@@ -835,6 +842,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
       if (payload.kind === 'snapshot') {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
+        openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
         resetProject(payload.html || '', { lang: 'html', name: 'index.html', base: payload.url || '' });
         setDiagnosticsData({
@@ -843,6 +851,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           time: payload.time,
           userAgent: payload.userAgent,
           htmlLength: (payload.html || '').length,
+          domExported: Boolean(payload.html),
         });
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));
@@ -860,7 +869,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       window.opener.postMessage({ rodInspector: 1, kind: 'ready' }, '*');
     }
     return () => window.removeEventListener('message', handleMessage);
-  }, [domDoc, resetProject]);
+  }, [resetProject]);
 
   // ==========================================================================
   // SEARCH & VIRTUALIZATION LOGIC
@@ -1541,7 +1550,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                           showToast('Abra pelo dock da página original.');
                           return;
                         }
-                        window.opener.postMessage({ rodInspector: 1, kind: 'pick' }, '*');
+                        if (openerOriginRef.current) window.opener.postMessage({ rodInspector: 1, kind: 'pick' }, openerOriginRef.current);
                       }}
                     >
                       ⌖ Pick
@@ -1588,6 +1597,13 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     ) : null}
                   </div>
 
+                  {remoteSelection && (
+                    <div className="dom-tools">
+                      <code>{remoteSelection.selector}</code>
+                      <WorkspaceButton onClick={() => window.opener?.postMessage({ rodInspector: 1, kind: "highlight", selector: remoteSelection.selector }, openerOriginRef.current)}>Localizar na página</WorkspaceButton>
+                      <span>{remoteSelection.attributes?.join(", ")}</span>
+                    </div>
+                  )}
                   {domSelectedNode && (
                     <div id="dom-details" aria-live="polite">
                       <div>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</div>

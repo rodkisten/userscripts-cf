@@ -16,8 +16,8 @@ type InspectorContext = {
   };
 };
 
-const ORIGIN = "https://rod.migos.club";
-const TARGET = `${ORIGIN}/userscripts/inspector.html`;
+const ORIGIN = "https://userscripts-playground.migos.club";
+const TARGET = `${ORIGIN}/design-system.html#dom-inspector`;
 const LIMIT = 400;
 const SECRET = /authorization|cookie|token|secret|password|session|api.?key|csrf/i;
 
@@ -79,7 +79,7 @@ function selectorFor(node: Element): string {
 
 export default {
   init(ctx: InspectorContext) {
-    if (location.origin === ORIGIN && location.pathname.startsWith("/userscripts/inspector")) {
+    if (location.origin === ORIGIN && (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))) {
       return;
     }
 
@@ -353,7 +353,8 @@ export default {
         kind: "selection",
         session,
         selector,
-        outerHTML: "", // Do not export raw selected element HTML.
+        tag: selection.tag,
+        attributes: selection.attributes,
       });
     }
 
@@ -365,11 +366,8 @@ export default {
     };
 
     ctx.listen(window, "message", ((event: MessageEvent) => {
-      if (event.origin !== ORIGIN || event.data?.rodInspector !== 1) {
+      if (event.origin !== ORIGIN || event.source !== popup || event.data?.rodInspector !== 1) {
         return;
-      }
-      if (event.source && "closed" in event.source && !(event.source as Window).closed) {
-        popup = event.source as Window;
       }
       if (event.data.kind === "ready") {
         snapshot();
