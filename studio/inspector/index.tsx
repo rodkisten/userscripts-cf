@@ -95,6 +95,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [networkEvents, setNetworkEvents] = useState([]);
   const [consoleEvents, setConsoleEvents] = useState([]);
   const [runtimeEvents, setRuntimeEvents] = useState([]);
+  const [eventsPaused, setEventsPaused] = useState(false);
+  const eventsPausedRef = useRef(false);
+  const toggleEvents = () => { eventsPausedRef.current = !eventsPausedRef.current; setEventsPaused(eventsPausedRef.current); };
   const [diagnosticsData, setDiagnosticsData] = useState(null);
 
   // DOM Inspector State
@@ -881,7 +884,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (payload.channel === 'network') {
           setNetworkEvents((prev) => [...prev.slice(-599), payload.data]);
         } else if (payload.channel === 'events') {
-          setRuntimeEvents(prev => [...prev.slice(-599), payload.data]);
+          if (!eventsPausedRef.current) setRuntimeEvents(prev => [...prev.slice(-599), payload.data]);
         } else if (payload.channel === 'console') {
           setConsoleEvents((prev) => [...prev.slice(-599), payload.data]);
         }
@@ -1671,7 +1674,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 </section>
               )}
 
-              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, runtimeEvents }} />
+              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, runtimeEvents, eventsPaused, onToggleEvents: toggleEvents, onClearEvents: () => setRuntimeEvents([]) }} />
             </div>
           )}
 
