@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [id, url] = process.argv.slice(2);
 if (!/^[a-z][a-z0-9-]*$/.test(id || "") || !url)
-  throw Error("Use: npm run new -- meu-script https://site.com/*");
+  throw Error("Use: pnpm run new -- meu-script https://site.com/*");
 const { matchURL } = await import("../src/core/match.js");
 matchURL(url, "https://example.com/");
 const directory = path.join(root, "src/userscripts", id);

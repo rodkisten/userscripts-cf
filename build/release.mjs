@@ -30,7 +30,7 @@ export function pendingSourceChanges(run) {
     "studio",
     "hosting",
     "package.json",
-    "package-lock.json",
+    "pnpm-lock.yaml",
     "distribution.config.js",
     ".github",
     "tsconfig.repl.json",
@@ -44,7 +44,7 @@ export async function release(tag) {
   const { version } = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   validateTag(tag, version);
   const manifest = JSON.parse(await fs.readFile(path.join(dist, "manifest.json"), "utf8"));
-  if (manifest.version !== version) throw Error("Build is stale; run npm test before releasing");
+  if (manifest.version !== version) throw Error("Build is stale; run pnpm test before releasing");
   const run = (...args) =>
     execFileSync(args[0], args.slice(1), {
       cwd: root,
