@@ -374,6 +374,10 @@ jobs:
           install: "false"
           cache: "false"
 
+      - uses: pnpm/action-setup@v4
+      - name: Bootstrap CI tooling
+        run: pnpm install --no-frozen-lockfile
+
       - name: 🥊 Run operation
         id: run_op
         env:
