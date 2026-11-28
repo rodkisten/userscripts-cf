@@ -670,7 +670,7 @@ jobs:
 
             - [ ] 🔄 **Sincronizar Branch** — *Atualiza com \`${baseBranch}\` (faz rebase automático se houver conflito)*
             - [ ] 🎨 **Rodar Prettier** — *Formata automaticamente todo o código e faz commit*
-            - [ ] 📦 **Atualizar Lockfile** — *Executa \`npm install\` / \`yarn\` e atualiza as dependências*
+            - [ ] 📦 **Atualizar Lockfile** — *Executa \`pnpm install --no-frozen-lockfile\` e atualiza as dependências*
 
             ---
             > 💡 *Assim que você marcar uma caixa, o robô iniciará a execução, fará o commit na branch e desmarcará a opção.*`;
@@ -748,9 +748,10 @@ jobs:
           persist-credentials: false
 
       - name: 🟩 Setup Node
-        uses: rodkisten/github/setup-node@main
+        uses: rodkisten/github/execute@main
         with:
           node-version: '24'
+          package-manager: pnpm
           install: 'false'
           cache: 'false'
 
@@ -769,12 +770,9 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y graphviz
 
-            npm install \
-              --prefix "$GRAPH_DIR/tools" \
-              --no-audit \
-              --no-fund \
-              --ignore-scripts \
-              "madge@$MADGE_VERSION"
+            mkdir -p "$GRAPH_DIR/tools"
+            printf '{"private":true}\n' > "$GRAPH_DIR/tools/package.json"
+            pnpm --dir "$GRAPH_DIR/tools" add --ignore-scripts "madge@$MADGE_VERSION"
 
       - name: 🧬 Prepare base revision
         uses: rodkisten/github/console-run@main

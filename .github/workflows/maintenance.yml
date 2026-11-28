@@ -367,9 +367,10 @@ jobs:
           ref: ${{ inputs.target_branch || github.ref_name }}
 
       - name: 🟢 Setup Node.js
-        uses: rodkisten/github/setup-node@main
+        uses: rodkisten/github/execute@main
         with:
           node-version: "24"
+          package-manager: pnpm
           install: "false"
           cache: "false"
 
