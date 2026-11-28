@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import domInspector from "../src/userscripts/dom-inspector/index";
 import { CodeEditor } from "../src/runtime/react-ui/uai/code-editor";
 import { RodMenu, RodMenuHost } from "../src/runtime/react-ui/index";
 import { ObjectInspector } from "../src/runtime/react-ui/src/ObjectInspector";
@@ -138,8 +139,65 @@ function CodeMirrorSource({ code }: { code: string }) {
 
 const MemoizedRodMenuHost = memo(RodMenuHost);
 
+function InspectorLab() {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState<number[]>([]);
+  const [selector, setSelector] = useState(".studio-panel");
+  const [result, setResult] = useState("");
+  useEffect(() => {
+    const host = hostRef.current!;
+    const shadow = host.shadowRoot ?? host.attachShadow({ mode: "open" });
+    const controller = new AbortController();
+    const disposers: (() => void)[] = [];
+    const mount = document.createElement("div");
+    shadow.append(mount);
+    const root = createRoot(mount);
+    domInspector.init({
+      signal: controller.signal,
+      onDispose: (fn: () => void) => disposers.push(fn),
+      ui: {
+        registerStyles(css: string) {
+          const style = document.createElement("style");
+          style.textContent = css;
+          shadow.append(style);
+          disposers.push(() => style.remove());
+        },
+        mountReact(node: React.ReactNode) {
+          root.render(node);
+          return () => root.unmount();
+        },
+      },
+    } as Parameters<typeof domInspector.init>[0]);
+    return () => {
+      controller.abort();
+      queueMicrotask(() => {
+        for (const dispose of disposers.reverse()) dispose();
+        mount.remove();
+      });
+    };
+  }, []);
+  return (
+    <section className="studio-panel" id="dom-inspector">
+      <h2>DOM Inspector</h2>
+      <p>Inspecione elementos, CSS e requisições reais do Studio.</p>
+      <div ref={hostRef} data-userscripts-cf-shadow="" />
+      <div className="studio-segments">
+        <button onClick={() => setItems(old => [...old, Date.now()])}>Adicionar elemento</button>
+        <button onClick={() => setItems(old => old.slice(0, -1))}>Remover elemento</button>
+        <button onClick={() => void fetch("/manifest.json").then(r => r.json()).then(console.log).catch(console.error)}>Fetch JSON</button>
+        <button onClick={() => { const xhr = new XMLHttpRequest(); xhr.open("GET", "/manifest.json"); xhr.send(); }}>XHR</button>
+      </div>
+      <label>Seletor CSS <input value={selector} onChange={e => setSelector(e.target.value)} /></label>
+      <button onClick={() => { try { setResult(String(document.querySelectorAll(selector).length) + " elementos"); } catch (error) { setResult(String(error)); } }}>Consultar</button>
+      <output>{result}</output>
+      {items.map((item, i) => <div key={item + "-" + i} data-inspector-test={i}>Elemento {i + 1}</div>)}
+    </section>
+  );
+}
+
 function Studio() {
   const [query, setQuery] = useState("");
+  const [inspectorActive, setInspectorActive] = useState(() => location.hash === "#dom-inspector");
   const [selected, setSelected] = useState("account");
   const [surface, setSurface] = useState<SurfaceType>("bottom-sheet");
   const [device, setDevice] = useState<"phone" | "desktop">("phone");
@@ -338,10 +396,12 @@ function Studio() {
           );
         })}
         {filtered.length === 0 && <p className="studio-hint">Nenhum componente encontrado.</p>}
+        <button type="button" onClick={() => { setInspectorActive(true); location.hash = "dom-inspector"; }}>🔬 DOM Inspector</button>
         <div className="studio-side-note">React 19 · Radix · CodeMirror 6</div>
       </aside>
 
       <main className="studio-main">
+        {inspectorActive && <InspectorLab />}
         <header className="studio-top">
           <div>
             <span className="studio-eyebrow">COMPONENT PLAYGROUND</span>

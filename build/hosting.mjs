@@ -41,7 +41,7 @@ assets["playground/diagnostics.html"] = await fs.readFile(
   path.join(root, "playground/diagnostics.html"),
   "utf8",
 );
-assets["playground/inspector.html"] = await fs.readFile(path.join(root, "playground/inspector.html"), "utf8");
+assets["playground/inspector.html"] = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/design-system.html#dom-inspector"><title>DOM Inspector · Studio</title><a href="/design-system.html#dom-inspector">Abrir Inspector no Studio</a></html>';
 
 // Legacy Solid playgrounds are intentionally retired. Serve the React Studio instead.
 const redirectToStudio =
@@ -88,17 +88,6 @@ for (const file of await fs.readdir(astDir)) {
   if (!/^ast-errors(?:-[a-zA-Z0-9_-]+)?(?:-[a-zA-Z0-9_-]+)?\.(?:js|css)$/.test(file)) continue;
   assets["playground/" + file] = await fs.readFile(path.join(astDir, file), "utf8");
 }
-// Run the actual compiled Inspector on its dedicated playground, not a fork.
-const inspectorManifest = isPreview
-  ? JSON.parse(await fs.readFile(path.join(dist, "preview-manifest.json"), "utf8"))
-  : manifest;
-const inspector = inspectorManifest.scripts.find((script) => script.id === "dom-inspector");
-if (!inspector?.file) throw new Error("Missing compiled DOM Inspector in distribution manifest");
-await fs.access(path.join(dist, inspector.file));
-assets["playground/inspector.html"] = assets["playground/inspector.html"].replace(
-  "</body>",
-  '<script defer src="/' + inspector.file + '"></script></body>',
-);
 if (isPreview) {
   const preview = JSON.parse(await fs.readFile(path.join(dist, "preview-manifest.json"), "utf8"));
   assets["manifest.json"] = JSON.stringify(preview);

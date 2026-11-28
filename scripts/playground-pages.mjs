@@ -275,15 +275,11 @@ async function runVerifyPages({ log, args }) {
     }
 
     const manifest = JSON.parse(fs.readFileSync(path.join(pagesDir, 'manifest.json'), 'utf8'));
-    const inspector = manifest.scripts?.find((item) => item.id === 'dom-inspector');
-    if (!inspector?.file || !fs.existsSync(path.join(pagesDir, inspector.file))) {
-      throw new Error('DOM Inspector bundle missing from Pages');
-    }
     const inspectorPage = fs.readFileSync(path.join(pagesDir, 'playground/inspector.html'), 'utf8');
-    if (!inspectorPage.includes('src="/' + inspector.file + '"')) {
-      throw new Error('Inspector playground does not load the compiled bundle');
+    if (!inspectorPage.includes('/design-system.html#dom-inspector') ||
+        !fs.existsSync(path.join(pagesDir, 'design-system.js'))) {
+      throw new Error('Studio Inspector entrypoint missing from Pages');
     }
-
     if (manifest.channel !== 'preview' || !Array.isArray(manifest.scripts) || manifest.scripts.length === 0) {
       throw new Error('Catálogo de preview inválido ou vazio em dist/pages/manifest.json');
     }
