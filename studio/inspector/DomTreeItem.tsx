@@ -1,20 +1,14 @@
 import { WorkspaceButton } from "./WorkspaceButton";
-import React, { useMemo } from 'react';
+import React from 'react';
 export function DomTreeItem({
   node,
   selectedNode,
   expandedSet,
   onToggle,
   onSelect,
+  depth = 0,
+  hasChildren,
 }) {
-  const children = useMemo(() => {
-    if (!node.childNodes) return [];
-    return Array.from(node.childNodes).filter(
-      (n) => n.nodeType === 1 || n.nodeType === 8 || (n.nodeType === 3 && n.textContent.trim())
-    );
-  }, [node]);
-
-  const hasChildren = children.length > 0;
   const isExpanded = expandedSet.has(node);
   const isSelected = selectedNode === node;
 
@@ -26,10 +20,11 @@ export function DomTreeItem({
   };
 
   return (
-    <div role="treeitem" aria-expanded={hasChildren ? isExpanded : undefined}>
+    <div role="treeitem" aria-level={depth + 1} aria-selected={isSelected} aria-expanded={hasChildren ? isExpanded : undefined}>
       <WorkspaceButton
         type="button"
         className="dom-row"
+        style={{ paddingInlineStart: 8 + depth * 16 }}
         data-selected={String(isSelected)}
         onClick={handleClick}
       >
@@ -58,14 +53,6 @@ export function DomTreeItem({
         )}
       </WorkspaceButton>
 
-      {hasChildren && isExpanded && (
-        <div className="dom-children" role="group">
-          {children.slice(0, 600).map((child, idx) => (
-            <DomTreeItem expandedSet={expandedSet} key={idx} node={child} onSelect={onSelect} onToggle={onToggle} selectedNode={selectedNode}/>
-          ))}
-          {children.length > 600 && <span className="dom-comment">… mais nós omitidos</span>}
-        </div>
-      )}
     </div>
   );
 }

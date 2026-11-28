@@ -7,7 +7,7 @@ import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
 import workspaceCss from "./workspace.css?inline";
 import { customHighlightStyle, getLanguageExtension, refreshDecorationEffect, searchRefreshEffect } from "./editor";
-import { DomTreeItem } from "./DomTreeItem";
+import { VirtualDomTree } from "./VirtualDomTree";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { EditorState, Compartment } from '@codemirror/state';
 import { EditorView, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine, keymap, ViewPlugin, Decoration } from '@codemirror/view';
@@ -1599,31 +1599,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     </span>
                   </div>
 
-                  <div id="dom-tree" role="tree" aria-label="Árvore DOM">
-                    {domSearchMatches ? (
-                      domSearchMatches.map((node, i) => (
-                        <DomTreeItem expandedSet={domExpandedNodes} key={i} node={node} onSelect={setDomSelectedNode} selectedNode={domSelectedNode} onToggle={(targetNode) => {
-                            setDomExpandedNodes((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(targetNode)) next.delete(targetNode);
-                              else next.add(targetNode);
-                              return next;
-                            });
-                          }}
-                        />
-                      ))
-                    ) : domDoc?.documentElement ? (
-                      <DomTreeItem expandedSet={domExpandedNodes} node={domDoc.documentElement} onSelect={setDomSelectedNode} selectedNode={domSelectedNode} onToggle={(targetNode) => {
-                          setDomExpandedNodes((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(targetNode)) next.delete(targetNode);
-                            else next.add(targetNode);
-                            return next;
-                          });
-                        }}
-                      />
-                    ) : null}
-                  </div>
+                  <VirtualDomTree roots={domSearchMatches ?? (domDoc?.documentElement ? [domDoc.documentElement] : [])} expanded={domExpandedNodes} selected={domSelectedNode} revision={domRevision} onSelect={setDomSelectedNode} onToggle={targetNode => setDomExpandedNodes(prev => { const next = new Set(prev); if (next.has(targetNode)) next.delete(targetNode); else next.add(targetNode); return next; })} />
 
                   {remoteSelection && (
                     <div className="dom-tools">

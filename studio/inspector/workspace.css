@@ -174,3 +174,5 @@
         }
        @media (min-width: 740px) { .rod-workspace #explorer-toggle { display: none; } }
        @media (prefers-reduced-motion: reduce) { .rod-workspace .sidebar, .rod-workspace #toast { transition: none; } }
+
+.rod-workspace #dom-tree .dom-row { height: 28px; min-height: 28px; width: max-content; }

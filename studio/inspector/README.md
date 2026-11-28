@@ -41,7 +41,7 @@ flowchart LR
 | [Project state](./useProjectState.ts) | File map, open tabs, active file and URL inputs |
 | [Helpers](./helpers.ts) | URL decoding, language detection, dependency discovery and DOM paths |
 | [Editor](./editor.ts) | CodeMirror language extensions and highlighting |
-| [DOM tree](./DomTreeItem.tsx) | Recursive tree presentation |
+| [DOM tree](./DomTreeItem.tsx) | Single virtualized tree row presentation |
 | [Activity panels](./ActivityPanels.tsx) | Network, Console, Events and Diagnostics |
 | [Events panel](./EventsPanel.tsx) | Search, filters, pause and clear |
 | [Event filters](./eventFilters.ts) | Pure filtering logic |
@@ -161,6 +161,10 @@ A MutationObserver watches childList changes in the subtree and coalesces notifi
 
 Selection resolves by selector or child-index path; structural snapshots do not preserve original attributes, so selector resolution is limited. Highlight currently uses the original CSS selector, not the synthetic ID. Shadow roots, iframe documents, text/attribute changes and full computed styles are not covered by this structural capture.
 
+### Virtualized DOM rendering
+
+VirtualDomTree flattens expanded branches into visible rows and uses TanStack Virtual Core with 28px rows and 10-row overscan. Stable node identity supplies item keys; remote revision changes invalidate the flattened list. Search results use the same renderer. Only viewport rows and overscan mount; the bounded remote tree still resides in memory.
+
 ## 7. Userscript Events Inspector
 
 Instrument the existing APIs rather than adding a second event bus:
@@ -232,7 +236,7 @@ Manual smoke checklist:
 - Full snapshots are still transported; introduce versioned deltas and recovery snapshots.
 - Add channel-specific event schemas, rate limits and privacy review.
 - Add unit coverage for structural reconciliation and transport state.
-- Complete stable-ID bidirectional selection, tree virtualization and shared UI migration.
+- Complete stable-ID bidirectional selection and shared UI migration.
 - Add opt-in sanitized event payloads and listener lifecycle diagnostics; no replay without explicit safeguards.
 
 When changing the wire contract, update producer, consumer, shared types, validators, tests and this document in the same change.
