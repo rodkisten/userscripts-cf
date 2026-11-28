@@ -2,76 +2,122 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import postcss from "postcss";
 import { transform } from "lightningcss";
-import { stylesPipeline } from "./styles.mjs";
+import {
+  stylesPipeline,
+  TOKENS_PATH,
+  CORE_PATH,
+  invalidateBaseCache,
+} from "./styles.mjs";
 import { deduplicateCSS } from "./css-deduplicate.mjs";
+
+const STATE_CLASSES = new Set([
+  "open",
+  "active",
+  "invalid",
+  "bad",
+  "block-node-bad",
+  "dragging",
+  "drag-over",
+  "on",
+  "selected",
+  "sent",
+  "busy",
+  "error",
+  "warning",
+]);
+
+const CLASS_SELECTOR_RE = /\.([a-zA-Z_][\w-]*)/g;
+const SAFARI_15_TARGET = { safari: 15 << 16 };
+const CSS_MODULES_CONFIG = { pattern: "rodx_[local]_[hash]" };
+
+/** Preserva classes de estado públicas sem hash no CSS Modules. */
+function globalStateClassesPlugin() {
+  return {
+    postcssPlugin: "global-state-classes",
+    Rule(rule) {
+      if (!rule.selector.includes(".")) return;
+      rule.selector = rule.selector.replace(CLASS_SELECTOR_RE, (match, name) =>
+        STATE_CLASSES.has(name) ? `:global(${match})` : match,
+      );
+    },
+  };
+}
 
 /** Inline CSS Modules: userscripts cannot load a sidecar stylesheet. */
 export function inlineCSSModules() {
+  // Inicializa os processadores PostCSS uma única vez por build
+  const shadowProcessor = postcss(stylesPipeline({ scope: "shadow" }));
+  const moduleProcessor = postcss([
+    ...stylesPipeline({ scope: "module" }),
+    globalStateClassesPlugin(),
+  ]);
+
   return {
     name: "userscripts-inline-css-modules",
     enforce: "pre",
+
     resolveId(source, importer) {
-      if (source.endsWith(".module.css") || source.endsWith(".shadow.css"))
+      if (importer && (source.endsWith(".module.css") || source.endsWith(".shadow.css"))) {
         return path.resolve(path.dirname(importer), source) + ".js";
+      }
     },
+
+    // Invalida o cache em memória caso tokens.css ou core.css mudem em watch mode
+    watchChange(id) {
+      if (id === TOKENS_PATH || id === CORE_PATH) {
+        invalidateBaseCache?.();
+      }
+    },
+
     async load(id) {
       if (!id.endsWith(".module.css.js") && !id.endsWith(".shadow.css.js")) return;
-      id = id.slice(0, -3);
-      const shadowScoped = id.endsWith(".shadow.css");
-      const processed = await postcss(stylesPipeline({ scope: shadowScoped ? "shadow" : "module" })).process(
-        await fs.readFile(id, "utf8"),
-        { from: id },
-      );
+
+      const cssPath = id.slice(0, -3);
+
+      // Garante rebuild incremental quando o CSS ou os tokens base forem alterados
+      this.addWatchFile(cssPath);
+      this.addWatchFile(TOKENS_PATH);
+      this.addWatchFile(CORE_PATH);
+
+      const shadowScoped = cssPath.endsWith(".shadow.css");
+      const rawCSS = await fs.readFile(cssPath, "utf8");
+      const processor = shadowScoped ? shadowProcessor : moduleProcessor;
+
+      // 1 passada única de PostCSS (tokens + !important + :global)
+      const processed = await processor.process(rawCSS, { from: cssPath });
+
       if (shadowScoped) {
-        // ShadowRoot provides isolation; no CSS Modules class rewriting is needed.
         const result = transform({
-          filename: id,
+          filename: cssPath,
           code: Buffer.from(processed.css),
-          targets: { safari: 15 << 16 },
+          targets: SAFARI_15_TARGET,
           minify: true,
         });
         return `export const css = ${JSON.stringify(result.code.toString())}; export default {};`;
       }
-      // State flags are toggled by X integration handlers and keep public aliases.
-      const stateClasses = new Set([
-        "open",
-        "active",
-        "invalid",
-        "bad",
-        "block-node-bad",
-        "dragging",
-        "drag-over",
-        "on",
-        "selected",
-        "sent",
-        "busy",
-        "error",
-        "warning",
-      ]);
-      const parsed = postcss.parse(processed.css);
-      parsed.walkRules((rule) => {
-        rule.selector = rule.selector.replace(/\.([a-zA-Z_][\w-]*)/g, (match, name) =>
-          stateClasses.has(name) ? `:global(${match})` : match,
-        );
-      });
+
       const result = transform({
-        filename: id,
-        code: Buffer.from(parsed.toString()),
-        targets: { safari: 15 << 16 },
+        filename: cssPath,
+        code: Buffer.from(processed.css),
+        targets: SAFARI_15_TARGET,
         minify: true,
-        cssModules: { pattern: "rodx_[local]_[hash]" },
+        cssModules: CSS_MODULES_CONFIG,
       });
+
       const classes = Object.fromEntries(
         Object.entries(result.exports || {}).map(([key, value]) => [key, value.name]),
       );
+
       const originalCSS = result.code.toString();
       const optimized = deduplicateCSS(originalCSS);
       const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);
+
       if (savedBytes > 0) {
         console.info(
-          `[css-dedup] ${path.basename(id)}: ${optimized.merged} merged rules, ${savedBytes} bytes saved`,
+          `[css-dedup] ${path.basename(cssPath)}: ${optimized.merged} merged rules, ${savedBytes} bytes saved`,
         );
       }
+
       return `export const css = ${JSON.stringify(optimized.css)}; export default ${JSON.stringify(classes)};`;
     },
   };
