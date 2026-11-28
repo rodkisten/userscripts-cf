@@ -85,9 +85,12 @@ ${c.bold}Options:${c.reset}
     process.exit(0);
   }
 
-  const write = args.has("--write");
+  const ci = args.has("--ci");
+  const write = args.has("--write") || ci;
   const check = args.has("--check");
   const quiet = args.has("--quiet");
+  const allowUnresolved = args.has("--allow-unresolved");
+  const changedOnly = args.has("--changed-only") || ci;
 
   if (write && check) {
     throw new Error("--write and --check are mutually exclusive");
