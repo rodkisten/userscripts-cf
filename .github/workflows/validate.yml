@@ -72,9 +72,9 @@ jobs:
         uses: rodkisten/github/execute@main
         with:
           node-version: "24"
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: ":"
       - name: 🛡️ Check build and release JavaScript syntax
         shell: bash
@@ -152,7 +152,7 @@ jobs:
         if: github.event_name == 'pull_request' && steps.install.outcome == 'success'
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: npm run check:design-system
+        run: pnpm run check:design-system
 
       - name: ♻️ Restore exact-source validation result
         id: validation_cache
@@ -160,16 +160,16 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .validation-cache/passed
-          key: userscripts-validation-v4-${{ runner.os }}-node24-${{ hashFiles('src/**', 'tests/**', 'build/**', 'scripts/**', '.github/workflows/validate.yml', 'userscripts.config.js', 'labs/**', 'playground/**', 'public/**', 'migration/**', 'userscripts.config.js', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.js', 'tsconfig.react.json') }}
+          key: userscripts-validation-v4-${{ runner.os }}-node24-${{ hashFiles('src/**', 'tests/**', 'build/**', 'scripts/**', '.github/workflows/validate.yml', 'userscripts.config.js', 'labs/**', 'playground/**', 'public/**', 'migration/**', 'userscripts.config.js', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'vite.config.js', 'tsconfig.react.json') }}
 
       - name: Typecheck
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success'
-        run: npm run typecheck
+        run: pnpm run typecheck
         timeout-minutes: 5
 
       - name: Lint
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run lint
+        run: pnpm run lint
         timeout-minutes: 5
 
       - name: ⏳ Wait for stable revision
@@ -195,7 +195,7 @@ jobs:
 
       - name: Build all userscripts
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run build
+        run: pnpm run build
         timeout-minutes: 35
 
       - name: Verify distribution metadata and hashes
@@ -205,7 +205,7 @@ jobs:
 
       - name: Runtime and utility tests
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run test:unit
+        run: pnpm run test:unit
         timeout-minutes: 5
 
       - name: Generate hosting
@@ -264,7 +264,7 @@ jobs:
 
       - name: Measure published distribution
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: npm run bundle:metrics
+        run: pnpm run bundle:metrics
       - name: 💬 Update Bundle Diet PR comment
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -273,7 +273,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           USERSCRIPTS_PREVIEW_URL: https://userscripts.preview.migos.club
-        run: npm run bundle:report
+        run: pnpm run bundle:report
 
       - name: Verify preview and source revision
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -344,9 +344,9 @@ jobs:
       - uses: rodkisten/github/execute@main
         with:
           node-version: "24"
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: ":"
       - name: Run AST Function & Diff Audit
         if: matrix.block == 'ast-debt' && github.event_name == 'pull_request'
@@ -401,9 +401,9 @@ jobs:
       - name: Collect TypeScript diagnostics
         uses: rodkisten/github/execute@main
         with:
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: node scripts/typescript-diagnostics.mjs
       - name: Upload diagnostics
         if: always()
@@ -457,10 +457,9 @@ jobs:
       - name: Setup and install dependencies
         uses: rodkisten/github/execute@main
         with:
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: |
-            --legacy-peer-deps
+
             --no-audit
             --no-fund
           script: ":"
@@ -513,7 +512,7 @@ jobs:
         id: react_types
         if: always()
         continue-on-error: true
-        run: npm run typecheck:react
+        run: pnpm run typecheck:react
       - name: "🧪 Verify summary report rendering"
         id: summary_tests
         if: always()
@@ -588,11 +587,11 @@ jobs:
           BUILD_REASON: Bundle Diet needs a complete comparable distribution.
         with:
           node-version: "24"
-          package-manager: npm
-          install-args: --legacy-peer-deps
+          package-manager: pnpm
+
           script: |
-            npm run build
-            npm run bundle:metrics
+            pnpm run build
+            pnpm run bundle:metrics
 
       - name: 💬 Update Bundle Diet PR comment
         if: github.event_name == 'pull_request'
@@ -602,13 +601,13 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           USERSCRIPTS_PREVIEW_URL: https://userscripts.preview.migos.club
-        run: npm run bundle:report
+        run: pnpm run bundle:report
 
       - name: 📌 Write versioned baseline
         if: github.event_name == 'workflow_dispatch' && inputs.bundle-mode == 'baseline'
         env:
           BASELINE_REASON: ${{ inputs.baseline-reason }}
-        run: npm run bundle:baseline
+        run: pnpm run bundle:baseline
 
       - name: 🤖 Commit baseline with Rod GitHub App
         if: github.event_name == 'workflow_dispatch' && inputs.bundle-mode == 'baseline'

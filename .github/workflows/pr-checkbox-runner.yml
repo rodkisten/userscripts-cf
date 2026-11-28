@@ -175,9 +175,11 @@ jobs:
 
       - name: 🟢 Setup Node.js
         if: steps.parse.outputs.prettier == 'true' || steps.parse.outputs.lockfile == 'true'
-        uses: rodkisten/github/setup-node@dc39d2a9755e5a1dd3b10b81532c1b724e2d6a11
+        uses: rodkisten/github/execute@main
         with:
-          node-version: "20"
+          node-version: "24"
+          package-manager: pnpm
+          install: "false"
           install: "false"
           cache: "false"
 
@@ -185,9 +187,9 @@ jobs:
         if: steps.parse.outputs.prettier == 'true'
         shell: bash
         run: |
-          npm install
+          pnpm install --no-frozen-lockfile
           set +e
-          npx prettier --write . --ignore-unknown 2> prettier-errors.log
+          pnpm exec prettier --write . --ignore-unknown 2> prettier-errors.log
           EXIT_CODE=$?
           set -e
           echo "Prettier finalizou com código: $EXIT_CODE"

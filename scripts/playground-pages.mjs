@@ -61,7 +61,7 @@ function runOrThrow(cmd, args, { log, label, env } = {}) {
 }
 
 // ============================================================================
-// Modo 1: Sincronizar package-lock.json e exportar SHA final
+// Modo 1: Sincronizar pnpm-lock.yaml e exportar SHA final
 // ============================================================================
 async function runSyncLockfile({ log, args }) {
   const { branch } = resolveInputs({
@@ -70,24 +70,24 @@ async function runSyncLockfile({ log, args }) {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
 
-  await log.step('Sincronizar npm lockfile', async (step) => {
+  await log.step('Sincronizar pnpm lockfile', async (step) => {
     runOrThrow(
-      'npm',
-      ['install', '--package-lock-only', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund'],
-      { log, label: 'npm install --package-lock-only' },
+      'pnpm',
+      ['install', '--lockfile-only', '--ignore-scripts', '--no-frozen-lockfile'],
+      { log, label: 'pnpm install --lockfile-only' },
     );
 
     runOrThrow(
-      'npm',
-      ['ci', '--legacy-peer-deps', '--no-audit', '--no-fund'],
-      { log, label: 'npm ci' },
+      'pnpm',
+      ['install', '--frozen-lockfile'],
+      { log, label: 'pnpm install --frozen-lockfile' },
     );
 
     step.pass('Dependências e lockfile sincronizados');
   });
 
-  const finalSha = await log.step('Verificar alterações em package-lock.json', async (step) => {
-    const diff = runCmd('git', ['diff', '--quiet', '--', 'package-lock.json'], { silent: true });
+  const finalSha = await log.step('Verificar alterações em pnpm-lock.yaml', async (step) => {
+    const diff = runCmd('git', ['diff', '--quiet', '--', 'pnpm-lock.yaml'], { silent: true });
 
     if (!diff.ok) {
       if (branch !== 'main') {
@@ -97,7 +97,7 @@ async function runSyncLockfile({ log, args }) {
       const github = token ? createNativeGithubClient(token) : null;
       const identity = await configureGitBotUser(github, { logger: log, silent: true });
 
-      runOrThrow('git', ['add', 'package-lock.json'], { log, label: 'git add package-lock.json' });
+      runOrThrow('git', ['add', 'pnpm-lock.yaml'], { log, label: 'git add pnpm-lock.yaml' });
       runOrThrow('git', ['commit', '-m', 'fix(deps): synchronize lockfile [skip ci]'], {
         log,
         label: 'git commit lockfile',
@@ -113,7 +113,7 @@ async function runSyncLockfile({ log, args }) {
     }
 
     const sha = runCmd('git', ['rev-parse', 'HEAD'], { silent: true }).stdout;
-    step.pass('package-lock.json já está sincronizado', sha.slice(0, 7));
+    step.pass('pnpm-lock.yaml já está sincronizado', sha.slice(0, 7));
     return sha;
   });
 
@@ -150,7 +150,7 @@ async function runDetectChanges({ log, args, context }) {
 
     if (
       commitMessage.includes('[deploy]') ||
-      commitMessage.startsWith('fix(deps): regenerate npm lockfile')
+      commitMessage.startsWith('fix(deps): regenerate pnpm lockfile')
     ) {
       step.pass('Deploy habilitado', 'explicit commit marker');
       return { deploy: true, reason: 'explicit commit marker' };

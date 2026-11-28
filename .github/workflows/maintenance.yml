@@ -53,8 +53,8 @@ jobs:
         uses: rodkisten/github/execute@main
         with:
           node-version: "22"
-          package-manager: npm
-          install-args: --legacy-peer-deps
+          package-manager: pnpm
+
           script: ":"
 
       - name: 🎨 Format and lint with Rod Actions
@@ -279,7 +279,7 @@ jobs:
 
   lockfile:
     if: inputs.block == 'lockfile'
-    name: Regenerate and verify package-lock.json
+    name: Regenerate and verify pnpm-lock.yaml
     outputs:
       changed: ${{ steps.generated_output.outputs.changed }}
       branch: ${{ steps.generated_output.outputs.branch }}
@@ -314,11 +314,11 @@ jobs:
         uses: rodkisten/github/execute@main
         with:
           node-version: "24"
-          package-manager: npm
+          package-manager: pnpm
           install: "false"
           script: |
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund --legacy-peer-deps
-            npm ci --legacy-peer-deps --no-audit --no-fund
+            pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+            pnpm install --frozen-lockfile
 
       - name: Commit regenerated lockfile
         id: generated_output
@@ -328,18 +328,18 @@ jobs:
         run: |
           set -euo pipefail
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
-          if git diff --quiet -- package-lock.json; then
+          if git diff --quiet -- pnpm-lock.yaml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Lockfile already synchronized." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git config user.name "${{ steps.app-token.outputs.app-slug }}[bot]"
           git config user.email "${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "fix(deps): regenerate npm lockfile"
+          git add pnpm-lock.yaml
+          git commit -m "fix(deps): regenerate pnpm lockfile"
           git push origin "HEAD:$BRANCH"
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "Regenerated package-lock.json and pushed to $BRANCH." >> "$GITHUB_STEP_SUMMARY"
+          echo "Regenerated pnpm-lock.yaml and pushed to $BRANCH." >> "$GITHUB_STEP_SUMMARY"
 
   npm:
     if: inputs.block == 'npm'
@@ -401,14 +401,13 @@ jobs:
       - name: Setup and install dependencies
         uses: rodkisten/github/execute@main
         with:
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: |
-            --legacy-peer-deps
+
           script: ":"
-      - run: npm run lint:fix
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: pnpm run lint:fix
+      - run: pnpm run lint
+      - run: pnpm run typecheck
       - name: Publish verified source repairs
         env:
           TARGET_BRANCH: ${{ inputs.target_branch || github.ref_name }}
