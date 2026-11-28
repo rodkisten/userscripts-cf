@@ -1,6 +1,6 @@
 name: 🧩 US … Migrate Import Aliases
 
-run-name: Import aliases · ${{ inputs.mode }}
+run-name: Import aliases · ${{ github.event_name == 'pull_request' && 'pr-diff' || inputs.mode }}
 
 on:
   workflow_dispatch:
@@ -13,16 +13,37 @@ on:
           - migrate
         default: dry-run
 
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'studio/**'
+      - 'scripts/**'
+      - 'userscripts/**'
+      - '*.ts'
+      - '*.tsx'
+      - '*.js'
+      - '*.jsx'
+      - '*.mts'
+      - '*.cts'
+      - '*.mjs'
+      - '*.cjs'
+
 permissions:
   contents: read
 
 concurrency:
   group: migrate-import-aliases-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ==========================================================================
+  # JOB 1: Modo Manual (workflow_dispatch) — Escaneia todo o repositório
+  # ==========================================================================
   migrate:
     name: Analyze, migrate and validate
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -34,7 +55,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -45,35 +66,20 @@ jobs:
 
       - name: Preview migration
         run: |
-          status=0
-          rm -f .cache/import-migration.json
-          npm run imports:preview || status=$?
-          if [[ -f .cache/import-migration.json ]]; then
-            cp .cache/import-migration.json .cache/import-preview.json
-          fi
-          exit "$status"
+          npm run imports:preview
+          cp .cache/import-migration.json .cache/import-preview.json
 
       - name: Apply migration
         if: inputs.mode == 'migrate'
         run: |
-          status=0
-          rm -f .cache/import-migration.json
-          npm run imports:migrate || status=$?
-          if [[ -f .cache/import-migration.json ]]; then
-            cp .cache/import-migration.json .cache/import-applied.json
-          fi
-          exit "$status"
+          npm run imports:migrate -- --quiet
+          cp .cache/import-migration.json .cache/import-applied.json
 
       - name: Verify migration is idempotent
         if: inputs.mode == 'migrate'
         run: |
-          status=0
-          rm -f .cache/import-migration.json
-          npm run imports:check || status=$?
-          if [[ -f .cache/import-migration.json ]]; then
-            cp .cache/import-migration.json .cache/import-check.json
-          fi
-          exit "$status"
+          npm run imports:check
+          cp .cache/import-migration.json .cache/import-check.json
 
       - name: Validate diff
         run: git diff --check
@@ -127,8 +133,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-          git diff --binary HEAD \
-            > .cache/import-migration.patch
+          git diff --binary HEAD > .cache/import-migration.patch
 
       - name: Upload migration report
         if: always()
@@ -160,6 +165,7 @@ jobs:
     needs: migrate
 
     if: >-
+      github.event_name == 'workflow_dispatch' &&
       needs.migrate.result == 'success' &&
       inputs.mode == 'migrate' &&
       github.ref == 'refs/heads/main'
@@ -261,3 +267,56 @@ jobs:
             *.cts
             *.mjs
             *.cjs
+
+  # ==========================================================================
+  # JOB 2: Modo Automático (pull_request) — Analisa git diff e commita no PR
+  # ==========================================================================
+  pr-diff-autofix:
+    name: Auto-migrate PR imports (git diff)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Migrate relative imports touched in git diff
+        id: migrate_diff
+        run: |
+          npm run imports:migrate -- --changed-only
+          CHANGED=$(jq -r '.changed' .cache/import-migration.json)
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Validate diff & Typecheck
+        if: steps.migrate_diff.outputs.changed != '0'
+        run: |
+          git diff --check
+          npm run typecheck
+
+      - name: Commit migrated imports to PR
+        if: steps.migrate_diff.outputs.changed != '0'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'refactor: migrate imports to root alias'
+          commit_user_name: 'github-actions[bot]'
+          commit_user_email: '41898282+github-actions[bot]@users.noreply.github.com'
+          file_pattern: 'src/** tests/** studio/** scripts/** userscripts/** *.ts *.tsx *.js *.jsx *.mts *.cts *.mjs *.cjs'
