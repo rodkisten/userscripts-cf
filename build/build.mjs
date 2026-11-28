@@ -8,6 +8,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import { format } from "prettier";
+import { AgentReporter, ansi } from "../scripts/utils/ci-logger.mjs";
 import { build as viteBuild } from "vite";
 
 import { stripBuildComments } from "./strip-comments.mjs";
@@ -31,129 +32,19 @@ const brotliAsync = promisify(brotliCompress);
 // ============================================================================
 // // @TODO: Mover para build/vitest-reporter.mjs
 // ============================================================================
-export const isCI = Boolean(process.env.GITHUB_ACTIONS);
-
-const C = {
-  reset: "\x1b[0m",
-  bold: "\x1b[1m",
-  dim: "\x1b[2m",
-  cyan: "\x1b[36m",
-  green: "\x1b[32m",
-  yellow: "\x1b[33m",
-  red: "\x1b[31m",
-  magenta: "\x1b[35m",
-  gray: "\x1b[90m",
-  bgCyan: "\x1b[46m\x1b[30m",
-  bgGreen: "\x1b[42m\x1b[30m",
-  bgYellow: "\x1b[43m\x1b[30m",
-  bgRed: "\x1b[41m\x1b[37m",
-  bgMagenta: "\x1b[45m\x1b[37m",
-};
+export { isCI } from "../scripts/utils/ci-logger.mjs";
+export { AgentReporter as BuildReporter } from "../scripts/utils/ci-logger.mjs";
 
 export const fmt = {
   duration: (ms) => (ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`),
   bytes: (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} kB`),
-  badge: (label, bg = C.bgCyan) => `${bg}${C.bold} ${label} ${C.reset}`,
-  dim: (str) => `${C.dim}${str}${C.reset}`,
-  bold: (str) => `${C.bold}${str}${C.reset}`,
-  cyan: (str) => `${C.cyan}${str}${C.reset}`,
-  green: (str) => `${C.green}${str}${C.reset}`,
-  yellow: (str) => `${C.yellow}${str}${C.reset}`,
-  red: (str) => `${C.red}${str}${C.reset}`,
+  ...ansi,
 };
 
-export class BuildReporter {
-  constructor(title, version) {
-    this.title = title;
-    this.version = version;
-    this.startTime = performance.now();
-    this.steps = [];
-  }
-
-  banner() {
-    console.log(
-      `\n ${fmt.badge("BUILD", C.bgCyan)} ${fmt.bold(this.title)} ${fmt.dim(`v${this.version}`)} ${isCI ? fmt.badge("CI", C.bgMagenta) : ""}\n`,
-    );
-  }
-
-  /**
-   * Executa um step isolado no estilo suite do Vitest com medição automática,
-   * tratamento de erro e ::group:: no GitHub Actions.
-   */
-  async step(name, fn) {
-    const stepIndex = this.steps.length + 1;
-    const stepStart = performance.now();
-    const header = `${fmt.cyan("❯")} ${fmt.bold(name)}`;
-
-    if (isCI) {
-      console.log(`::group::${header}`);
-    } else {
-      console.log(` ${header}`);
-    }
-
-    const ctx = {
-      pass: (label, meta = "") => {
-        const suffix = meta ? ` ${fmt.dim(meta)}` : "";
-        console.log(`   ${fmt.green("✓")} ${label}${suffix}`);
-      },
-      skip: (label, reason = "") => {
-        const suffix = reason ? ` ${fmt.dim(`(${reason})`)}` : "";
-        console.log(`   ${fmt.yellow("↓")} ${fmt.dim(label)}${suffix}`);
-      },
-      info: (label, value = "") => {
-        const val = value !== "" ? ` ${fmt.cyan(String(value))}` : "";
-        console.log(`   ${fmt.dim("·")} ${fmt.dim(label)}${val}`);
-      },
-      warn: (msg) => {
-        if (isCI) console.log(`::warning::${msg}`);
-        else console.log(`   ${fmt.yellow("⚠")} ${fmt.yellow(msg)}`);
-      },
-      table: (title, rows) => {
-        if (!rows.length) return;
-        console.log(`\n   ${fmt.dim("┌─")} ${fmt.bold(title)}`);
-        console.table(rows);
-      },
-    };
-
-    try {
-      const result = await fn(ctx);
-      const elapsed = performance.now() - stepStart;
-      this.steps.push({ index: stepIndex, name, status: "passed", elapsed });
-
-      console.log(` ${fmt.green("✓")} ${fmt.dim(name)} ${fmt.dim(`(${fmt.duration(elapsed)})`)}\n`);
-      if (isCI) console.log("::endgroup::");
-      return result;
-    } catch (err) {
-      const elapsed = performance.now() - stepStart;
-      this.steps.push({ index: stepIndex, name, status: "failed", elapsed });
-
-      if (isCI) {
-        console.error(`::error title=${name}::${err.message}`);
-        console.log("::endgroup::");
-      }
-      console.error(
-        `\n ${fmt.badge("FAIL", C.bgRed)} ${fmt.bold(name)} ${fmt.dim(`(${fmt.duration(elapsed)})`)}`,
-      );
-      console.error(`   ${fmt.red("×")} ${fmt.red(err.stack || err.message)}\n`);
-      throw err;
-    }
-  }
-
-  summary(metrics = {}) {
-    const totalMs = performance.now() - this.startTime;
-    const passed = this.steps.filter((s) => s.status === "passed").length;
-
-    console.log(fmt.dim(" ─────────────────────────────────────────────────────────────"));
-    console.log(
-      ` ${fmt.bold("Steps")}      ${fmt.green(`${passed} passed`)} ${fmt.dim(`(${this.steps.length})`)}`,
-    );
-    for (const [key, val] of Object.entries(metrics)) {
-      console.log(` ${fmt.bold(key.padEnd(10))} ${fmt.cyan(String(val))}`);
-    }
-    console.log(
-      ` ${fmt.bold("Duration")}   ${fmt.bold(fmt.duration(totalMs))} ${fmt.dim(`(at ${new Date().toTimeString().slice(0, 8)})`)}\n`,
-    );
-  }
+function reportTable(log, title, rows) {
+  if (!rows.length) return;
+  log.info(title);
+  log.table(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
 }
 
 // ============================================================================
@@ -700,7 +591,7 @@ if (isListTargets) {
   process.exit(0);
 }
 
-const reporter = new BuildReporter("userscripts-cf", version);
+const reporter = new AgentReporter("BUILD", `userscripts-cf v${version}`);
 reporter.banner();
 
 // STEP 1: Validação & Ownership
@@ -788,16 +679,14 @@ if (!isMerge) {
       (requestedTargets
         ? "Explicit --targets selection"
         : "No target filter supplied; complete distribution requested");
-    console.log("\n " + fmt.badge(mode, requestedTargets ? C.bgCyan : C.bgMagenta));
-    console.log(" ┌─ " + fmt.bold("Build decision"));
-    console.log(" │ Reason    " + reason);
-    console.log(" │ Event     " + (process.env.GITHUB_EVENT_NAME || "local CLI"));
-    console.log(" │ Targets   " + activeTargets.length + "/" + targets.length);
-    console.log(" │ Skipped   " + (targets.length - activeTargets.length));
-    console.log(
-      " └─ " + fmt.dim("standalone = all modules; unified = opted-in modules; individual = one module"),
-    );
-    log.table(
+    log.info(mode, reason);
+    log.table({
+      Event: process.env.GITHUB_EVENT_NAME || "local CLI",
+      Targets: `${activeTargets.length}/${targets.length}`,
+      Skipped: targets.length - activeTargets.length,
+      Bundles: "standalone = all modules; unified = opted-in modules; individual = one module",
+    });
+    reportTable(log, 
       "Selected bundles",
       activeTargets.map((target) => ({
         target: target.id,
@@ -872,7 +761,7 @@ if (!isMerge) {
     );
     timings.sort((a, b) => b.ms - a.ms);
     const wallMs = Math.round(performance.now() - startedAt);
-    log.table("Build duration by target", timings);
+    reportTable(log, "Build duration by target", timings);
     await fs.writeFile(
       path.join(out, "build-timings.json"),
       JSON.stringify({ concurrency, wallMs, targets: timings }, null, 2) + "\n",
@@ -970,7 +859,7 @@ if (isFragment) {
 await reporter.step("audit bundles, react roots & editor footprint", async (log) => {
   const editorAudit = finalizePostBuildAudits(runtimeFeatureAudit, classAudit);
 
-  log.table(
+  reportTable(log, 
     "React root ownership by target/world",
     Object.entries(runtimeFeatureAudit.bundles).map(([target, stats]) => ({
       target,
@@ -979,7 +868,7 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     })),
   );
 
-  log.table(
+  reportTable(log, 
     "Largest repeated dependencies (unminified rendered bytes)",
     runtimeFeatureAudit.repeatedRenderedModules
       .slice(0, 20)
@@ -991,7 +880,7 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
       })),
   );
 
-  log.table(
+  reportTable(log, 
     "Largest retained runtime modules by target/world",
     Object.entries(runtimeFeatureAudit.bundles).flatMap(([target, stats]) =>
       (stats.topModules || [])
@@ -1000,7 +889,7 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     ),
   );
 
-  log.table(
+  reportTable(log, 
     "Editor dependency footprint (pre-minification)",
     Object.entries(editorAudit.bundles).map(([target, report]) => ({
       target,
@@ -1010,7 +899,7 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     })),
   );
 
-  log.table(
+  reportTable(log, 
     "Bundle sizes & CSS class audit",
     Object.entries(classAudit).map(([target, audit]) => ({
       target,
