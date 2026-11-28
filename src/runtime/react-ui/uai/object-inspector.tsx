@@ -109,13 +109,13 @@ function ObjectInspectorList({
   const source = useMemo(() => createEntrySource(data, options), [data, options]);
   const scroll = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
-  const virtual = source.count > 100;
+  const virtual = options.virtualize && source.count > options.virtualizeAfter;
   const virtualizer = useMemo(() => new Virtualizer<HTMLDivElement, HTMLDivElement>({
-    count: 0, getScrollElement: () => scroll.current, estimateSize: () => 24,
-    overscan: 8, observeElementRect, observeElementOffset, scrollToFn: elementScroll,
+    count: 0, getScrollElement: () => scroll.current, estimateSize: () => options.virtualRowHeight,
+    overscan: options.virtualOverscan, observeElementRect, observeElementOffset, scrollToFn: elementScroll,
     onChange: () => redraw(n => n + 1),
   }), []);
-  virtualizer.setOptions({...virtualizer.options, count: virtual ? source.count : 0});
+  virtualizer.setOptions({...virtualizer.options, count: virtual ? source.count : 0, estimateSize: () => options.virtualRowHeight, overscan: options.virtualOverscan});
   useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);
   useLayoutEffect(() => { virtualizer._willUpdate(); });
   const renderEntry = (index: number) => {
@@ -125,7 +125,7 @@ function ObjectInspectorList({
     return <InspectorEntryRow key={entryPath} entry={entry} options={options} depth={depth} ancestors={ancestors} path={entryPath} />;
   };
   return <div className={styles.children}>
-    {virtual ? <div ref={scroll} style={{height: Math.min(source.count * 24, 360), overflow: "auto"}}>
+    {virtual ? <div ref={scroll} style={{height: Math.min(source.count * options.virtualRowHeight, options.virtualMaxHeight), overflow: "auto"}}>
       <div style={{height: virtualizer.getTotalSize(), position: "relative"}}>
         {virtualizer.getVirtualItems().map(item => <div key={item.key} data-index={item.index} ref={virtualizer.measureElement} style={{position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${item.start}px)`}}>{renderEntry(item.index)}</div>)}
       </div>

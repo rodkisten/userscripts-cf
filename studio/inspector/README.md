@@ -186,7 +186,7 @@ Network, Console and Events share VirtualActivityList, using TanStack Virtual Co
 
 React owns workspace UI state. CodeMirror 6 owns editor state and language extensions. UAI provides shared Button, Input and ObjectInspector components. The latter renders structured values in Network, Console, Diagnostics and remote selection details. Existing workspace CSS is scoped and uses semantic theme tokens; migration to shared Radix/shadcn components is incomplete (native selects remain). The userscript uses the runtime-owned UI mount; the standalone workspace is a Studio page, not a second injected Shadow DOM root.
 
-ObjectInspector virtualizes individual property lists above 100 entries with dynamic measurement and a 360px maximum viewport. Expansion paths persist while property rows leave the viewport within the same mounted inspector. Small lists retain normal rendering; existing inspection depth and entry limits still apply.
+ObjectInspector virtualizes individual property lists using the existing virtualize, virtualizeAfter, virtualRowHeight, virtualOverscan and virtualMaxHeight options, with dynamic measurement. Expansion paths persist while property rows leave the viewport within the same mounted inspector. Small lists retain normal rendering; existing inspection depth and entry limits still apply.
 
 ## 9. Security and privacy
 
