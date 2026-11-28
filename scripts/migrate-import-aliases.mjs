@@ -25,12 +25,41 @@ const CONFIG = {
   ]),
   sourceFileRegex: /\.(?:[cm]?[jt]s|[jt]sx)$/,
   ignoredFileRegex: /(?:\.d\.[cm]?ts|\.min\.[cm]?js|\.user\.js)$/,
+  assetRegex: /\.(?:css|scss|sass|less|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|eot|json|wasm)$/i,
+};
+
+const IS_CI = Boolean(process.env.GITHUB_ACTIONS || process.env.CI);
+const USE_COLOR =
+  !process.env.NO_COLOR &&
+  (Boolean(process.stdout.isTTY) || Boolean(process.env.GITHUB_ACTIONS) || Boolean(process.env.FORCE_COLOR));
+
+const c = {
+  reset: USE_COLOR ? '\x1b[0m' : '',
+  bold: USE_COLOR ? '\x1b[1m' : '',
+  dim: USE_COLOR ? '\x1b[2m' : '',
+  red: USE_COLOR ? '\x1b[31m' : '',
+  green: USE_COLOR ? '\x1b[32m' : '',
+  yellow: USE_COLOR ? '\x1b[33m' : '',
+  blue: USE_COLOR ? '\x1b[34m' : '',
+  magenta: USE_COLOR ? '\x1b[35m' : '',
+  cyan: USE_COLOR ? '\x1b[36m' : '',
+  gray: USE_COLOR ? '\x1b[90m' : '',
 };
 
 /**
- * @typedef {{ from: string, to: string }} ImportEdit
+ * @typedef {{ from: string, to: string, line: number }} ImportEdit
  * @typedef {{ file: string, imports: ImportEdit[] }} FileReport
- * @typedef {{ file: string, specifier: string }} UnresolvedImport
+ * @typedef {{
+ *   file: string,
+ *   line: number,
+ *   column: number,
+ *   specifier: string,
+ *   cleanPath: string,
+ *   query: string,
+ *   resolvedTarget: string,
+ *   reason: string,
+ *   searchedLocations: string[]
+ * }} UnresolvedImport
  */
 
 function parseCliArgs(argv) {
@@ -38,13 +67,14 @@ function parseCliArgs(argv) {
 
   if (args.has('--help') || args.has('-h')) {
     console.log(`
-Usage: node migrate-imports.js [options]
+${c.bold}${c.cyan}Usage:${c.reset} node migrate-imports.js [options]
 
-Options:
-  --write    Apply changes to files on disk (aborts if unresolved imports exist)
-  --check    Exit with code 1 if any file requires migration (for CI)
-  --quiet    Suppress per-file diff output
-  -h, --help Show this help message
+${c.bold}Options:${c.reset}
+  ${c.green}--write${c.reset}             Apply changes to files on disk (aborts on unresolved unless --allow-unresolved is set)
+  ${c.green}--check${c.reset}             Exit with code 1 if any file requires migration (for CI)
+  ${c.green}--allow-unresolved${c.reset}  Allow --write to proceed and --check to ignore unresolved imports
+  ${c.green}--quiet${c.reset}             Suppress per-file diff output
+  ${c.green}-h, --help${c.reset}          Show this help message
 `);
     process.exit(0);
   }
@@ -52,6 +82,7 @@ Options:
   const write = args.has('--write');
   const check = args.has('--check');
   const quiet = args.has('--quiet');
+  const allowUnresolved = args.has('--allow-unresolved');
 
   if (write && check) {
     throw new Error('--write and --check are mutually exclusive');
@@ -61,12 +92,26 @@ Options:
     write,
     check,
     quiet,
+    allowUnresolved,
     mode: write ? 'write' : check ? 'check' : 'dry-run',
   };
 }
 
 /**
- * Loads TypeScript compiler options from tsconfig.json if present.
+ * Splits Vite/bundler query strings and hashes from an import specifier.
+ * Example: "./style.css?inline" -> { cleanPath: "./style.css", query: "?inline" }
+ * @param {string} specifier
+ */
+function splitSpecifierQuery(specifier) {
+  const match = specifier.match(/^([^?#]+)([?#].*)$/);
+  if (!match) {
+    return { cleanPath: specifier, query: '' };
+  }
+  return { cleanPath: match[1], query: match[2] };
+}
+
+/**
+ * Loads TypeScript compiler options from tsconfig.app.json or tsconfig.json.
  * @param {string} rootDir
  * @returns {ts.CompilerOptions}
  */
@@ -75,15 +120,20 @@ function loadCompilerOptions(rootDir) {
   const defaults = {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     allowJs: true,
+    resolveJsonModule: true,
+    allowImportingTsExtensions: true,
   };
 
-  const configPath = ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
+  const configPath =
+    ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.app.json') ||
+    ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
+
   if (!configPath) return defaults;
 
   const config = ts.readConfigFile(configPath, ts.sys.readFile);
   if (config.error) {
     const message = ts.flattenDiagnosticMessageText(config.error.messageText, '\n');
-    throw new Error(`Unable to read tsconfig.json: ${message}`);
+    throw new Error(`Unable to read ${path.basename(configPath)}: ${message}`);
   }
 
   const parsed = ts.parseJsonConfigFileContent(
@@ -178,6 +228,37 @@ function extractModuleSpecifier(node) {
   return null;
 }
 
+/**
+ * Diagnoses why a relative import failed module resolution.
+ * @param {string} cleanPath
+ * @param {string} targetPath
+ * @param {any} resolutionResult
+ */
+function diagnoseFailure(cleanPath, targetPath, resolutionResult) {
+  const existsExact = fs.existsSync(targetPath);
+
+  if (CONFIG.assetRegex.test(cleanPath)) {
+    return existsExact
+      ? 'Asset/style file exists on disk (handled via asset path)'
+      : 'Asset/style file does not exist on disk';
+  }
+
+  if (existsExact) {
+    const stat = fs.statSync(targetPath);
+    if (stat.isDirectory()) {
+      return 'Target is a directory without a resolvable index file';
+    }
+    return 'File exists on disk, but TS compilerOptions rejected the extension/module';
+  }
+
+  const failedLocations = resolutionResult?.failedLookupLocations || [];
+  if (failedLocations.length > 0) {
+    return 'Module not found on disk after checking standard TS extensions';
+  }
+
+  return 'Unknown module resolution failure';
+}
+
 function main() {
   const cli = parseCliArgs(process.argv.slice(2));
   const rootRealPath = fs.realpathSync(CONFIG.rootDir);
@@ -208,27 +289,61 @@ function main() {
   /**
    * @param {string} specifier
    * @param {string} containingFile
+   * @param {ts.SourceFile} sourceFile
+   * @param {ts.Node} literalNode
    * @returns {string | null}
    */
-  function migrateSpecifier(specifier, containingFile) {
+  function migrateSpecifier(specifier, containingFile, sourceFile, literalNode) {
     // Only process relative imports
     if (!/^\.{1,2}(?:\/|$)/.test(specifier)) return null;
 
-    const targetPath = path.resolve(path.dirname(containingFile), specifier);
+    // Strip Vite/bundler query strings (?inline, ?component, ?raw, ?url, etc.) for resolution
+    const { cleanPath, query } = splitSpecifierQuery(specifier);
+
+    const targetPath = path.resolve(path.dirname(containingFile), cleanPath);
     if (!isInside(srcRealPath, targetPath)) return null;
 
-    const resolved = ts.resolveModuleName(
-      specifier,
+    // 1. Direct resolution for static assets / stylesheets (e.g. .css?inline, .svg?component)
+    if (CONFIG.assetRegex.test(cleanPath) && fs.existsSync(targetPath)) {
+      const resolvedRealPath = fs.realpathSync(targetPath);
+      if (!isInside(srcRealPath, resolvedRealPath)) return null;
+
+      const relativeToSrc = path
+        .relative(srcRealPath, targetPath)
+        .split(path.sep)
+        .join('/');
+
+      return `${CONFIG.aliasPrefix}${relativeToSrc}${query}`;
+    }
+
+    // 2. TypeScript module resolution (using cleanPath without query string)
+    const resolution = ts.resolveModuleName(
+      cleanPath,
       containingFile,
       compilerOptions,
       ts.sys,
       resolutionCache,
-    ).resolvedModule?.resolvedFileName;
+    );
+
+    const resolved = resolution.resolvedModule?.resolvedFileName;
 
     if (!resolved) {
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(
+        literalNode.getStart(sourceFile),
+      );
+
       unresolved.push({
         file: path.relative(rootRealPath, containingFile),
+        line: line + 1,
+        column: character + 1,
         specifier,
+        cleanPath,
+        query,
+        resolvedTarget: path.relative(rootRealPath, targetPath),
+        reason: diagnoseFailure(cleanPath, targetPath, resolution),
+        searchedLocations: (resolution.failedLookupLocations || [])
+          .slice(0, 4)
+          .map((loc) => path.relative(rootRealPath, loc)),
       });
       return null;
     }
@@ -244,7 +359,7 @@ function main() {
       .split(path.sep)
       .join('/');
 
-    return `${CONFIG.aliasPrefix}${relativeToSrc}`;
+    return `${CONFIG.aliasPrefix}${relativeToSrc}${query}`;
   }
 
   for (const file of walkSourceFiles(rootRealPath)) {
@@ -252,7 +367,7 @@ function main() {
     const original = fs.readFileSync(file, 'utf8');
     const sourceFile = ts.createSourceFile(file, original, ts.ScriptTarget.Latest, true);
 
-    /** @type {{ start: number, end: number, from: string, to: string }[]} */
+    /** @type {{ start: number, end: number, from: string, to: string, line: number }[]} */
     const edits = [];
 
     /** @param {ts.Node} node */
@@ -260,13 +375,15 @@ function main() {
       const literal = extractModuleSpecifier(node);
 
       if (literal) {
-        const replacement = migrateSpecifier(literal.text, file);
+        const replacement = migrateSpecifier(literal.text, file, sourceFile, literal);
         if (replacement && replacement !== literal.text) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(literal.getStart(sourceFile));
           edits.push({
             start: literal.getStart(sourceFile) + 1,
             end: literal.getEnd() - 1,
             from: literal.text,
             to: replacement,
+            line: line + 1,
           });
         }
       }
@@ -291,12 +408,12 @@ function main() {
     migratedCount += edits.length;
     fileReports.push({
       file: path.relative(rootRealPath, file),
-      imports: edits.map(({ from, to }) => ({ from, to })),
+      imports: edits.map(({ from, to, line }) => ({ from, to, line })),
     });
     pendingWrites.push({ file, output });
   }
 
-  const abortedWrite = cli.write && unresolved.length > 0;
+  const abortedWrite = cli.write && unresolved.length > 0 && !cli.allowUnresolved;
 
   if (cli.write && !abortedWrite) {
     for (const { file, output } of pendingWrites) {
@@ -306,6 +423,7 @@ function main() {
 
   const report = {
     mode: abortedWrite ? 'write (aborted)' : cli.mode,
+    allowUnresolved: cli.allowUnresolved,
     scanned,
     changed: fileReports.length,
     migrated: migratedCount,
@@ -317,44 +435,98 @@ function main() {
   fs.mkdirSync(path.dirname(fullReportPath), { recursive: true });
   fs.writeFileSync(fullReportPath, JSON.stringify(report, null, 2));
 
-  printSummary(report, cli.quiet);
+  printSummary(report, cli.quiet, abortedWrite);
 
-  if (unresolved.length > 0) {
+  if (unresolved.length > 0 && !cli.allowUnresolved) {
     process.exitCode = 1;
   } else if (cli.check && fileReports.length > 0) {
     process.exitCode = 1;
   }
 }
 
-function printSummary(report, quiet) {
-  console.log(`
-╭────────────────────────────────────────╮
-│  IMPORT ALIAS MIGRATION                │
-╰────────────────────────────────────────╯
+function divider(title = '') {
+  const width = 64;
+  if (!title) {
+    return `${c.gray}${'─'.repeat(width)}${c.reset}`;
+  }
+  const label = ` ${title} `;
+  const remaining = Math.max(0, width - label.length - 2);
+  return `${c.gray}──${c.reset}${c.bold}${c.cyan}${label}${c.reset}${c.gray}${'─'.repeat(remaining)}${c.reset}`;
+}
 
-  Mode        ${report.mode}
-  Scanned     ${report.scanned}
-  Changed     ${report.changed}
-  Imports     ${report.migrated}
-  Unresolved  ${report.unresolved.length}
-`);
+function printSummary(report, quiet, abortedWrite) {
+  const hasUnresolved = report.unresolved.length > 0;
+  const statusBadge = abortedWrite
+    ? `${c.bold}${c.red}✖ ABORTED${c.reset}`
+    : hasUnresolved
+      ? `${c.bold}${c.yellow}⚠ COMPLETED WITH WARNINGS${c.reset}`
+      : `${c.bold}${c.green}✔ OK${c.reset}`;
 
-  if (!quiet) {
+  console.log('');
+  console.log(`${c.cyan}╭──────────────────────────────────────────────────────────────╮${c.reset}`);
+  console.log(`${c.cyan}│${c.reset}  ${c.bold}IMPORT ALIAS MIGRATION${c.reset}                                      ${c.cyan}│${c.reset}`);
+  console.log(`${c.cyan}╰──────────────────────────────────────────────────────────────╯${c.reset}`);
+  console.log('');
+  console.log(`  ${c.dim}Status${c.reset}            ${statusBadge}`);
+  console.log(`  ${c.dim}Mode${c.reset}              ${c.bold}${report.mode}${c.reset}`);
+  console.log(`  ${c.dim}Allow Unresolved${c.reset}  ${report.allowUnresolved ? `${c.green}true${c.reset}` : `${c.gray}false${c.reset}`}`);
+  console.log(`  ${c.dim}Scanned Files${c.reset}     ${c.bold}${report.scanned}${c.reset}`);
+  console.log(`  ${c.dim}Changed Files${c.reset}     ${report.changed > 0 ? `${c.yellow}${c.bold}${report.changed}${c.reset}` : `${c.green}0${c.reset}`}`);
+  console.log(`  ${c.dim}Migrated Imports${c.reset}  ${report.migrated > 0 ? `${c.cyan}${c.bold}${report.migrated}${c.reset}` : `${c.gray}0${c.reset}`}`);
+  console.log(`  ${c.dim}Unresolved${c.reset}        ${hasUnresolved ? `${c.red}${c.bold}${report.unresolved.length}${c.reset}` : `${c.green}0${c.reset}`}`);
+  console.log('');
+
+  if (!quiet && report.files.length > 0) {
+    if (IS_CI) console.log(`::group::Migrated Files (${report.files.length})`);
+    console.log(divider(`MIGRATED FILES (${report.files.length})`));
+
     for (const entry of report.files) {
-      console.log(`\n${entry.file}`);
+      console.log(`\n  ${c.bold}${c.blue}📄 ${entry.file}${c.reset}`);
       for (const item of entry.imports) {
-        console.log(`  ${item.from} → ${item.to}`);
+        console.log(
+          `     ${c.gray}L${String(item.line).padEnd(4)}${c.reset} ${c.red}${item.from}${c.reset} ${c.gray}→${c.reset} ${c.green}${item.to}${c.reset}`,
+        );
       }
     }
+
+    console.log('');
+    if (IS_CI) console.log('::endgroup::');
   }
 
-  if (report.unresolved.length > 0) {
-    console.error('\nUnresolved imports (write aborted):');
-    console.log(":::error:::Não deu ", report.unresolved.length)
- //   for (const item of report.unresolved) {
- //     console.error(`  ${item.file}: ${item.specifier}`);
- //   }
+  if (hasUnresolved) {
+    const headerTitle = abortedWrite
+      ? `UNRESOLVED IMPORTS — WRITE ABORTED (${report.unresolved.length})`
+      : `UNRESOLVED IMPORTS — SKIPPED (${report.unresolved.length})`;
+
+    if (IS_CI) console.log(`::group::${headerTitle}`);
+    console.log(divider(headerTitle));
+
+    for (const item of report.unresolved) {
+      console.error(
+        `\n  ${c.red}${c.bold}✖ ${item.file}:${item.line}:${item.column}${c.reset}`,
+      );
+      console.error(`    ${c.dim}Specifier :${c.reset} ${c.yellow}"${item.specifier}"${c.reset}`);
+      console.error(`    ${c.dim}Target    :${c.reset} ${item.resolvedTarget}`);
+      console.error(`    ${c.dim}Reason    :${c.reset} ${c.red}${item.reason}${c.reset}`);
+      if (item.searchedLocations.length > 0) {
+        console.error(`    ${c.dim}Tried     :${c.reset} ${c.gray}${item.searchedLocations.join(', ')}${c.reset}`);
+      }
+
+      // Emite anotação nativa no PR / Job Summary do GitHub Actions
+      if (IS_CI) {
+        const level = report.allowUnresolved ? 'warning' : 'error';
+        console.log(
+          `::${level} file=${item.file},line=${item.line},col=${item.column}::Unresolved import "${item.specifier}" — ${item.reason}`,
+        );
+      }
+    }
+
+    console.log('');
+    if (IS_CI) console.log('::endgroup::');
   }
+
+  console.log(divider());
+  console.log(`${c.dim}Report saved to ${CONFIG.reportPath}${c.reset}\n`);
 }
 
 main();
