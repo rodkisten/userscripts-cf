@@ -31,7 +31,13 @@ permissions:
 concurrency:
   group: userscripts-production-deploy
   # A later formatting/merge commit must not cancel a deploy-triggered release.
-  cancel-in-progress: false
+  cancel-in-progress:  >-
+    ${{
+      !contains(github.event.head_commit.message || '', '[skip ci]') &&
+      !contains(github.event.head_commit.message || '', 'prettier') &&
+      !startsWith(github.event.head_commit.message || '', 'style:') &&
+      !startsWith(github.event.head_commit.message || '', 'style(')
+    }}
 
 jobs:
   detect:
