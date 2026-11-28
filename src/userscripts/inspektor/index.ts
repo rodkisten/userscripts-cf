@@ -1,3 +1,4 @@
+import { INSPECTOR_ORIGIN as ORIGIN, INSPECTOR_URL as TARGET, envelope, readCommand } from "../../shared/inspector/protocol";
 import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
 import { observePageConsole } from "../../runtime/console-observer.js";
 import { observePageFetch, observePageXHR } from "../../runtime/network-interceptors.js";
@@ -16,8 +17,6 @@ type InspectorContext = {
   };
 };
 
-const ORIGIN = "https://userscripts-playground.migos.club";
-const TARGET = `${ORIGIN}/design-system.html#dom-inspector`;
 const LIMIT = 400;
 const SECRET = /authorization|cookie|token|secret|password|session|api.?key|csrf/i;
 
@@ -184,7 +183,7 @@ export default {
 
     const send = (payload: InspectorEvent) => {
       if (popup && !popup.closed) {
-        popup.postMessage({ rodInspector: 1, payload }, ORIGIN);
+        popup.postMessage(envelope(payload), ORIGIN);
       }
     };
 
@@ -369,16 +368,18 @@ export default {
       if (event.origin !== ORIGIN || event.source !== popup || event.data?.rodInspector !== 1) {
         return;
       }
-      if (event.data.kind === "ready") {
+      const command = readCommand(event.data);
+      if (!command) return;
+      if (command.kind === "ready") {
         snapshot();
       }
-      if (event.data.kind === "pick") {
+      if (command.kind === "pick") {
         pick();
       }
-      if (event.data.kind === "highlight" && typeof event.data.selector === "string") {
+      if (command.kind === "highlight") {
         try {
           document
-            .querySelector(event.data.selector)
+            .querySelector(command.selector)
             ?.scrollIntoView({ block: "center", behavior: "smooth" });
         } catch {
           /* Invalid selector */

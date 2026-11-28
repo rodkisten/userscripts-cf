@@ -1,3 +1,4 @@
+import { readPayload } from "../../src/shared/inspector/protocol";
 import { Input } from "../../src/runtime/react-ui/uai/input";
 import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
@@ -812,7 +813,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         return;
       }
       if (openerOriginRef.current && event.origin !== openerOriginRef.current) return;
-      const payload = event.data.payload;
+      const payload = readPayload(event.data);
       if (!payload) return;
 
       if (payload.kind === 'selection' && payload.session === inspectorSessionRef.current) {
