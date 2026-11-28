@@ -180,11 +180,13 @@ The Events panel supports case-insensitive multi-term search across name, namesp
 
 ### Virtualized activity panels
 
-Network, Console and Events share VirtualActivityList, using TanStack Virtual Core with dynamic row measurement, 36px initial estimates and eight-row overscan. Expanded record identities are retained while rows leave the viewport; nested ObjectInspector state may reset on remount. Filtering precedes virtualization.
+Network, Console and Events share VirtualActivityList, using TanStack Virtual Core with dynamic row measurement, 36px initial estimates and eight-row overscan. Expanded record identities are retained while rows leave the viewport; nested ObjectInspector state may reset when the entire activity record unmounts. Filtering precedes virtualization.
 
 ## 8. UI architecture
 
 React owns workspace UI state. CodeMirror 6 owns editor state and language extensions. UAI provides shared Button, Input and ObjectInspector components. The latter renders structured values in Network, Console, Diagnostics and remote selection details. Existing workspace CSS is scoped and uses semantic theme tokens; migration to shared Radix/shadcn components is incomplete (native selects remain). The userscript uses the runtime-owned UI mount; the standalone workspace is a Studio page, not a second injected Shadow DOM root.
+
+ObjectInspector virtualizes individual property lists above 100 entries with dynamic measurement and a 360px maximum viewport. Expansion paths persist while property rows leave the viewport within the same mounted inspector. Small lists retain normal rendering; existing inspection depth and entry limits still apply.
 
 ## 9. Security and privacy
 
