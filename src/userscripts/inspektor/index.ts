@@ -86,6 +86,7 @@ export default {
     const session = crypto.randomUUID();
     const logs: InspectorEvent[] = [];
     const network: InspectorEvent[] = [];
+    const runtimeEvents: InspectorEvent[] = [];
 
     let popup: Window | null = null;
     let picking = false;
@@ -198,6 +199,15 @@ export default {
       send({ kind: "event", session, channel, data: entry });
     };
 
+    ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
+      const d = event.detail;
+      if (!d || typeof d.name !== "string") return;
+      const entry = { kind: "runtime-event", name: d.name.slice(0, 200), scope: d.scope === "shared" ? "shared" : "local", namespace: String(d.namespace || "").slice(0, 100), transport: d.transport === "broadcast" ? "broadcast" : "document", listeners: typeof d.listeners === "number" ? d.listeners : undefined, time: new Date().toISOString() };
+      runtimeEvents.push(entry);
+      if (runtimeEvents.length > LIMIT) runtimeEvents.shift();
+      send({ kind: "event", session, channel: "events", data: entry });
+    }) as EventListener);
+
     const snapshot = () =>
       send({
         kind: "snapshot",
@@ -210,6 +220,7 @@ export default {
         structure: captureStructure(document.documentElement),
         network: [...network],
         console: [...logs],
+        events: [...runtimeEvents],
       });
 
     let structureTimer: ReturnType<typeof setTimeout> | undefined;

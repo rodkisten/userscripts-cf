@@ -41,6 +41,9 @@ export function createEventBus({ namespace = "", signal, onDiagnostic = () => {}
     if (closed) return 0;
     const key = qualify(name);
     const set = listeners.get(key);
+    try {
+      globalThis.document?.dispatchEvent(new CustomEvent("rod-events:inspector", { detail: { scope: "local", namespace, name: key, listeners: set?.size ?? 0, timestamp: Date.now() } }));
+    } catch { /* Diagnostics must not affect delivery. */ }
     if (!set) return 0;
     let count = 0;
     for (const [callback, item] of [...set]) {

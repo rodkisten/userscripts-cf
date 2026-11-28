@@ -94,6 +94,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [inspectorTab, setInspectorTab] = useState('source'); // 'dom' | 'source' | 'network' | 'console' | 'diagnostics'
   const [networkEvents, setNetworkEvents] = useState([]);
   const [consoleEvents, setConsoleEvents] = useState([]);
+  const [runtimeEvents, setRuntimeEvents] = useState([]);
   const [diagnosticsData, setDiagnosticsData] = useState(null);
 
   // DOM Inspector State
@@ -868,6 +869,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         });
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));
+        setRuntimeEvents((Array.isArray(payload.events) ? payload.events : []).slice(-600));
       } else if (payload.kind === 'structure' && payload.session === inspectorSessionRef.current) {
         const next = remoteDocRef.current ? reconcileStructure(remoteDocRef.current, payload.structure) : structureDocument(payload.structure);
         remoteDocRef.current = next;
@@ -878,6 +880,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       } else if (payload.kind === 'event' && payload.session === inspectorSessionRef.current) {
         if (payload.channel === 'network') {
           setNetworkEvents((prev) => [...prev.slice(-599), payload.data]);
+        } else if (payload.channel === 'events') {
+          setRuntimeEvents(prev => [...prev.slice(-599), payload.data]);
         } else if (payload.channel === 'console') {
           setConsoleEvents((prev) => [...prev.slice(-599), payload.data]);
         }
@@ -1541,6 +1545,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             >
               ▣ Console <span>{consoleEvents.length}</span>
             </WorkspaceButton>
+            <WorkspaceButton aria-pressed={inspectorTab === "events"} onClick={() => setInspectorTab("events")}>Events <span>{runtimeEvents.length}</span></WorkspaceButton>
             <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'diagnostics'}
@@ -1666,7 +1671,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 </section>
               )}
 
-              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData }} />
+              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, runtimeEvents }} />
             </div>
           )}
 
