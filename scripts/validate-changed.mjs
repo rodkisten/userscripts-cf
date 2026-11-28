@@ -24,17 +24,17 @@ const ALL_BUILD_TARGETS = [...definitions.map((definition) => definition.id), "s
 
 const BIN_DIR = path.join(ROOT_DIR, "node_modules", ".bin");
 const BIN_EXT = process.platform === "win32" ? ".cmd" : "";
-const TSC_BIN = hasPackageTool(ROOT_DIR, "tsc") ? path.join(BIN_DIR, `tsc${BIN_EXT}`) : "npx";
+const TSC_BIN = hasPackageTool(ROOT_DIR, "tsc") ? path.join(BIN_DIR, `tsc${BIN_EXT}`) : "pnpm";
 
 // Regexes de classificação de arquivos
 const RELEVANT_CHANGE_RE =
-  /^(src\/|tests\/|build\/|labs\/|playground\/|public\/|migration\/|package(-lock)?\.json$|tsconfig|vite\.config\.|\.github\/workflows\/)/;
+  /^(src\/|tests\/|build\/|labs\/|playground\/|public\/|migration\/|package\.json$|pnpm-lock\.yaml$|tsconfig|vite\.config\.|\.github\/workflows\/)/;
 
 const SHARED_INFRA_RE =
-  /^(build\/|src\/(runtime\/|core\/|config\/|styles\/|selectors\.|assets\/)|package(-lock)?\.json$|vite\.config\.|tsconfig|migration\/)/;
+  /^(build\/|src\/(runtime\/|core\/|config\/|styles\/|selectors\.|assets\/)|package\.json$|pnpm-lock\.yaml$|vite\.config\.|tsconfig|migration\/)/;
 
 const BUNDLER_OR_CONFIG_RE =
-  /^(build\/(build\.mjs|runtime-graph\.mjs|run-runtime-utility-tests\.mjs)|package(-lock)?\.json$|userscripts\.config\.js$|vite\.config\.)/;
+  /^(build\/(build\.mjs|runtime-graph\.mjs|run-runtime-utility-tests\.mjs)|package\.json$|pnpm-lock\.yaml$|userscripts\.config\.js$|vite\.config\.)/;
 
 const TEST_FILE_RE = /^tests\/.*\.test\.[cm]?[jt]sx?$/;
 const INTEGRATION_TEST_RE = /(integration|integrated|boot|standalone|page-repl).*\.test\./;
@@ -140,7 +140,7 @@ async function resolveAffectedTargets(changedFiles, step) {
 }
 
 function getTscCommand() {
-  return TSC_BIN === "npx" ? ["npx", ["tsc", "--noEmit"]] : [TSC_BIN, ["--noEmit"]];
+  return TSC_BIN === "pnpm" ? ["pnpm", ["exec", "tsc", "--noEmit"]] : [TSC_BIN, ["--noEmit"]];
 }
 
 // ============================================================================
@@ -306,7 +306,7 @@ export async function runValidation() {
       if (scopedBuilds.length > 0 && scopedBuilds[0] !== "none") {
         childEnv.BUILD_REASON = "Explicit PR-title build directive";
         if (scopedBuilds[0] === "all") {
-          await execOrFailAsync("npm", ["run", "build"], {
+          await execOrFailAsync("pnpm", ["run", "build"], {
             logger: log,
             step,
             label: "Build completo",
@@ -334,8 +334,8 @@ export async function runValidation() {
 
       if (scopedTests.length > 0 && scopedTests[0] !== "none") {
         await execOrFailAsync(
-          "npm",
-          ["run", "test:unit", ...(scopedTests.includes("all") ? [] : ["--", ...scopedTests])],
+          "pnpm",
+          ["run", "test:unit", ...(scopedTests.includes("all") ? [] : scopedTests)],
           {
             logger: log,
             step,
@@ -398,7 +398,7 @@ export async function runValidation() {
               ["build/check-style.mjs", "--changed", `--files-from=${CHANGED_FILES_PATH}`],
               { logger: log, step, label: "Check style (changed)", env: childEnv },
             )
-          : execOrFailAsync("npm", ["run", "lint"], {
+          : execOrFailAsync("pnpm", ["run", "lint"], {
               logger: log,
               step,
               label: "Lint completo",
@@ -467,7 +467,7 @@ export async function runValidation() {
       childEnv.BUILD_REASON = hostingChanged
         ? "Hosting requires the complete distribution"
         : "Full build required by validation plan";
-      await execOrFailAsync("npm", ["run", "build"], {
+      await execOrFailAsync("pnpm", ["run", "build"], {
         logger: log,
         step,
         label: "Build completo",
@@ -480,7 +480,7 @@ export async function runValidation() {
 
     // B.3 Suíte completa de testes e hosting
     await log.step("Executar suíte completa de testes e hosting", async (step) => {
-      await execOrFailAsync("npm", ["run", "test:unit"], {
+      await execOrFailAsync("pnpm", ["run", "test:unit"], {
         logger: log,
         step,
         label: "Testes unitários completos",
@@ -488,7 +488,7 @@ export async function runValidation() {
       });
 
       if (labChanged) {
-        await execOrFailAsync("npm", ["run", "test:lab"], {
+        await execOrFailAsync("pnpm", ["run", "test:lab"], {
           logger: log,
           step,
           label: "Testes de laboratório",
@@ -557,7 +557,7 @@ export async function runValidation() {
             ["build/check-style.mjs", "--changed", `--files-from=${CHANGED_FILES_PATH}`],
             { logger: log, step, label: "Check style (changed)", env: childEnv },
           )
-        : execOrFailAsync("npm", ["run", "lint"], {
+        : execOrFailAsync("pnpm", ["run", "lint"], {
             logger: log,
             step,
             label: "Lint completo",
@@ -635,7 +635,7 @@ export async function runValidation() {
           "Build completo necessário",
           hasIntegrationTest ? "testes de integração detectados" : "hosting/assets alterados",
         );
-        await execOrFailAsync("npm", ["run", "build"], {
+        await execOrFailAsync("pnpm", ["run", "build"], {
           logger: log,
           step,
           label: "Build completo",
@@ -687,8 +687,8 @@ export async function runValidation() {
 
     // Source changes run the approved utility suite; test-only changes use the allowlist.
     await execOrFailAsync(
-      "npm",
-      ["run", "test:unit", ...(changedSources.length ? [] : ["--", "--candidates", ...explicitTests])],
+      "pnpm",
+      ["run", "test:unit", ...(changedSources.length ? [] : ["--candidates", ...explicitTests])],
       {
         logger: log,
         step,
@@ -702,7 +702,7 @@ export async function runValidation() {
 
   if (labChanged) {
     await log.step("Executar testes de laboratório (test:lab)", async (step) => {
-      await execOrFailAsync("npm", ["run", "test:lab"], {
+      await execOrFailAsync("pnpm", ["run", "test:lab"], {
         logger: log,
         step,
         label: "Testes de laboratório",

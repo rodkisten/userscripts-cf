@@ -46,13 +46,13 @@ case "$mode" in
       echo "run=false" >> "$GITHUB_OUTPUT"
       exit 0
     fi
-    if ! grep -Eq '^(src/|tests/|build/|labs/|playground/|public/|migration/|package(-lock)?\.json$|tsconfig|vite\.config\.|\.github/workflows/)' changed-files.txt; then
+    if ! grep -Eq '^(src/|tests/|build/|labs/|playground/|public/|migration/|package\.json$|pnpm-lock\.yaml$|tsconfig|vite\.config\.|\.github/workflows/)' changed-files.txt; then
       echo "run=false" >> "$GITHUB_OUTPUT"
       exit 0
     fi
     echo "run=true" >> "$GITHUB_OUTPUT"
     # Build tooling, shared runtime and dependency changes can affect every script.
-    if grep -Eq '^(build/|src/(runtime/|core/|config/|styles/|selectors\.|assets/)|package(-lock)?\.json$|vite\.config\.|tsconfig|migration/)' changed-files.txt; then
+    if grep -Eq '^(build/|src/(runtime/|core/|config/|styles/|selectors\.|assets/)|package\.json$|pnpm-lock\.yaml$|vite\.config\.|tsconfig|migration/)' changed-files.txt; then
       echo "full=true" >> "$GITHUB_OUTPUT"
     else
       echo "full=false" >> "$GITHUB_OUTPUT"
@@ -73,7 +73,7 @@ case "$mode" in
         if (( ${#scoped_builds[@]} )) && [[ "${scoped_builds[0]}" != none ]]; then
           if [[ "${scoped_builds[0]}" == all ]]; then
             # "all" is intentionally a single full build in this job, never a matrix target.
-            npm run build
+            pnpm run build
             unset RUNTIME_TEST_SKIP_DIST
           elif [[ "${SCOPED_BUILDS_MATRIX:-false}" != true ]]; then
             targets="$(IFS=,; echo "${scoped_builds[*]}")"
@@ -82,9 +82,9 @@ case "$mode" in
         fi
         if (( ${#scoped_tests[@]} )) && [[ "${scoped_tests[0]}" != none ]]; then
           if [[ "${scoped_tests[0]}" == all ]]; then
-            npm run test:unit
+            pnpm run test:unit
           else
-            npm run test:unit # Explicit scope must not re-enable UI/userscript tests
+            pnpm run test:unit # Explicit scope must not re-enable UI/userscript tests
           fi
         fi
         {
@@ -100,11 +100,11 @@ case "$mode" in
     fi
     if [[ "${FULL:-false}" == true ]]; then
       echo "Shared infrastructure changed: running full validation."
-      npm run typecheck
+      pnpm run typecheck
       if [[ -f changed-files.txt ]]; then
         node build/check-style.mjs --changed --files-from=changed-files.txt
       else
-        npm run lint
+        pnpm run lint
       fi
       export RUNTIME_TEST_SKIP_DIST=true
       # Full validation checks all shared contracts, but only builds affected bundles
@@ -131,12 +131,12 @@ if (targets.length) {
 NODE
       else
         echo "Bundler or dependency configuration changed: building all userscripts."
-        npm run build
+        pnpm run build
         unset RUNTIME_TEST_SKIP_DIST
       fi
       # Only runtime and utility suites are permitted (docs/testing-policy.md).
-      npm run test:unit
-      npm run test:lab
+      pnpm run test:unit
+      pnpm run test:lab
       node build/hosting.mjs
       exit 0
     fi
@@ -163,11 +163,11 @@ NODE
     # Typecheck after the build so UI previews can still be generated independently.
     # The dedicated playground workflow step also runs with always().
     if [[ "$source_changed" == true ]]; then
-      npm run typecheck
+      pnpm run typecheck
       if [[ -f changed-files.txt ]]; then
         node build/check-style.mjs --changed --files-from=changed-files.txt
       else
-        npm run lint
+        pnpm run lint
       fi
     fi
     # Resolve transitive source dependencies using the same graph as the bundler.
@@ -207,7 +207,7 @@ NODE
           echo "No affected userscript entrypoints; skipping bundle build."
         fi
       else
-        npm run build
+        pnpm run build
         unset RUNTIME_TEST_SKIP_DIST
       fi
     fi
@@ -216,7 +216,7 @@ NODE
       mapfile -t changed_sources < <(printf '%s\n' "${files[@]}" | grep '^src/' || true)
       if (( ${#changed_sources[@]} )); then
         # --related runs only graph-linked tests. Dist-driven suites are added below.
-        mapfile -t related_tests < <(npx vitest related "${changed_sources[@]}" --listTests --passWithNoTests --exclude '**/runtime-startup-benchmark.test.js' 2>/dev/null | grep -E 'tests/.*\.test\.[cm]?[jt]sx?$' || true)
+        mapfile -t related_tests < <(pnpm exec vitest related "${changed_sources[@]}" --listTests --passWithNoTests --exclude '**/runtime-startup-benchmark.test.js' 2>/dev/null | grep -E 'tests/.*\.test\.[cm]?[jt]sx?$' || true)
         selected_tests+=("${related_tests[@]}")
       fi
       if [[ -f affected-userscripts.json ]]; then
@@ -237,10 +237,10 @@ NODE
         mapfile -t unique_tests < <(printf '%s\\n' "${unique_tests[@]}" | grep -Ev '^tests/userscripts/[^/]+/' || true)
       fi
       if (( ${#unique_tests[@]} )); then
-        npm run test:unit # Preserve the runtime/utility-only test policy
+        pnpm run test:unit # Preserve the runtime/utility-only test policy
       fi
     fi
-    if [[ "$lab_changed" == true ]]; then npm run test:lab; fi
+    if [[ "$lab_changed" == true ]]; then pnpm run test:lab; fi
     if [[ "$hosting_changed" == true ]]; then
       node build/hosting.mjs
     fi

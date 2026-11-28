@@ -104,10 +104,10 @@ async function runPublishPreview({ log, args, context }) {
 
   // Step 1: Build dos userscripts (se não foi executado antes)
   if (String(skipBuild).toLowerCase() !== 'true') {
-    await log.step('Compilar userscripts (npm run build)', async (step) => {
-      runOrThrow('npm', ['run', 'build'], {
+    await log.step('Compilar userscripts (pnpm run build)', async (step) => {
+      runOrThrow('pnpm', ['run', 'build'], {
         log,
-        label: 'npm run build',
+        label: 'pnpm run build',
       });
       step.pass('Build concluído com sucesso');
     });

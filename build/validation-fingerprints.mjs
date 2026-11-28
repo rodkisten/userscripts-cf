@@ -7,7 +7,7 @@ import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 
 const shared = [
   "package.json",
-  "package-lock.json",
+  "pnpm-lock.yaml",
   "tsconfig.json",
   "vite.config.js",
   "userscripts.config.js",
