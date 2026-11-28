@@ -1,5 +1,5 @@
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
-import { structureDocument } from "../../src/shared/inspector/structure";
+import { structureDocument, reconcileStructure } from "../../src/shared/inspector/structure";
 import { readPayload } from "../../src/shared/inspector/protocol";
 import { Input } from "../../src/runtime/react-ui/uai/input";
 import { WorkspaceButton } from "./WorkspaceButton";
@@ -101,6 +101,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [domQuery, setDomQuery] = useState('');
   const [remoteSelection, setRemoteSelection] = useState(null);
   const openerOriginRef = useRef('');
+  const remoteDocRef = useRef<Document | null>(null);
+  const [domRevision, setDomRevision] = useState(0);
   const domDocRef = useRef(domDoc);
   domDocRef.current = domDoc;
   const [domSelectedNode, setDomSelectedNode] = useState(null);
@@ -849,6 +851,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         inspectorSessionRef.current = payload.session || '';
         if (payload.structure) {
           const structure = structureDocument(payload.structure);
+          remoteDocRef.current = structure;
           setDomDoc(structure);
           setDomExpandedNodes(new Set([structure.documentElement]));
           setInspectorTab('dom');
@@ -866,10 +869,12 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));
       } else if (payload.kind === 'structure' && payload.session === inspectorSessionRef.current) {
-        const next = structureDocument(payload.structure);
+        const next = remoteDocRef.current ? reconcileStructure(remoteDocRef.current, payload.structure) : structureDocument(payload.structure);
+        remoteDocRef.current = next;
         setDomDoc(next);
-        setDomExpandedNodes(new Set([next.documentElement]));
-        setDomSelectedNode(null);
+        setDomRevision(value => value + 1);
+        setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
+        setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
       } else if (payload.kind === 'event' && payload.session === inspectorSessionRef.current) {
         if (payload.channel === 'network') {
           setNetworkEvents((prev) => [...prev.slice(-599), payload.data]);
@@ -1256,7 +1261,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         .filter((n) => n.localName.includes(needle) || n.id.toLowerCase().includes(needle))
         .slice(0, 300);
     }
-  }, [domQuery, domDoc]);
+  }, [domQuery, domDoc, domRevision]);
 
   const lineCount = useMemo(() => activeFile.content.split('\n').length, [activeFile.content]);
 
