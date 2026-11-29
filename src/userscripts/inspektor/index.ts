@@ -237,7 +237,9 @@ export default {
 
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
       const d = event.detail;
-      if (!d || typeof d.name !== "string") return;
+      if (!d || typeof d.name !== "string") {
+        return;
+      }
       const entry = { kind: "runtime-event", name: d.name.slice(0, 200), scope: d.scope === "shared" ? "shared" : "local", namespace: String(d.namespace || "").slice(0, 100), transport: d.transport === "broadcast" ? "broadcast" : "document", listeners: typeof d.listeners === "number" ? d.listeners : undefined, time: new Date().toISOString() };
       runtimeEvents.push(entry);
 
@@ -261,7 +263,9 @@ export default {
 
     let structureTimer: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
-      if (!popup || popup.closed || structureTimer !== undefined) return;
+      if (!popup || popup.closed || structureTimer !== undefined) {
+        return;
+      }
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
         if (popup && !popup.closed) {

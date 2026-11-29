@@ -56,7 +56,9 @@ export function editorIntelligence() {
       const diagnostics: Diagnostic[] = [];
       syntaxTree(view.state).iterate({
         enter(node) {
-          if (!node.type.isError) return;
+          if (!node.type.isError) {
+            return;
+          }
           diagnostics.push({
             from: node.from,
             to: Math.min(view.state.doc.length, Math.max(node.to, node.from + 1)),

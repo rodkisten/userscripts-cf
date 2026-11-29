@@ -51,7 +51,9 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
   currentSize.current = fontSize;
 
   useEffect(() => {
-    if (!toolbar) return;
+    if (!toolbar) {
+      return;
+    }
     const root = toolbar.getRootNode();
     if (root instanceof ShadowRoot && root.host instanceof HTMLElement) {
       root.host.style.setProperty("--rod-editor-font-size", String(fontSize));
@@ -78,9 +80,13 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       synchronize = undefined;
       active = undefined;
       route = path;
-      if (!native || !anchor.current || !native.parentElement) return;
+      if (!native || !anchor.current || !native.parentElement) {
+        return;
+      }
       const original = findCodeMirror();
-      if (!original) return;
+      if (!original) {
+        return;
+      }
 
       const host = document.createElement("div");
       host.dataset.rodGithubEditor = "true";

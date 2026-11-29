@@ -60,7 +60,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
     void ctx.storage
       .get(storageKey, "")
       .then((value) => {
-        if (!active || typeof value !== "string" || !value) return;
+        if (!active || typeof value !== "string" || !value) {
+          return;
+        }
         const saved = orbOrigin(value);
         setOrigin(saved);
         setDraft(saved);
@@ -79,7 +81,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
   useEffect(() => {
     setFailure(null);
     setLogResult(undefined);
-    if (!endpoint) return;
+    if (!endpoint) {
+      return;
+    }
     const wantsLog = logRequest?.endpoint === endpoint && logRequest.refresh === refresh;
     setMessage(wantsLog ? "Carregando o trecho do log…" : "Consultando o CI no Orb…");
     const request = new AbortController();
@@ -102,7 +106,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
           failure: Failure | null;
           excerpt?: { text: string; truncated: boolean } | null;
         };
-        if (request.signal.aborted) return;
+        if (request.signal.aborted) {
+          return;
+        }
         const log = result.failure?.logUrl;
         setFailure(log?.startsWith("https://github.com/") ? result.failure : null);
         if (includeLog && log) {
