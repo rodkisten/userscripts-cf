@@ -1,3 +1,4 @@
+import { Drawer } from "vaul";
 import { ArrowLeft, PanelLeft, Code2, Network, Terminal, Activity, Settings, GitBranch, Search, Wand2, WrapText, ChevronsDownUp, ChevronsUpDown, Copy, Link2, FolderOpen, Download } from "lucide-react";
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import { structureDocument, reconcileStructure } from "../../src/shared/inspector/structure";
@@ -1394,7 +1395,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       {/* MAIN WORKSPACE */}
       <main className="main">
         {/* SIDEBAR EXPLORER */}
-        <aside className="sidebar" aria-label="Explorador de arquivos">
+        <Drawer.Root direction="left" open={sidebarOpen} onOpenChange={setSidebarOpen} shouldScaleBackground={false}>
+<Drawer.Portal><Drawer.Overlay className="inspektor-drawer-overlay"/><Drawer.Content className="rod-workspace inspektor-drawer">
+<Drawer.Title className="inspektor-sr-only">Explorador de arquivos</Drawer.Title><Drawer.Description className="inspektor-sr-only">Arquivos do projeto atual</Drawer.Description>
+<aside className="sidebar" aria-label="Explorador de arquivos">
           <div className="sidebar-heading">
             <span>
               Explorador <span>({filesMap.size})</span>
@@ -1523,9 +1527,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               ↻ Recarregar JS/CSS
             </WorkspaceButton>
           </div>
-        </aside>
-
-        <div id="overlay" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
+        </aside></Drawer.Content></Drawer.Portal></Drawer.Root>
 
         {/* WORKBENCH */}
         <section className="workbench" aria-label="Mini editor VS Code">
@@ -1623,8 +1625,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     </div>
                   )}
                   {domSelectedNode && (
-                    <details id="dom-details" open>
-                      <summary><span>Propriedades</span><code>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</code></summary>
+                    <Drawer.Root direction="bottom" shouldScaleBackground={false} snapPoints={[0.35, 0.7, 1]}><Drawer.Trigger asChild><button type="button" className="dom-properties-trigger">Propriedades · {domCssPath(domSelectedNode) || domSelectedNode.nodeName}</button></Drawer.Trigger><Drawer.Portal><Drawer.Overlay className="inspektor-drawer-overlay"/><Drawer.Content className="rod-workspace inspektor-properties"><Drawer.Title className="inspektor-sr-only">Propriedades DOM</Drawer.Title><Drawer.Description className="inspektor-sr-only">Atributos do nó selecionado</Drawer.Description><div className="inspektor-handle"/><div id="dom-details">
+                      <header className="activity-heading"><strong>Propriedades</strong><Drawer.Close asChild><button type="button" aria-label="Fechar propriedades">✕</button></Drawer.Close></header><code>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</code>
                       {domSelectedNode.nodeType === 1 && (
                         <>
                           <dl className="dom-attributes">{Array.from(domSelectedNode.attributes).map(a => <div key={a.name}><dt>{a.name}</dt><dd>{a.value}</dd></div>)}</dl>
@@ -1655,7 +1657,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                           </WorkspaceButton>
                         </>
                       )}
-                    </details>
+                    </div></Drawer.Content></Drawer.Portal></Drawer.Root>
                   )}
                 </section>
               )}
