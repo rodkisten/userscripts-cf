@@ -103,12 +103,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     files.push({ name: "SHA256SUMS", content: sums });
     const published = await publishGitHub({
-        token,
-        repository: distribution.repository,
-        version: manifest.version,
-        files,
-        commit: process.env.CF_PAGES_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA,
-      });
+      token,
+      repository: distribution.repository,
+      version: manifest.version,
+      files,
+      commit: process.env.CF_PAGES_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA,
+    });
     log.pass("GitHub release mirror", JSON.stringify(published));
   }
 }
