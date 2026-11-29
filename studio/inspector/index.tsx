@@ -1,3 +1,4 @@
+import { ArrowLeft, PanelLeft, Code2, Network, Terminal, Activity, Settings, GitBranch, Search, Wand2, WrapText, ChevronsDownUp, ChevronsUpDown, Copy, Link2, FolderOpen, Download } from "lucide-react";
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import { structureDocument, reconcileStructure } from "../../src/shared/inspector/structure";
 import { readPayload } from "../../src/shared/inspector/protocol";
@@ -1295,7 +1296,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       {/* HEADER / TOPBAR */}
       <header className="topbar">
         <div className="titlebar">
-          {onBack && <WorkspaceButton type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}>←</WorkspaceButton>}
+          {onBack && <WorkspaceButton type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}><ArrowLeft size={16}/></WorkspaceButton>}
           <WorkspaceButton
             id="explorer-toggle"
             type="button"
@@ -1304,11 +1305,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             aria-pressed={sidebarOpen}
             onClick={() => setSidebarOpen((prev) => !prev)}
           >
-            ☰
+            <PanelLeft size={16}/>
           </WorkspaceButton>
           <div className="brand">
-            <span className="brand-mark">{'{}'}</span>
-            <span className="brand-name">Rod Code</span>
+            <span className="brand-mark"><Code2 size={17}/></span>
+            <span className="brand-name">Inspektor</span>
             <span id="crumb">
               {activeFile.url || (explicitBase ? shortOrigin(explicitBase) : 'Mini Workspace')}
             </span>
@@ -1334,7 +1335,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           </select>
         </div>
 
-        <nav className="toolbar" aria-label="Ações">
+        <nav className="toolbar" aria-label="Ações" hidden={inspectorTab !== "source"}>
           <WorkspaceButton
             type="button"
             onClick={() => {
@@ -1345,7 +1346,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               }, 10);
             }}
           >
-            ⌕ Buscar
+            <Search size={15}/> <span>Buscar</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
@@ -1353,7 +1354,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             disabled={isFormatting}
             onClick={handleFormatCode}
           >
-            {isFormatting ? 'Formatando…' : '✦ Prettier'}
+            <Wand2 size={15}/> <span>{isFormatting ? "Formatando…" : "Formatar"}</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
@@ -1361,31 +1362,31 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             aria-pressed={wordWrap}
             onClick={handleToggleWrap}
           >
-            ↵ Wrap
+            <WrapText size={15}/> <span>Wrap</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
             onClick={() => cmViewRef.current && foldAll(cmViewRef.current)}
           >
-            ⌄ Recolher
+            <ChevronsDownUp size={15}/> <span>Recolher</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
             onClick={() => cmViewRef.current && unfoldAll(cmViewRef.current)}
           >
-            › Expandir
+            <ChevronsUpDown size={15}/> <span>Expandir</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleCopyCode}>
-            Copiar
+            <Copy size={15}/> <span>Copiar</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleCopyLink}>
-            Copiar link
+            <Link2 size={15}/> <span>Link</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={() => fileInputRef.current?.click()}>
-            Abrir arquivo
+            <FolderOpen size={15}/> <span>Abrir</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleSaveFile}>
-            Salvar
+            <Download size={15}/> <span>Salvar</span>
           </WorkspaceButton>
         </nav>
       </header>
@@ -1535,7 +1536,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               aria-pressed={inspectorTab === 'dom'}
               onClick={() => setInspectorTab('dom')}
             >
-              ◇ DOM
+              <GitBranch size={17}/><span>DOM</span>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
@@ -1545,29 +1546,29 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 window.setTimeout(() => cmViewRef.current?.requestMeasure(), 0);
               }}
             >
-              ⌘ Source
+              <Code2 size={17}/><span>Source</span>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'network'}
               onClick={() => setInspectorTab('network')}
             >
-              ⇄ Network <span>{networkEvents.length}</span>
+              <Network size={17}/><span>Network</span><small>{networkEvents.length || ""}</small>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'console'}
               onClick={() => setInspectorTab('console')}
             >
-              ▣ Console <span>{consoleEvents.length}</span>
+              <Terminal size={17}/><span>Console</span><small>{consoleEvents.length || ""}</small>
             </WorkspaceButton>
-            <WorkspaceButton aria-pressed={inspectorTab === "events"} onClick={() => setInspectorTab("events")}>Events <span>{runtimeEvents.length}</span></WorkspaceButton>
+            <WorkspaceButton aria-pressed={inspectorTab === "events"} onClick={() => setInspectorTab("events")}><Activity size={17}/><span>Events</span><small>{runtimeEvents.length || ""}</small></WorkspaceButton>
             <WorkspaceButton
               type="button"
               aria-pressed={inspectorTab === 'diagnostics'}
               onClick={() => setInspectorTab('diagnostics')}
             >
-              ⚙ Diagnóstico
+              <Settings size={17}/><span>Info</span>
             </WorkspaceButton>
           </nav>
 
@@ -1891,7 +1892,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               )}
 
               {/* EDITOR CONTAINER */}
-              <div className="editor-area">
+              <div className="editor-area" data-mode={editorMode}>
                 <div
                   id="editor"
                   ref={editorContainerRef}
@@ -1899,7 +1900,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   style={{ display: editorMode === 'cm6' ? 'block' : 'none' }}
                   data-nowrap={String(!wordWrap)}
                 />
-                <textarea
+                {editorMode === "fallback" && <textarea
                   id="fallback"
                   ref={fallbackTextareaRef}
                   aria-label="Editor básico de código"
@@ -1924,7 +1925,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     const left = e.target.value.slice(0, e.target.selectionStart || 0).split('\n');
                     setCursorPos({ line: left.length, col: left.at(-1).length + 1 });
                   }}
-                />
+                />}
               </div>
             </>
           )}

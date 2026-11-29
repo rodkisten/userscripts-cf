@@ -243,3 +243,38 @@
   .rod-workspace .dom-tools button { flex: none; }
   .rod-workspace .footer { min-height: 24px; padding: 3px 8px; }
 }
+
+/* Compact IDE chrome. Explicit specificity defeats shared important utility defaults. */
+.rod-workspace { --bg:#212121; --panel:#252525; --panel-2:#292929; --border:#383838; --accent:#82aaff; }
+.rod-workspace button.workspace-control { border-radius: 4px !important; box-shadow:none; font-weight:500; }
+.rod-workspace .topbar { background:var(--panel); }
+.rod-workspace .titlebar { min-height:42px; padding:4px 8px; }
+.rod-workspace .titlebar .icon-button { width:32px; height:32px; padding:0; border:0 !important; background:transparent; }
+.rod-workspace .brand-mark { border:0; background:transparent; }
+.rod-workspace .language { max-width:105px; min-width:0; font-size:12px; }
+.rod-workspace .toolbar[hidden] { display:none !important; }
+.rod-workspace .toolbar { gap:2px; padding:3px 6px; border-top:1px solid var(--border); }
+.rod-workspace .toolbar button.workspace-control { display:flex; align-items:center; gap:5px; min-height:32px; padding:4px 8px; border:0 !important; background:transparent; }
+.rod-workspace .toolbar button[data-active="true"] { color:var(--accent); background:var(--panel-3); }
+.rod-workspace .inspector-nav { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; overflow:hidden; }
+.rod-workspace .inspector-nav button.workspace-control { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; min-height:48px; padding:4px 1px; border:0 !important; border-radius:0 !important; background:transparent; font-size:10px; }
+.rod-workspace .inspector-nav button[aria-pressed="true"] { color:var(--accent); box-shadow:inset 0 -2px var(--accent); background:var(--accent-subtle); }
+.rod-workspace .inspector-nav small { position:absolute; top:2px; right:3px; font-size:9px; color:var(--accent); }
+.rod-workspace .tabs button.tab { border-radius:0 !important; box-shadow:none; min-height:32px; padding:4px 10px; }
+.rod-workspace .tabs button.tab[data-active="true"] { box-shadow:inset 0 2px var(--accent); }
+.rod-workspace .editor-area { position:relative; flex:1; min-height:0; overflow:hidden; }
+.rod-workspace .editor-area #editor, .rod-workspace .editor-area #fallback { position:absolute; inset:0; height:100%; width:100%; }
+.rod-workspace .editor-area[data-mode="cm6"] #fallback, .rod-workspace .editor-area[data-mode="fallback"] #editor { display:none !important; }
+.rod-workspace .cm-editor { height:100%; font-size:13px; }
+.rod-workspace .cm-scroller { line-height:1.55; }
+.rod-workspace .sidebar .file-row.workspace-control { display:grid; grid-template-columns:24px minmax(0,1fr) 18px; align-items:center; justify-items:start; gap:6px; padding:5px 10px; }
+.rod-workspace .sidebar .file-info { overflow:hidden; text-align:left; }
+.rod-workspace .sidebar .file-path { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rod-workspace .footer { font-size:10px; min-height:25px; }
+@media(max-width:739px) {
+ .rod-workspace .toolbar button.workspace-control { flex:0 0 36px; padding:5px; justify-content:center; }
+ .rod-workspace .toolbar button.workspace-control span { display:none; }
+ .rod-workspace .toolbar { justify-content:space-between; }
+ .rod-workspace .inspector-nav button.workspace-control { min-height:46px; }
+ .rod-workspace .refs { max-height:32px; }
+}
