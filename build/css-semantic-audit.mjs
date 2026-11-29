@@ -81,11 +81,7 @@ function stripJsComments(source) {
  *
  * @param {{ root?: string, srcDir?: string, ignored?: Set<string> }} [options={}]
  */
-export function auditCssSemantics({
-  root = process.cwd(),
-  srcDir = "src",
-  ignored = DEFAULT_IGNORED,
-} = {}) {
+export function auditCssSemantics({ root = process.cwd(), srcDir = "src", ignored = DEFAULT_IGNORED } = {}) {
   const rootPath = path.resolve(root);
   const targetDir = path.resolve(rootPath, srcDir);
   const files = walk(targetDir, ignored).sort();
@@ -179,7 +175,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       stylesheets: report.files,
       dependencies: Object.values(report.graph).reduce((n, a) => n + a.length, 0),
       diagnostics: report.diagnostics.length,
-    })
+    }),
   );
 
   if (process.argv.includes("--strict") && report.diagnostics.length) {

@@ -196,10 +196,16 @@ async function processSourceFile(filename, { fix }) {
     // innermost non-overlapping edits, then reparse before the next pass.
     for (let pass = 0; pending.length; pass++) {
       if (pass >= 100) throw new Error(`Style fix did not converge: ${filename}`);
-      const batch = pending.filter((edit) => !pending.some((other) =>
-        other !== edit && other.start >= edit.start && other.end <= edit.end &&
-        (other.start > edit.start || other.end < edit.end)
-      ));
+      const batch = pending.filter(
+        (edit) =>
+          !pending.some(
+            (other) =>
+              other !== edit &&
+              other.start >= edit.start &&
+              other.end <= edit.end &&
+              (other.start > edit.start || other.end < edit.end),
+          ),
+      );
       const next = applyEdits(updated, batch);
       if (next === updated) throw new Error(`Style fix stalled: ${filename}`);
       const nextAst = parse(next, { sourceType: "module", plugins: ["typescript", "jsx"] });
