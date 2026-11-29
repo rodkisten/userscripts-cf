@@ -1,4 +1,4 @@
-import { WorkspaceButton } from "./WorkspaceButton";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import React from 'react';
 export function DomTreeItem({
   node,
@@ -12,23 +12,17 @@ export function DomTreeItem({
   const isExpanded = expandedSet.has(node);
   const isSelected = selectedNode === node;
 
-  const handleClick = () => {
-    onSelect(node);
-    if (hasChildren) {
-      onToggle(node);
-    }
-  };
+
 
   return (
     <div role="treeitem" aria-level={depth + 1} aria-selected={isSelected} aria-expanded={hasChildren ? isExpanded : undefined}>
-      <WorkspaceButton
-        type="button"
+      <div
         className="dom-row"
-        style={{ paddingInlineStart: 8 + depth * 16 }}
+        style={{ paddingInlineStart: 8 + depth * 16, backgroundSize: `${depth * 16}px 100%` }}
         data-selected={String(isSelected)}
-        onClick={handleClick}
+        onClick={() => onSelect(node)}
       >
-        <span className="dom-caret">{hasChildren ? (isExpanded ? '▾' : '▸') : ' '}</span>
+        <button type="button" className="dom-caret" disabled={!hasChildren} aria-label={isExpanded ? "Recolher nó" : "Expandir nó"} onClick={event => { event.stopPropagation(); onToggle(node); }}>{hasChildren ? (isExpanded ? <ChevronDown size={13}/> : <ChevronRight size={13}/>) : null}</button><button type="button" className="dom-node-label" onClick={() => onSelect(node)}>
         {node.nodeType === 1 ? (
           <>
             <span className="dom-punc">&lt;</span>
@@ -51,7 +45,7 @@ export function DomTreeItem({
         ) : (
           <span className="dom-comment">&lt;!-- {(node.textContent || '').slice(0, 160)} --&gt;</span>
         )}
-      </WorkspaceButton>
+      </button></div>
 
     </div>
   );

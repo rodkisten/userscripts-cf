@@ -1623,15 +1623,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     </div>
                   )}
                   {domSelectedNode && (
-                    <div id="dom-details" aria-live="polite">
-                      <div>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</div>
+                    <details id="dom-details" open>
+                      <summary><span>Propriedades</span><code>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</code></summary>
                       {domSelectedNode.nodeType === 1 && (
                         <>
-                          <pre>
-                            {Array.from(domSelectedNode.attributes)
-                              .map((a) => `${a.name}="${a.value}"`)
-                              .join('\n')}
-                          </pre>
+                          <dl className="dom-attributes">{Array.from(domSelectedNode.attributes).map(a => <div key={a.name}><dt>{a.name}</dt><dd>{a.value}</dd></div>)}</dl>
                           <WorkspaceButton
                             type="button"
                             onClick={() => {
@@ -1659,7 +1655,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                           </WorkspaceButton>
                         </>
                       )}
-                    </div>
+                    </details>
                   )}
                 </section>
               )}
