@@ -1,3 +1,5 @@
+- [ ] **Release typecheck:** declare optional RodX network bridge, type member map and narrow queue response, fix generic TikTok record assignment. CI verification pending.
+
 - [ ] **TikTok cleaner build:** rename incorrectly labeled JavaScript entry containing TypeScript syntax and update config; release verification pending.
 
 - [ ] **AST version plan unblock:** retry typed syntax in graph-only parsing when Babel specifically requests TypeScript; report source path on parse errors; release verification pending.

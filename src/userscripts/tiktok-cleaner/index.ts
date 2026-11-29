@@ -78,7 +78,7 @@ export function filterFeedPayload<T>(value: T, depth = 0): T {
   if (isRecord(value)) {
     for (const [key, child] of Object.entries(value)) {
       if (typeof child === "object" && child !== null) {
-        value[key] = filterFeedPayload(child, depth + 1);
+        (value as Record<string, unknown>)[key] = filterFeedPayload(child, depth + 1);
       }
     }
   }
