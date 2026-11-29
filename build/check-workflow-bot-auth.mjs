@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Workflow authentication");
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -18,8 +22,8 @@ for (const file of fs.readdirSync(directory).filter((name) => /\.ya?ml$/.test(na
   }
 }
 if (errors.length) {
-  for (const error of errors) console.error(`::error::${error}`);
+  for (const error of errors) log.fail(error);
   process.exitCode = 1;
 } else {
-  console.log("All commit-capable workflows require Rod GitHub App authentication.");
+  log.pass("All commit-capable workflows require Rod GitHub App authentication.");
 }
