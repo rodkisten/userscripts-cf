@@ -527,7 +527,7 @@ export function observePageXHR(
     };
 
     const patchedSend = function (this: XMLHttpRequest, ...args: any[]) {
-      const info = metadata.get(this) || { method: "GET", url: "" };
+      const info = metadata.get(this) || { method: "GET", url: "", requestHeaders: {} };
       const start = performance.now();
       const bodyLimit = getEffectiveLimit();
       let requestBody: string | null = null;
