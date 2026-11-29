@@ -18,10 +18,10 @@ import {
   FolderOpen,
   Download,
 } from "lucide-react";
-import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
-import { structureDocument, reconcileStructure } from "../../src/shared/inspector/structure";
-import { readPayload } from "../../src/shared/inspector/protocol";
-import { Input } from "../../src/runtime/react-ui/uai/input";
+import { ObjectInspector } from "@/runtime/react-ui/uai/object-inspector";
+import { structureDocument, reconcileStructure } from "@/shared/inspector/structure";
+import { readPayload } from "@/shared/inspector/protocol";
+import { Input } from "@/runtime/react-ui/uai/input";
 import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
