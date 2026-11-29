@@ -101,6 +101,9 @@ export function install(factory, createBridge, allowedIDs, key) {
     })();`;
     root.append(script);
     script.remove();
+    if (!window.__userscriptsCF?.[key]) {
+      console.warn("[Userscripts CF] Page-world boot not confirmed", key);
+    }
     return true;
   };
   if (!inject()) {
