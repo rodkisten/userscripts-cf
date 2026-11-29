@@ -1,4 +1,4 @@
-import type { DomStructure } from "./structure";
+import { safeStructureAttribute, type DomStructure } from "./structure";
 export const INSPECTOR_ORIGIN = "https://userscripts-playground.migos.club";
 export const INSPECTOR_URL = INSPECTOR_ORIGIN + "/design-system.html#dom-inspector";
 export type InspectorChannel = "network" | "console" | "events";
@@ -23,6 +23,9 @@ export function validStructure(value: unknown): value is DomStructure {
     const n = node as Record<string, unknown>;
     if (typeof n.tag !== "string" || !/^[a-z][a-z0-9-]{0,63}$/i.test(n.tag) || !Array.isArray(n.children)) return false;
     if (n.id !== undefined && (typeof n.id !== "string" || !/^\d{1,16}$/.test(n.id))) return false;
+    if (n.attributes !== undefined && (!Array.isArray(n.attributes) || n.attributes.length > 20 || !n.attributes.every(pair => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && safeStructureAttribute(pair[0]) && typeof pair[1] === "string" && pair[1].length <= 256))) {
+      return false;
+    }
     if (n.children.length + stack.length + count > 3000) return false;
     for (const child of n.children) stack.push({ node: child, depth: depth + 1 });
   }

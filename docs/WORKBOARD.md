@@ -1,3 +1,5 @@
+- [ ] **Inspektor DOM attributes:** allowlisted bounded attributes in snapshots, protocol validation and incremental reconciliation; attribute mutations trigger updates. Source live refresh and Safari verification pending.
+
 - [ ] **GitHub editor mounting:** prioritize replacement mount, scope host view discovery to editable CodeMirror, support new-file routes, disable legacy Color Studio launcher; production injection and Safari verification pending.
 
 - [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Experimental isolated CodeMirror replacement now mounts on edit routes and mirrors the native document; repository config resolution, visual parity, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.

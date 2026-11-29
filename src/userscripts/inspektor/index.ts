@@ -292,7 +292,7 @@ export default {
         }
       }, 750);
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
 
     const open = () => {
       // Depende exclusivamente do evento "ready" enviado pelo popup ao montar
