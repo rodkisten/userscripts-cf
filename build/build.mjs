@@ -268,7 +268,8 @@ export async function compileTarget(target, context) {
       if (world === "sandbox") {
         return `(${installSandbox.toString()})(function sandboxRuntime() { ${runtime}; return UserscriptsCF; }, ${JSON.stringify(target.id)});`;
       }
-      return `(${install.toString()})(function pageRuntime() { ${runtime}; return UserscriptsCF; }, ${pageBridge.toString()}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
+      const factorySource = `function pageRuntime() {\n${runtime}\n; return UserscriptsCF;\n}`;
+      return `(${install.toString()})(${JSON.stringify(factorySource)}, ${JSON.stringify(pageBridge.toString())}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
     }),
   );
 
