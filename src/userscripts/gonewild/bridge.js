@@ -136,7 +136,7 @@ return "";
         ? `https://www.reddit.com/r/${encodeURIComponent(subreddit)}/search/`
         : "https://www.reddit.com/search/",
     );
-    url.searchParams.set("q", `title:"${cleanedTag}"`);
+    url.searchParams.set("q", `title:"${cleanedTag}" OR selftext:"${cleanedTag}"`);
     if (scoped) {
 url.searchParams.set("restrict_sr", "1");
 }
