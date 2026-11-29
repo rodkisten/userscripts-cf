@@ -11,6 +11,8 @@ type RequestRecord = {
   responseBody?: unknown;
   requestContentType?: string;
   responseContentType?: string;
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
   requestTruncated?: boolean;
   truncated?: boolean;
   error?: unknown;
@@ -48,11 +50,12 @@ export function RequestDetails({ entry }: { entry: RequestRecord }) {
         {entry.error != null && <ObjectInspector data={entry.error} options={{ expandDepth: 1 }}/>}
       </Tabs.Content>
       <Tabs.Content value="headers">
-        <dl className="request-fields">
-          <div><dt>Request Content-Type</dt><dd>{entry.requestContentType || "—"}</dd></div>
-          <div><dt>Response Content-Type</dt><dd>{entry.responseContentType || "—"}</dd></div>
-        </dl>
-        <p className="request-empty">Somente Content-Type é capturado atualmente.</p>
+        <strong>Request Headers</strong>
+        <dl className="request-fields">{Object.entries(entry.requestHeaders ?? {}).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        {!Object.keys(entry.requestHeaders ?? {}).length && <p className="request-empty">Nenhum request header disponível.</p>}
+        <strong>Response Headers</strong>
+        <dl className="request-fields">{Object.entries(entry.responseHeaders ?? {}).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+        {!Object.keys(entry.responseHeaders ?? {}).length && <p className="request-empty">Nenhum response header disponível.</p>}
       </Tabs.Content>
       <Tabs.Content value="payload"><Body value={entry.requestBody} truncated={entry.requestTruncated}/></Tabs.Content>
       <Tabs.Content value="response"><Body value={entry.responseBody} truncated={entry.truncated}/></Tabs.Content>

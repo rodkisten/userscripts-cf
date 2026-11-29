@@ -280,6 +280,8 @@ export default {
         requestBody?: string | null;
         requestContentType?: string | null;
         responseContentType?: string | null;
+        requestHeaders?: Record<string, string>;
+        responseHeaders?: Record<string, string>;
         requestTruncated?: boolean;
         error?: string;
         responseUrl?: string;
@@ -313,6 +315,8 @@ export default {
         responseBody: redact(event.body),
         requestContentType: event.requestContentType,
         responseContentType: event.responseContentType,
+        requestHeaders: redact(event.requestHeaders),
+        responseHeaders: redact(event.responseHeaders),
         requestTruncated: event.requestTruncated ?? false,
         error: event.error ? String(redact(event.error)) : undefined,
         truncated: event.truncated ?? false,

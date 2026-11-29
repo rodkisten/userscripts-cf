@@ -258,3 +258,7 @@ The sender publishes cumulative capture, send, batch and overflow counters, queu
 ### HTTP bodies
 
 Both fetch and XHR capture request and response text up to 120,000 characters per body. Fetch reads clones; XHR supports text and JSON responses. Missing content types are accepted for textual responses. Binary bodies, opaque responses and file contents are not captured. Payloads are held in bounded in-memory history and sent to the configured inspector popup; inspect only pages you are authorized to debug. Bearer redaction remains active and is not a guarantee that all secrets are removed.
+
+### Headers
+
+The Network panel captures bounded Fetch request/response headers and XHR headers explicitly set through setRequestHeader plus response headers visible to getAllResponseHeaders(). Credential-like headers are redacted, at most 100 headers and 4096 characters per value. Browser-injected request headers are not always visible; this is not a wire-level packet capture. The Headers tab separates request and response.
