@@ -5,6 +5,11 @@ run-name: "🚀 Release · ${{ github.event_name == 'workflow_dispatch' && input
 on:
   push:
     branches: [main]
+  workflow_run:
+    branches: [main]
+    types: completed
+    workflows: "🧩 US · Maintenance"
+    
   workflow_dispatch:
     inputs:
       target:
