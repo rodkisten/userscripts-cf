@@ -7,7 +7,7 @@ export type InspectorPayload =
   | { kind: "metrics"; session: string; metrics: InspectorMetrics }
   | { kind: "batch"; session: string; channel: InspectorChannel; data: unknown[] }
   | { kind: "snapshot"; session: string; url: string; title: string; time: string; userAgent: string; html: string; structure?: DomStructure; network: unknown[]; console: unknown[]; events?: unknown[] }
-  | { kind: "structure"; session: string; structure: DomStructure }
+  | { kind: "structure"; session: string; structure: DomStructure; html?: string }
   | { kind: "event"; session: string; channel: "network" | "console" | "events"; data: unknown }
   | { kind: "selection"; session: string; selector: string; tag?: string; attributes?: string[]; path?: number[] };
 export type InspectorCommand = { kind: "ready" | "pick" } | { kind: "highlight"; selector: string };
@@ -41,7 +41,7 @@ export function readPayload(value: unknown): InspectorPayload | null {
     const metrics = p.metrics as Record<string, unknown>;
     if (["captured", "sent", "batches", "queued", "dropped", "flushMs", "sentAt"].every(key => typeof metrics[key] === "number" && Number.isFinite(metrics[key]) && (metrics[key] as number) >= 0)) return p as InspectorPayload;
   }
-  if (p.kind === "structure" && validStructure(p.structure)) return p as InspectorPayload;
+  if (p.kind === "structure" && validStructure(p.structure) && (p.html === undefined || (typeof p.html === "string" && p.html.length <= 1000020))) return p as InspectorPayload;
   if (p.kind === "batch" && (p.channel === "network" || p.channel === "console" || p.channel === "events") && Array.isArray(p.data) && p.data.length > 0 && p.data.length <= 64) return p as InspectorPayload;
   if (p.kind === "event" && (p.channel === "network" || p.channel === "console" || p.channel === "events") && "data" in p) return p as InspectorPayload;
   if (p.kind === "selection" && typeof p.selector === "string" && p.selector.length <= 8192 && (p.path === undefined || (Array.isArray(p.path) && p.path.length <= 40 && p.path.every(n => Number.isSafeInteger(n) && n >= 0)))) return p as InspectorPayload;

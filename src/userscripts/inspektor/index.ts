@@ -280,6 +280,7 @@ export default {
         events: runtimeEvents.values(),
       });
 
+    let lastLiveHtml = "";
     let structureTimer: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
       if (!popup || popup.closed || structureTimer !== undefined) {
@@ -288,11 +289,18 @@ export default {
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
         if (popup && !popup.closed) {
-          send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+          const html = captureHtml();
+          send({
+            kind: "structure",
+            session,
+            structure: captureStructure(document.documentElement),
+            ...(html !== lastLiveHtml ? { html } : {}),
+          });
+          lastLiveHtml = html;
         }
       }, 750);
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 
     const open = () => {
       // Depende exclusivamente do evento "ready" enviado pelo popup ao montar

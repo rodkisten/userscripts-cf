@@ -11,7 +11,7 @@ import workspaceCss from "./workspace.css?inline";
 import { customHighlightStyle, getLanguageExtension, refreshDecorationEffect, searchRefreshEffect } from "./editor";
 import { VirtualDomTree } from "./VirtualDomTree";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { EditorState, Compartment } from '@codemirror/state';
+import { EditorState, Compartment, Annotation, Transaction } from '@codemirror/state';
 import { EditorView, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine, keymap, ViewPlugin, Decoration } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { foldGutter, foldKeymap, foldAll, unfoldAll, bracketMatching, indentOnInput } from '@codemirror/language';
@@ -24,6 +24,7 @@ import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } 
 // ============================================================================
 
 const ROOT_ID = '__root__';
+const remoteSourceUpdate = Annotation.define<boolean>();
 const LIMITS = { files: 80, depth: 3, bytes: 2500000, timeout: 16000, concurrent: 4 };
 const PRETTIER_BASE = 'https://unpkg.com/prettier@3.6.2';
 const EXT_FOR = {
@@ -547,6 +548,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         const resolvedLang = resolveLanguage(rootFile, rootFile.lang);
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: code },
+          annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
           selection: { anchor: 0 },
           effects: [
             compartmentsRef.current.language.reconfigure(getLanguageExtension(resolvedLang)),
@@ -699,7 +701,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             ...closeBracketsKeymap,
           ]),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
+            if (update.docChanged && !update.transactions.some((tr) => tr.annotation(remoteSourceUpdate))) {
               const newContent = update.state.doc.toString();
               const id = activeIdRef.current;
               setFilesMap((prev) => {
@@ -860,7 +862,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
-        if (payload.html) {
+        if (payload.html && !filesRef.current.get(ROOT_ID)?.dirty) {
           resetProject(payload.html, { lang: 'html', name: 'index.html', base: '' });
         }
         if (payload.structure) {
@@ -886,6 +888,28 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         remoteDocRef.current = next;
         setDomDoc(next);
         setDomRevision(value => value + 1);
+        if (typeof payload.html === 'string') {
+          const html = payload.html;
+          const root = filesRef.current.get(ROOT_ID);
+          if (root && !root.dirty && root.content !== html) {
+            const view = cmViewRef.current;
+            if (activeIdRef.current === ROOT_ID && view) {
+              view.dispatch({
+                changes: { from: 0, to: view.state.doc.length, insert: html },
+                annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
+              });
+            } else if (activeIdRef.current === ROOT_ID && fallbackTextareaRef.current) {
+              fallbackTextareaRef.current.value = html;
+            }
+            setFilesMap(previous => {
+              const current = previous.get(ROOT_ID);
+              if (!current || current.dirty) return previous;
+              const nextFiles = new Map(previous);
+              nextFiles.set(ROOT_ID, { ...current, content: html });
+              return nextFiles;
+            });
+          }
+        }
         setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
         setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
       } else if ((payload.kind === 'event' || payload.kind === 'batch') && payload.session === inspectorSessionRef.current) {
