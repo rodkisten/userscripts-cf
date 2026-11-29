@@ -459,9 +459,6 @@ jobs:
         with:
           package-manager: pnpm
           install: "true"
-
-            --no-audit
-            --no-fund
           script: ":"
       - name: "🔍 Validate AST tool syntax"
         id: syntax
@@ -754,6 +751,7 @@ jobs:
           package-manager: pnpm
           install: 'false'
           cache: 'false'
+          script: ':'
 
       - name: 🌈 Setup rodlog
         uses: rodkisten/github/setup-rodlog@main
