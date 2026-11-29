@@ -1,3 +1,5 @@
+- [ ] **AST version plan unblock:** retry typed syntax in graph-only parsing when Babel specifically requests TypeScript; report source path on parse errors; release verification pending.
+
 - [ ] **Inspektor hash bootstrap:** bounded UTF-8 base64url HTML fallback on explicit popup open, studio consumes and removes fragment, postMessage remains primary for large documents and live updates. Deployment and Safari verification pending.
 
 - [ ] **GitHub editor realm discovery:** unwrap supported DOM wrappers, inspect line carriers and expose mount status; native editor retained when view inaccessible. Safari may require a dedicated page-world bridge; validation pending.

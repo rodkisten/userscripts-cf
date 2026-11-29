@@ -66,11 +66,20 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
   if (/\.(?:ts|mts|cts|tsx)$/i.test(filename)) plugins.unshift("typescript");
   if (/\.(?:jsx|tsx)$/i.test(filename)) plugins.unshift("jsx");
 
-  const ast = parse(source, {
-    sourceType: "unambiguous",
-    plugins,
-    errorRecovery: false,
-  });
+  const options = { sourceType: "unambiguous", plugins, errorRecovery: false };
+  let ast;
+  try {
+    ast = parse(source, options);
+  } catch (error) {
+    if (error.reasonCode !== "MissingOneOfPlugins" || !error.missingPlugin?.includes("typescript") || plugins.includes("typescript")) {
+      throw new Error(`Cannot parse runtime graph source ${relPath}: ${error.message}`, { cause: error });
+    }
+    try {
+      ast = parse(source, { ...options, plugins: ["typescript", ...plugins] });
+    } catch (retryError) {
+      throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, { cause: retryError });
+    }
+  }
 
   const specifiers = new Set();
 
