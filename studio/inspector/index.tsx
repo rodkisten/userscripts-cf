@@ -667,6 +667,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
     const resourcePlugin = ViewPlugin.fromClass(
       class {
+        decorations: ReturnType<typeof Decoration.set>;
         constructor(editor) {
           this.decorations = this.build(editor);
         }
@@ -702,6 +703,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
     const searchPlugin = ViewPlugin.fromClass(
       class {
+        decorations: ReturnType<typeof Decoration.set>;
         constructor(editor) {
           this.decorations = this.build(editor);
         }
@@ -1206,12 +1208,18 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     try {
       await loadScript(`${PRETTIER_BASE}/standalone.js`);
       await Promise.all(cfg.plugins.map((name) => loadScript(`${PRETTIER_BASE}/plugins/${name}.js`)));
-      if (!window.prettier?.format || !window.prettierPlugins) throw new Error("Prettier indisponível");
+      const formatterWindow = window as Window & {
+        prettier?: { format: (source: string, options: Record<string, unknown>) => Promise<string> };
+        prettierPlugins?: unknown;
+      };
+      if (!formatterWindow.prettier?.format || !formatterWindow.prettierPlugins) {
+        throw new Error("Prettier indisponível");
+      }
 
       const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
-      const formatted = await window.prettier.format(code, {
+      const formatted = await formatterWindow.prettier.format(code, {
         parser: cfg.parser,
-        plugins: window.prettierPlugins,
+        plugins: formatterWindow.prettierPlugins,
         tabWidth: 2,
         singleQuote: true,
         semi: true,

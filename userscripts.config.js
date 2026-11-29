@@ -65,16 +65,6 @@ export default [
     grants: [],
     tags: ["tiktok", "mobile", "adblock"],
   },
-  {
-    id: "dom-inspector",
-    name: "Rod DOM Inspector",
-    entry: "src/userscripts/dom-inspector/index.tsx",
-    world: "sandbox",
-    unified: false,
-    tags: ["development", "inspector"],
-    matches: ["http://*/*", "https://*/*"],
-    grants: ["GM_getValue", "GM_setValue"],
-  },
 
   {
     id: "mobile-editor-fab",
