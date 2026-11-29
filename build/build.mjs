@@ -54,9 +54,7 @@ const JS_EXT_RE = /\.jsx?$/;
 
 // Nível de Brotli configurável: qualidade 11 em CI/release (máxima compressão) e
 // qualidade 6 em builds locais (~10x mais rápido na thread pool libuv).
-const BROTLI_QUALITY = Number(
-  process.env.ROD_BROTLI_QUALITY ?? (process.env.CI ? 11 : 6),
-);
+const BROTLI_QUALITY = Number(process.env.ROD_BROTLI_QUALITY ?? (process.env.CI ? 11 : 6));
 const SKIP_DEBUG_FORMAT = process.env.ROD_SKIP_FORMAT === "1";
 
 // ============================================================================

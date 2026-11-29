@@ -2,12 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import postcss from "postcss";
 import { transform } from "lightningcss";
-import {
-  stylesPipeline,
-  TOKENS_PATH,
-  CORE_PATH,
-  invalidateBaseCache,
-} from "./styles.mjs";
+import { stylesPipeline, TOKENS_PATH, CORE_PATH, invalidateBaseCache } from "./styles.mjs";
 import { deduplicateCSS } from "./css-deduplicate.mjs";
 
 /**
@@ -82,10 +77,7 @@ export function inlineCSSModules() {
   // Instancia os processadores PostCSS uma única vez no início do build para evitar
   // recriar a cadeia de plugins a cada arquivo CSS importado.
   const shadowProcessor = postcss(stylesPipeline({ scope: "shadow" }));
-  const moduleProcessor = postcss([
-    ...stylesPipeline({ scope: "module" }),
-    globalStateClassesPlugin(),
-  ]);
+  const moduleProcessor = postcss([...stylesPipeline({ scope: "module" }), globalStateClassesPlugin()]);
 
   return {
     name: "userscripts-inline-css-modules",
@@ -167,7 +159,7 @@ export function inlineCSSModules() {
       // Segunda etapa de otimização: mescla regras idênticas não-adjacentes
       // (especialmente útil após a injeção dos estilos base compartilhados).
       const originalCSS = result.code.toString();
-      
+
       // @INFO: removed because lightningcss already does it
       // const optimized = deduplicateCSS(originalCSS);
       // const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);

@@ -43,7 +43,8 @@ assets["playground/diagnostics.html"] = await fs.readFile(
   path.join(root, "playground/diagnostics.html"),
   "utf8",
 );
-assets["playground/inspector.html"] = '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/design-system.html#dom-inspector"><script>const target=new URL("/design-system.html",location.href);target.search=location.search;target.hash=location.hash||"dom-inspector";location.replace(target.href);</script><title>DOM Inspector · Studio</title><a href="/design-system.html#dom-inspector">Abrir Inspector no Studio</a></html>';
+assets["playground/inspector.html"] =
+  '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/design-system.html#dom-inspector"><script>const target=new URL("/design-system.html",location.href);target.search=location.search;target.hash=location.hash||"dom-inspector";location.replace(target.href);</script><title>DOM Inspector · Studio</title><a href="/design-system.html#dom-inspector">Abrir Inspector no Studio</a></html>';
 
 // Legacy Solid playgrounds are intentionally retired. Serve the React Studio instead.
 const redirectToStudio =
