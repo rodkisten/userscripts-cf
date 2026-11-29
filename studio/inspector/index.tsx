@@ -789,6 +789,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     if (hashPayload?.code !== null && hashPayload?.code !== undefined) {
       resetProject(hashPayload.code, hashPayload);
       lastReceivedHashRef.current = window.location.hash;
+      if (hashPayload.inspector) {
+        history.replaceState(history.state, '', '#dom-inspector');
+        lastReceivedHashRef.current = window.location.hash;
+      }
     } else if (hashPayload?.url) {
       resetProject(defaultHtml, { lang: 'html', name: 'index.html' });
       lastReceivedHashRef.current = window.location.hash;
@@ -804,7 +808,13 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (!payload) return;
         lastReceivedHashRef.current = window.location.hash;
         if (payload.code !== null) {
-          resetProject(payload.code, payload);
+          if (!payload.inspector || !filesRef.current.get(ROOT_ID)?.dirty) {
+            resetProject(payload.code, payload);
+          }
+          if (payload.inspector) {
+            history.replaceState(history.state, '', '#dom-inspector');
+            lastReceivedHashRef.current = window.location.hash;
+          }
           showToast('Código recebido.');
         } else if (payload.url) {
           void openHtmlUrl(payload.url);
@@ -862,7 +872,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
-        if (payload.html && !filesRef.current.get(ROOT_ID)?.dirty) {
+        if (payload.html && !filesRef.current.get(ROOT_ID)?.dirty && filesRef.current.get(ROOT_ID)?.content !== payload.html) {
           resetProject(payload.html, { lang: 'html', name: 'index.html', base: '' });
         }
         if (payload.structure) {

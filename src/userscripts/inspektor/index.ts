@@ -303,9 +303,24 @@ export default {
     observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
 
     const open = () => {
-      // Depende exclusivamente do evento "ready" enviado pelo popup ao montar
       resetPending();
-      popup = window.open(TARGET, "_blank");
+      const target = new URL(TARGET);
+      try {
+        const html = captureHtml();
+        const bytes = new TextEncoder().encode(html);
+        // Keep the fragment bounded for mobile browser navigation.
+        if (bytes.length <= 96000) {
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 8192) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+          }
+          const code = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+          target.hash = new URLSearchParams({ code, lang: "html", name: "index.html", inspector: "1" }).toString();
+        }
+      } catch (error) {
+        console.warn("[Inspektor] Hash fallback unavailable", error);
+      }
+      popup = window.open(target.href, "_blank");
     };
 
     const recordNetwork = (

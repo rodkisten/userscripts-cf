@@ -25,6 +25,7 @@ export function parseHash() {
   const url = params?.get('url') || '';
   return {
     code: value ? decodeBase64Utf8(value) : null,
+    inspector: params?.get('inspector') === '1',
     url,
     lang: params?.get('lang') || 'auto',
     name: params?.get('name') || '',
