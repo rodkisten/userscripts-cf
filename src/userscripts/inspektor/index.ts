@@ -250,6 +250,21 @@ export default {
       enqueue("events", entry);
     }) as EventListener);
 
+    const captureHtml = () => {
+      const root = document.documentElement.cloneNode(true) as Element;
+      for (const element of [root, ...Array.from(root.querySelectorAll("*"))]) {
+        for (const attribute of Array.from(element.attributes)) {
+          if (SECRET.test(attribute.name) || /^on/i.test(attribute.name) || /^(value|srcdoc|href|src|action|formaction)$/i.test(attribute.name)) {
+            element.removeAttribute(attribute.name);
+          }
+        }
+        if (element.matches("script, textarea, input, [contenteditable]")) {
+          element.textContent = "";
+        }
+      }
+      return "<!DOCTYPE html>\n" + root.outerHTML.slice(0, 1000000);
+    };
+
     const snapshot = () =>
       send({
         kind: "snapshot",
@@ -258,7 +273,7 @@ export default {
         title: document.title,
         time: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        html: "", // Never export raw DOM.
+        html: captureHtml(),
         structure: captureStructure(document.documentElement),
         network: network.values(),
         console: logs.values(),

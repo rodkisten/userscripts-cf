@@ -165,7 +165,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // Toast helper
   const showToast = useCallback((message) => {
     window.clearTimeout(toastTimerRef.current);
-    setToastMsg(message);
+    setToastMsg(typeof message === 'string' ? message : message?.message || message?.title || 'Inspector notification');
     setToastVisible(true);
     toastTimerRef.current = window.setTimeout(() => {
       setToastVisible(false);
@@ -860,14 +860,15 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
+        if (payload.html) {
+          resetProject(payload.html, { lang: 'html', name: 'index.html', base: '' });
+        }
         if (payload.structure) {
           const structure = structureDocument(payload.structure);
           remoteDocRef.current = structure;
           setDomDoc(structure);
           setDomExpandedNodes(new Set([structure.documentElement]));
           setInspectorTab('dom');
-        } else if (payload.html) {
-          resetProject(payload.html, { lang: 'html', name: 'index.html', base: payload.url || '' });
         }
         setDiagnosticsData({
           url: payload.url,
