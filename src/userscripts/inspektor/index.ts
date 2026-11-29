@@ -1,14 +1,14 @@
-import { RingBuffer } from "../../shared/inspector/ring-buffer";
-import { captureStructure, elementPath } from "../../shared/inspector/structure";
+import { RingBuffer } from "@/shared/inspector/ring-buffer";
+import { captureStructure, elementPath } from "@/shared/inspector/structure";
 import {
   INSPECTOR_ORIGIN as ORIGIN,
   INSPECTOR_URL as TARGET,
   envelope,
   readCommand,
-} from "../../shared/inspector/protocol";
-import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
-import { observePageConsole } from "../../runtime/console-observer.js";
-import { observePageFetch, observePageXHR } from "../../runtime/network-interceptors.js";
+} from "@/shared/inspector/protocol";
+import { renderInspektor, inspektorStyles } from "@/userscripts/inspektor/InspektorPanel.js";
+import { observePageConsole } from "@/runtime/console-observer.js";
+import { observePageFetch, observePageXHR } from "@/runtime/network-interceptors.js";
 import type { ReactElement } from "react";
 
 // Inspektor uses the shared runtime Dock instead of mounting a second floating UI.
