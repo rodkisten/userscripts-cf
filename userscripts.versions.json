@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "scripts": {
     "inspektor": {
-      "version": "8.0.1"
+      "version": "8.0.2"
     },
     "rod-dock": {
       "version": "8.0.0"
