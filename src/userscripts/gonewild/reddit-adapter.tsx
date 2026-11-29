@@ -6,6 +6,7 @@ import { readPost } from "./native.ts";
 import { installNetwork } from "./network.js";
 import styles, { css } from "./Feed.module.css";
 
+// ✨ Adicionados helpers para escapar regex e sanitizar termos de busca sem quebrar parênteses
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const sanitizeTerm = (value: string) =>
@@ -46,6 +47,7 @@ export function mountReddit(ctx: any, bridge: any) {
   const hidden = new Set<Element>();
   const sourceLinks = new Map<HTMLAnchorElement, { original: string; rewritten: string }>();
 
+  // ✨ Modificado para buscar em title E selftext com precedência booleana correta e junção com AND
   const query = () =>
     [
       state().search.text.trim(),
@@ -81,6 +83,7 @@ export function mountReddit(ctx: any, bridge: any) {
     url.searchParams.set("restrict_sr", "1");
     url.searchParams.set("gws", "1");
 
+    // ✨ Adicionado: sincroniza os parâmetros gwsTag na URL durante a busca interna
     for (const activeTag of state().search.include) {
       const term = sanitizeTerm(activeTag);
       if (term) {
@@ -367,4 +370,69 @@ export function mountReddit(ctx: any, bridge: any) {
   });
 
   const route = () => {
-    if (!new URL(location.href).searchParams
+    if (!new URL(location.href).searchParams.has("gws") && state().search.active) {
+      searchRequest?.abort();
+      actions.clearSearch();
+    }
+    schedule();
+  };
+
+  ctx.listen(window, "popstate", route);
+  ctx.listen(window, "pageshow", schedule);
+  ctx.interval(route, 1000);
+
+  const disposeNetwork = installNetwork(KEYS.config, KEYS.seen);
+
+  const params = new URL(location.href).searchParams;
+  if (params.has("gws")) {
+    const tags = params.getAll("gwsTag");
+    let text = params.get("q") || "";
+
+    // ✨ Modificado: remove cláusulas `(title:"tag" OR selftext:"tag")` e operadores booleanos soltos ao reidratar
+    for (const rawTag of tags) {
+      const clean = sanitizeTerm(rawTag);
+      if (!clean) continue;
+
+      actions.tag(rawTag);
+
+      const escaped = escapeRegExp(clean);
+      const clausePattern = new RegExp(
+        `(?:\\(\\s*(?:title|selftext):"${escaped}"(?:\\s+OR\\s+(?:title|selftext):"${escaped}")*\\s*\\)|(?:title|selftext):"${escaped}")`,
+        "gi",
+      );
+      text = text.replace(clausePattern, " ");
+    }
+
+    // ✨ Adicionado: limpa AND / OR órfãos que sobraram na string após remover as cláusulas de tag
+    text = text
+      .replace(/\b(?:AND|OR)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    setState((draft) => {
+      draft.search.text = text;
+    });
+    void search();
+  }
+
+  scan();
+
+  ctx.onDispose(() => {
+    clearTimeout(scanTimer);
+    searchRequest?.abort();
+    disposeEffects();
+    root?.dispose();
+    disposeShell?.();
+    shellHost.remove();
+    for (const [node] of mounts) {
+      remove(node);
+    }
+    hidden.forEach((node) => node.classList.remove(styles["gws-hidden"]));
+    for (const [anchor, link] of sourceLinks) {
+      if (anchor.href === link.rewritten) {
+        anchor.href = link.original;
+      }
+    }
+    disposeNetwork();
+  });
+}
