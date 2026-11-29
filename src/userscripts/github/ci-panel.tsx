@@ -50,7 +50,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
   useEffect(() => {
     let active = true;
     const update = () => {
-      if (active) setPath(location.pathname);
+      if (active) {
+        setPath(location.pathname);
+      }
     };
     const listeners = new AbortController();
     document.addEventListener("turbo:load", update, { signal: listeners.signal });
@@ -64,7 +66,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
         setDraft(saved);
       })
       .catch(() => {
-        if (active) setMessage("Não foi possível ler a configuração do Orb.");
+        if (active) {
+          setMessage("Não foi possível ler a configuração do Orb.");
+        }
       });
     return () => {
       active = false;
@@ -129,7 +133,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
     };
   }, [ctx, endpoint, logRequest, refresh]);
 
-  if (!route) return null;
+  if (!route) {
+    return null;
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

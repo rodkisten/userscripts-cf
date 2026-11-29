@@ -19,13 +19,27 @@ import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-st
 const external = Annotation.define<boolean>();
 
 function language(path: string) {
-  if (/\.tsx?$/i.test(path)) return javascript({ typescript: true, jsx: /\.tsx$/i.test(path) });
-  if (/\.[cm]?jsx?$/i.test(path)) return javascript({ jsx: true });
-  if (/\.json$/i.test(path)) return json();
-  if (/\.css$/i.test(path)) return css();
-  if (/\.html?$/i.test(path)) return html();
-  if (/\.md$/i.test(path)) return markdown();
-  if (/\.ya?ml$/i.test(path)) return yaml();
+  if (/\.tsx?$/i.test(path)) {
+    return javascript({ typescript: true, jsx: /\.tsx$/i.test(path) });
+  }
+  if (/\.[cm]?jsx?$/i.test(path)) {
+    return javascript({ jsx: true });
+  }
+  if (/\.json$/i.test(path)) {
+    return json();
+  }
+  if (/\.css$/i.test(path)) {
+    return css();
+  }
+  if (/\.html?$/i.test(path)) {
+    return html();
+  }
+  if (/\.md$/i.test(path)) {
+    return markdown();
+  }
+  if (/\.ya?ml$/i.test(path)) {
+    return yaml();
+  }
   return [];
 }
 

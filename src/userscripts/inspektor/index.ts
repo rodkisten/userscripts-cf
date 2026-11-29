@@ -207,16 +207,22 @@ export default {
         if (entries.length && popup && !popup.closed) { send({ kind: "batch", session, channel, data: entries }); sent += entries.length; batches++; }
       }
       flushMs = performance.now() - started;
-      if (Object.values(pending).some(buffer => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
+      if (Object.values(pending).some(buffer => buffer.length)) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
     };
     const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
       captured++;
       if (!popup || popup.closed) return;
       pending[channel].push(entry);
-      if (batchTimer === undefined) batchTimer = setTimeout(flushBatch, 100);
+      if (batchTimer === undefined) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
     };
     const resetPending = () => {
-      if (batchTimer !== undefined) clearTimeout(batchTimer);
+      if (batchTimer !== undefined) {
+        clearTimeout(batchTimer);
+      }
       batchTimer = undefined;
       Object.values(pending).forEach(buffer => buffer.clear());
     };
@@ -258,7 +264,9 @@ export default {
       if (!popup || popup.closed || structureTimer !== undefined) return;
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
-        if (popup && !popup.closed) send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+        if (popup && !popup.closed) {
+          send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+        }
       }, 750);
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });

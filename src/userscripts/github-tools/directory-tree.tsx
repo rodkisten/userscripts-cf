@@ -124,7 +124,9 @@ export function restoreGitHubTreeScroll(path = location.pathname): boolean {
 }
 function CopyFileAction({ node, href, copy }: { node: Node; href: string; copy: CopyActions["appendFile"] }) {
   const [status, setStatus] = useState("");
-  if (node.folder) return null;
+  if (node.folder) {
+    return null;
+  }
   return (
     <>
       <button
