@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("GitHub release mirror");
+
 // Optional mirror to GitHub Releases, running in Cloudflare Builds (no gh CLI).
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -68,7 +72,7 @@ export async function publishGitHub({ token, repository, version, files, commit,
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const token = process.env.GH_TOKEN;
   if (!token)
-    console.log(
+    log.skip(
       "GitHub Release mirror skipped: add GH_TOKEN as a Cloudflare Builds secret. Public Cloudflare distribution is already deployed.",
     );
   else {
@@ -98,14 +102,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       }
     }
     files.push({ name: "SHA256SUMS", content: sums });
-    console.log(
-      await publishGitHub({
+    const published = await publishGitHub({
         token,
         repository: distribution.repository,
         version: manifest.version,
         files,
         commit: process.env.CF_PAGES_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA,
-      }),
-    );
+      });
+    log.pass("GitHub release mirror", JSON.stringify(published));
   }
 }
