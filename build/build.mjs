@@ -73,7 +73,7 @@ export const fmt = {
 function reportTable(log, title, rows) {
   if (!rows.length) return;
   log.info(title);
-  log.table(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
+  log.kvTable(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
 }
 
 // ============================================================================
@@ -723,7 +723,7 @@ if (!isMerge) {
         ? "Explicit --targets selection"
         : "No target filter supplied; complete distribution requested");
     log.info(mode, reason);
-    log.table({
+    log.kvTable({
       Event: process.env.GITHUB_EVENT_NAME || "local CLI",
       Targets: `${activeTargets.length}/${targets.length}`,
       Skipped: targets.length - activeTargets.length,
