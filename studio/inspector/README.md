@@ -254,3 +254,7 @@ Activity lists follow the newest record while within 72px of the bottom; scrolli
 ### Transport health
 
 The sender publishes cumulative capture, send, batch and overflow counters, queue depth and last flush duration every second. The workspace retries the ready handshake after five seconds without traffic, checking every three seconds. Recovery is limited to the existing opener and session; a closed or navigated-away source requires reopening. Counters exclude snapshot replay and are not delivery acknowledgements.
+
+### HTTP bodies
+
+Both fetch and XHR capture request and response text up to 120,000 characters per body. Fetch reads clones; XHR supports text and JSON responses. Missing content types are accepted for textual responses. Binary bodies, opaque responses and file contents are not captured. Payloads are held in bounded in-memory history and sent to the configured inspector popup; inspect only pages you are authorized to debug. Bearer redaction remains active and is not a guarantee that all secrets are removed.

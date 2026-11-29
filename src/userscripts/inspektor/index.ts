@@ -20,6 +20,7 @@ type InspectorContext = {
 };
 
 const LIMIT = 400;
+const BODY_LIMIT = 120000;
 const SECRET = /authorization|cookie|token|secret|password|session|api.?key|csrf/i;
 
 function redact(value: unknown, key = "", seen = new WeakSet<object>(), depth = 0): unknown {
@@ -308,8 +309,8 @@ export default {
         status: event.status ?? 0,
         ms: event.durationMs,
         time: new Date().toISOString(),
-        requestBody: type === "fetch" ? redact(event.requestBody) : undefined,
-        responseBody: type === "fetch" ? redact(event.body) : "[XHR body not captured]",
+        requestBody: redact(event.requestBody),
+        responseBody: redact(event.body),
         requestContentType: event.requestContentType,
         responseContentType: event.responseContentType,
         requestTruncated: event.requestTruncated ?? false,
@@ -319,12 +320,12 @@ export default {
     };
 
     const stopFetch = observePageFetch((event) => recordNetwork("fetch", event), {
-      maxBodyCharacters: 120000,
+      maxBodyCharacters: BODY_LIMIT,
       signal: ctx.signal,
     });
 
     const stopXHR = observePageXHR((event) => recordNetwork("xhr", event), {
-      maxBodyCharacters: 0,
+      maxBodyCharacters: BODY_LIMIT,
       signal: ctx.signal,
     });
 

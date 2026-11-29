@@ -153,7 +153,7 @@ async function readBoundedText(
         if (text.length >= limit) {
           text = text.slice(0, limit);
           truncated = true;
-          await reader.cancel().catch(() => {});
+          void reader.cancel().catch(() => {});
           break;
         }
       }
@@ -357,7 +357,7 @@ export function observePageFetch(
 
           const currentLimit = getEffectiveLimit();
           try {
-            if (currentLimit > 0 && responseContentType && TEXT_CONTENT_RE.test(responseContentType)) {
+            if (currentLimit > 0 && (!responseContentType || TEXT_CONTENT_RE.test(responseContentType))) {
               const { text, truncated } = await readBoundedText(result.clone().body, currentLimit);
               event.body = text;
               event.truncated = truncated;
@@ -539,8 +539,7 @@ export function observePageXHR(
             if (
               limit > 0 &&
               (this.responseType === "" || this.responseType === "text") &&
-              responseContentType &&
-              TEXT_CONTENT_RE.test(responseContentType)
+              (!responseContentType || TEXT_CONTENT_RE.test(responseContentType))
             ) {
               const raw = String(this.responseText);
               event.body = raw.slice(0, limit);
@@ -557,11 +556,14 @@ export function observePageXHR(
           for (const listener of [...listeners]) {
             try {
               if (listener.maxBodyCharacters <= 0) {
-                listener.callback({ ...event, body: null, truncated: false });
+                listener.callback({ ...event, body: null, requestBody: undefined, truncated: false, requestTruncated: false });
               } else {
                 listener.callback({
                   ...event,
                   body: event.body ? event.body.slice(0, listener.maxBodyCharacters) : event.body,
+                  requestBody: event.requestBody?.slice(0, listener.maxBodyCharacters),
+                  requestTruncated: event.requestTruncated || (event.requestBody?.length ?? 0) > listener.maxBodyCharacters,
+                  truncated: event.truncated || (event.body?.length ?? 0) > listener.maxBodyCharacters,
                 });
               }
             } catch {}
