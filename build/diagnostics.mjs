@@ -1,6 +1,6 @@
 // build/diagnostics.mjs
 import { performance } from "node:perf_hooks";
-import { BuildReporter } from "./reporter.mjs";
+import { AgentReporter } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
 // Lightweight diagnostic prelude injected into every generated userscript.
@@ -603,7 +603,7 @@ export function diagnosticPrelude(target, version, scripts) {
 // // @TODO: Mover para build/diagnostics-audit.mjs (CLI / CI Check)
 // ============================================================================
 export async function auditDiagnosticPrelude(version = "1.0.0") {
-  const reporter = new BuildReporter("diagnostic-prelude", version);
+  const reporter = new AgentReporter("diagnostic-prelude", version);
   reporter.banner();
 
   const serialized = await reporter.step("serialize & inspect diagnostic prelude", async (log) => {
