@@ -70,10 +70,5 @@ await upload("index.html", false, index);
 
 log.pass(
   "Preview available",
-  
-    origin +
-    "/" +
-    pr +
-    "/" +
-    (designSystemPublished ? " (Rod UI Studio enabled)" : " (installer catalog only)"),
+  `${origin}/${pr}/ ${designSystemPublished ? "(Rod UI Studio enabled)" : "(installer catalog only)"}`,
 );
