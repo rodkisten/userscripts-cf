@@ -1,5 +1,11 @@
 import React, { useState, useMemo, useRef, useLayoutEffect, createContext, useContext } from "react";
 import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from "@tanstack/virtual-core";
+const recordExpansions = new WeakMap<object, Map<string, boolean>>();
+function previewColor(data: unknown, enabled: boolean) {
+  if (!enabled) return undefined;
+  const token = data === null || data === undefined || typeof data === "boolean" ? "keyword" : typeof data === "string" ? "string" : typeof data === "number" || typeof data === "bigint" ? "number" : typeof data === "function" ? "function" : "comment";
+  return { color: "var(--inspector-syntax-" + token + ", var(--muted-foreground))" };
+}
 const ExpansionContext = createContext<Map<string, boolean> | null>(null);
 import { normalizeOptions, createEntrySource, getObjectPreview, safeKeyText } from "./object-inspector-core";
 import type {
@@ -18,8 +24,15 @@ const styles = {
 };
 
 export function ObjectInspector(props: ObjectInspectorProps) {
-  const expansion = useRef(new Map<string, boolean>());
-  return <ExpansionContext.Provider value={expansion.current}><InspectorNode {...props} ancestors={[]} path="root" /></ExpansionContext.Provider>;
+  const local = useRef(new Map<string, boolean>());
+  const root = props.data;
+  let expansion = local.current;
+  if (root !== null && typeof root === "object") {
+    const existing = recordExpansions.get(root);
+    if (existing) expansion = existing;
+    else { expansion = new Map(); recordExpansions.set(root, expansion); }
+  }
+  return <ExpansionContext.Provider value={expansion}><InspectorNode {...props} ancestors={[]} path="root" /></ExpansionContext.Provider>;
 }
 
 function InspectorNode({
@@ -50,8 +63,8 @@ function InspectorNode({
   if (data === null || typeof data !== "object") {
     return (
       <div className={styles.row}>
-        {name !== undefined && <span className={styles.key}>{name}: </span>}
-        <span className={styles.preview}>
+        {name !== undefined && <span className={styles.key} style={normalizedOptions.syntaxHighlighting ? {color: "var(--inspector-syntax-property, var(--foreground))"} : undefined}>{name}: </span>}
+        <span className={styles.preview} style={previewColor(data, normalizedOptions.syntaxHighlighting)}>
           {circular ? "[Circular]" : getObjectPreview(data, normalizedOptions)}
         </span>
       </div>
@@ -75,8 +88,8 @@ function InspectorNode({
         style={{ cursor: isExpandable ? "pointer" : "default" }}
       >
         {isExpandable && <span className={styles.arrow}>{expanded ? "▼" : "▶"}</span>}
-        {name !== undefined && <span className={styles.key}>{name}: </span>}
-        <span className={styles.preview}>
+        {name !== undefined && <span className={styles.key} style={normalizedOptions.syntaxHighlighting ? {color: "var(--inspector-syntax-property, var(--foreground))"} : undefined}>{name}: </span>}
+        <span className={styles.preview} style={previewColor(data, normalizedOptions.syntaxHighlighting)}>
           {circular ? "[Circular]" : getObjectPreview(data, normalizedOptions)}
         </span>
       </div>

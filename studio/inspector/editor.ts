@@ -8,18 +8,18 @@ import { markdown } from '@codemirror/lang-markdown';
 import { tags } from '@lezer/highlight';
 export const customHighlightStyle = syntaxHighlighting(
   HighlightStyle.define([
-    { tag: [tags.keyword, tags.modifier], color: 'var(--accent)' },
-    { tag: [tags.variableName, tags.name], color: 'var(--text)' },
+    { tag: [tags.keyword, tags.modifier], color: '#c792ea' },
+    { tag: [tags.variableName, tags.name], color: '#eeffff' },
     { tag: [tags.definition(tags.variableName), tags.function(tags.variableName)], color: 'var(--accent)' },
-    { tag: [tags.string, tags.special(tags.string)], color: 'var(--green)' },
-    { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--yellow)' },
-    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: 'var(--muted)', fontStyle: 'italic' },
-    { tag: [tags.tagName, tags.typeName, tags.className], color: 'var(--red)' },
+    { tag: [tags.string, tags.special(tags.string)], color: '#c3e88d' },
+    { tag: [tags.number, tags.bool, tags.null, tags.atom], color: '#f78c6c' },
+    { tag: [tags.comment, tags.lineComment, tags.blockComment], color: '#8996a3', fontStyle: 'italic' },
+    { tag: [tags.tagName, tags.typeName, tags.className], color: '#f07178' },
     { tag: [tags.attributeName, tags.propertyName], color: 'var(--yellow)' },
     { tag: [tags.operator, tags.punctuation], color: 'var(--text)' },
     { tag: tags.invalid, color: 'var(--red)', textDecoration: 'underline' },
   ]),
-  { fallback: true }
+  { fallback: false }
 );
 
 export function getLanguageExtension(lang) {

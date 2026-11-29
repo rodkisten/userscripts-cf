@@ -176,3 +176,33 @@
        @media (prefers-reduced-motion: reduce) { .rod-workspace .sidebar, .rod-workspace #toast { transition: none; } }
 
 .rod-workspace #dom-tree .dom-row { height: 28px; min-height: 28px; width: max-content; }
+
+/* Material Darker workspace palette, scoped to the inspector. */
+.rod-workspace {
+  --bg: #212121;
+  --panel: #212121;
+  --panel-2: #292929;
+  --panel-3: #303030;
+  --border: #424242;
+  --text: #eeffff;
+  --accent: #82aaff;
+  --green: #c3e88d;
+  --yellow: #ffcb6b;
+  --red: #f07178;
+  --muted: #8996a3;
+  --panel-hover: #303030;
+  --panel-active: #383838;
+  --accent-subtle: #82aaff20;
+  --accent-hover: #82aaff;
+  --inspector-syntax-string: #c3e88d;
+  --inspector-syntax-number: #f78c6c;
+  --inspector-syntax-keyword: #c792ea;
+  --inspector-syntax-property: #ffcb6b;
+  --inspector-syntax-function: #82aaff;
+  --inspector-syntax-comment: #8996a3;
+}
+.rod-workspace .cm-editor, .rod-workspace .cm-scroller { background: #212121; color: #eeffff; }
+.rod-workspace .cm-gutters { background: #212121; color: #8996a3; border-color: #424242; }
+.rod-workspace .cm-activeLine, .rod-workspace .cm-activeLineGutter { background: #292929; }
+.rod-workspace .cm-cursor { border-left-color: #ffcc00; }
+.rod-workspace .cm-selectionBackground, .rod-workspace .cm-focused .cm-selectionBackground { background: #424242; }

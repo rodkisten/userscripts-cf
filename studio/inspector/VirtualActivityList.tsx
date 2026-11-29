@@ -11,6 +11,9 @@ function keyFor(entry: unknown, index: number): string | number {
 export function VirtualActivityList<T>({ entries, renderSummary, renderDetails }: { entries: T[]; renderSummary: (entry: T) => ReactNode; renderDetails: (entry: T) => ReactNode }) {
   const scroll = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
+  const following = useRef(true);
+  const [isFollowing, setIsFollowing] = useState(true);
+  const lastEntry = entries[entries.length - 1];
   const [expanded, setExpanded] = useState<Set<string | number>>(() => new Set());
   const virtualizer = useMemo(() => new Virtualizer<HTMLDivElement, HTMLDivElement>({
     count: 0, getScrollElement: () => scroll.current, estimateSize: () => 36,
@@ -20,7 +23,22 @@ export function VirtualActivityList<T>({ entries, renderSummary, renderDetails }
   virtualizer.setOptions({ ...virtualizer.options, count: entries.length, getItemKey: index => keyFor(entries[index], index) });
   useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);
   useLayoutEffect(() => { virtualizer._willUpdate(); });
-  return <div ref={scroll} style={{height: "min(55vh, 480px)", overflow: "auto"}} aria-label="Activity records">
+  useLayoutEffect(() => {
+    if (following.current && entries.length) virtualizer.scrollToIndex(entries.length - 1, {align: "end"});
+  }, [lastEntry, entries.length, virtualizer]);
+  const followLatest = () => {
+    following.current = true;
+    setIsFollowing(true);
+    if (entries.length) virtualizer.scrollToIndex(entries.length - 1, {align: "end"});
+  };
+  return <div>
+    {!isFollowing && <button type="button" onClick={followLatest}>Follow latest</button>}
+    <div ref={scroll} onScroll={event => {
+      const node = event.currentTarget;
+      const next = node.scrollHeight - node.scrollTop - node.clientHeight <= 72;
+      following.current = next;
+      setIsFollowing(next);
+    }} style={{height: "min(55vh, 480px)", overflow: "auto"}} aria-label="Activity records">
     <div style={{height: virtualizer.getTotalSize(), position: "relative"}}>
       {virtualizer.getVirtualItems().map(item => {
         const entry = entries[item.index];
@@ -33,5 +51,5 @@ export function VirtualActivityList<T>({ entries, renderSummary, renderDetails }
         </div>;
       })}
     </div>
-  </div>;
+  </div></div>;
 }

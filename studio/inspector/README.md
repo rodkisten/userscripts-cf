@@ -246,3 +246,7 @@ Manual smoke checklist:
 - Add opt-in sanitized event payloads and listener lifecycle diagnostics; no replay without explicit safeguards.
 
 When changing the wire contract, update producer, consumer, shared types, validators, tests and this document in the same change.
+
+### Activity follow mode and Material Darker
+
+Activity lists follow the newest record while within 72px of the bottom; scrolling away pauses following and exposes Follow latest. Object expansion is retained by root object identity in a WeakMap across virtual row remounts, not across reloads or replacement snapshots. The workspace uses scoped Material Darker colors and CodeMirror syntax highlighting; ObjectInspector honors its syntaxHighlighting option.
