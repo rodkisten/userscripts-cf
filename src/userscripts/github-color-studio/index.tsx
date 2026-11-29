@@ -51,8 +51,9 @@ function viewFromCarrier(element: HTMLElement): HostCodeMirrorView | null {
   return isHostCodeMirrorView(carrier.view) ? carrier.view : null;
 }
 
-export function findCodeMirror(): HostCodeMirrorView | null {
-  for (const editor of document.querySelectorAll<HTMLElement>(".cm-editor")) {
+export function findCodeMirror(root?: HTMLElement): HostCodeMirrorView | null {
+  const editors = root ? [root] : Array.from(document.querySelectorAll<HTMLElement>(".cm-editor"));
+  for (const editor of editors) {
     const content = editor.querySelector<HTMLElement>(".cm-content");
     const candidates = content ? [content, editor] : [editor];
     for (const candidate of candidates) {

@@ -68,8 +68,11 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
 
     const refresh = () => {
       const path = location.pathname;
-      const native = /^\/[^/]+\/[^/]+\/edit\/.+/.test(path)
-        ? document.querySelector<HTMLElement>('.cm-editor:has(.cm-content[contenteditable="true"])')
+      const native = /^\/[^/]+\/[^/]+\/(?:edit|new)\/.+/.test(path)
+        ? Array.from(document.querySelectorAll<HTMLElement>(".cm-editor")).find((element) => {
+            const content = element.querySelector<HTMLElement>(".cm-content");
+            return content?.isContentEditable && !!findCodeMirror(element);
+          }) ?? null
         : null;
       if (native === active && route === path) {
         synchronize?.();
@@ -83,7 +86,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       if (!native || !anchor.current || !native.parentElement) {
         return;
       }
-      const original = findCodeMirror();
+      const original = findCodeMirror(native);
       if (!original) {
         return;
       }
@@ -100,6 +103,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       const dark = getComputedStyle(native).colorScheme.includes("dark");
       let view: EditorView | undefined;
       try {
+        native.before(host);
         view = new EditorView({
           parent: editorHost,
           root: shadow,
@@ -143,7 +147,6 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           }),
         });
         const editor = view;
-        native.before(host);
         setToolbar(controls);
         native.style.display = "none";
         active = native;
@@ -162,7 +165,8 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           host.remove();
           native.style.display = previousDisplay;
         };
-      } catch {
+      } catch (error) {
+        console.warn("[GitHub editor] Replacement mount failed", error);
         view?.destroy();
         host.remove();
         native.style.display = previousDisplay;

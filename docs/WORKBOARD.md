@@ -1,3 +1,5 @@
+- [ ] **GitHub editor mounting:** prioritize replacement mount, scope host view discovery to editable CodeMirror, support new-file routes, disable legacy Color Studio launcher; production injection and Safari verification pending.
+
 - [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Experimental isolated CodeMirror replacement now mounts on edit routes and mirrors the native document; repository config resolution, visual parity, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.
 
 - [ ] **GitHub editor intelligence:** local document word completion, inline ghost text (Alt+Right), and syntax-tree diagnostics added. Semantic TypeScript diagnostics, GitHub visual parity, build and Safari verification pending.
