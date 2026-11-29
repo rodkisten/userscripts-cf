@@ -26,7 +26,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import { format } from "prettier";
-import { AgentReporter, ansi } from "@rodkisten/uai/logger";
+import { AgentReporter } from "@rodkisten/uai/logger";
+import { fmt } from "./format.mjs";
 
 import { stripBuildComments } from "./strip-comments.mjs";
 import definitions from "../userscripts.config.js";
@@ -64,16 +65,12 @@ const SKIP_DEBUG_FORMAT = process.env.ROD_SKIP_FORMAT === "1";
 export { isCI } from "@rodkisten/uai/logger";
 export { AgentReporter as BuildReporter } from "@rodkisten/uai/logger";
 
-export const fmt = {
-  duration: (ms) => (ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`),
-  bytes: (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} kB`),
-  ...ansi,
-};
+export { fmt } from "./format.mjs";
 
 function reportTable(log, title, rows) {
   if (!rows.length) return;
   log.info(title);
-  log.kvTable(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
+  log.table(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
 }
 
 // ============================================================================
@@ -723,7 +720,7 @@ if (!isMerge) {
         ? "Explicit --targets selection"
         : "No target filter supplied; complete distribution requested");
     log.info(mode, reason);
-    log.kvTable({
+    log.table({
       Event: process.env.GITHUB_EVENT_NAME || "local CLI",
       Targets: `${activeTargets.length}/${targets.length}`,
       Skipped: targets.length - activeTargets.length,
