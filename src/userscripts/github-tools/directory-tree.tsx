@@ -22,6 +22,7 @@ export function splitTreeLocation(
   }
   return { branch: ref, current: segments.slice(refParts.length).join("/") };
 }
+
 export function selectedGitHubRef(): string {
   const selectors = [
     "#branch-picker-repos-header-ref-selector",

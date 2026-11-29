@@ -194,7 +194,9 @@ export default {
     const pending = { network: new RingBuffer<InspectorEvent>(LIMIT), console: new RingBuffer<InspectorEvent>(LIMIT), events: new RingBuffer<InspectorEvent>(LIMIT) };
     let captured = 0, sent = 0, batches = 0, flushMs = 0;
     const publishMetrics = () => {
-      if (!popup || popup.closed) return;
+      if (!popup || popup.closed) {
+        return;
+      }
       send({ kind: "metrics", session, metrics: { captured, sent, batches, flushMs, sentAt: Date.now(), queued: Object.values(pending).reduce((sum, buffer) => sum + buffer.length, 0), dropped: Object.values(pending).reduce((sum, buffer) => sum + buffer.dropped, 0) } });
     };
     const metricsTimer = setInterval(publishMetrics, 1000);
@@ -213,7 +215,9 @@ export default {
     };
     const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
       captured++;
-      if (!popup || popup.closed) return;
+      if (!popup || popup.closed) {
+        return;
+      }
       pending[channel].push(entry);
       if (batchTimer === undefined) {
         batchTimer = setTimeout(flushBatch, 100);
@@ -501,7 +505,9 @@ export default {
       observer.disconnect();
       clearInterval(metricsTimer);
       resetPending();
-      if (structureTimer !== undefined) clearTimeout(structureTimer);
+      if (structureTimer !== undefined) {
+        clearTimeout(structureTimer);
+      }
       stopFetch();
       stopXHR();
       stopConsole();
