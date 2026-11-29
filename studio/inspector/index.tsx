@@ -560,7 +560,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   }, []);
 
   const resetProject = useCallback(
-    (code: string, options: { base?: string; name?: string; lang?: string; inspectorSnapshot?: boolean; skipDomTree?: boolean } = {}) => {
+    (
+      code: string,
+      options: {
+        base?: string;
+        name?: string;
+        lang?: string;
+        inspectorSnapshot?: boolean;
+        skipDomTree?: boolean;
+      } = {},
+    ) => {
       projectVersionRef.current += 1;
       cancelAllFetches();
       const newExplicitBase = options.base || "";
