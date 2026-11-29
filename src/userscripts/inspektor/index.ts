@@ -209,7 +209,9 @@ export default {
       batches = 0,
       flushMs = 0;
     const publishMetrics = () => {
-      if (!popup || popup.closed) return;
+      if (!popup || popup.closed) {
+        return;
+      }
       send({
         kind: "metrics",
         session,
@@ -238,16 +240,24 @@ export default {
         }
       }
       flushMs = performance.now() - started;
-      if (Object.values(pending).some((buffer) => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
+      if (Object.values(pending).some((buffer) => buffer.length)) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
     };
     const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
       captured++;
-      if (!popup || popup.closed) return;
+      if (!popup || popup.closed) {
+        return;
+      }
       pending[channel].push(entry);
-      if (batchTimer === undefined) batchTimer = setTimeout(flushBatch, 100);
+      if (batchTimer === undefined) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
     };
     const resetPending = () => {
-      if (batchTimer !== undefined) clearTimeout(batchTimer);
+      if (batchTimer !== undefined) {
+        clearTimeout(batchTimer);
+      }
       batchTimer = undefined;
       Object.values(pending).forEach((buffer) => buffer.clear());
     };
@@ -262,7 +272,9 @@ export default {
 
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
       const d = event.detail;
-      if (!d || typeof d.name !== "string") return;
+      if (!d || typeof d.name !== "string") {
+        return;
+      }
       const entry = {
         kind: "runtime-event",
         name: d.name.slice(0, 200),
@@ -290,8 +302,9 @@ export default {
             SECRET.test(attr.name) ||
             /^on/i.test(attr.name) ||
             /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)
-          )
+          ) {
             node.removeAttribute(attr.name);
+          }
         }
       }
       return (
@@ -317,11 +330,14 @@ export default {
 
     let structureTimer: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
-      if (!popup || popup.closed || structureTimer !== undefined) return;
+      if (!popup || popup.closed || structureTimer !== undefined) {
+        return;
+      }
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
-        if (popup && !popup.closed)
+        if (popup && !popup.closed) {
           send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+        }
       }, 750);
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -491,7 +507,9 @@ export default {
         return;
       }
       const command = readCommand(event.data);
-      if (!command) return;
+      if (!command) {
+        return;
+      }
       if (command.kind === "ready") {
         resetPending();
         snapshot();
@@ -530,10 +548,14 @@ export default {
       host.style.bottom = "auto";
     };
     const attachLauncher = () => {
-      if (!ctx.signal.aborted && !host.isConnected) document.documentElement.append(host);
+      if (!ctx.signal.aborted && !host.isConnected) {
+        document.documentElement.append(host);
+      }
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
-        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(saved.x, saved.y);
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+          place(saved.x, saved.y);
+        }
       } catch {
         /* Storage unavailable. */
       }
@@ -542,7 +564,9 @@ export default {
       null;
     let suppressClick = false;
     launcher.addEventListener("pointerdown", (event) => {
-      if (!event.isPrimary || event.button !== 0) return;
+      if (!event.isPrimary || event.button !== 0) {
+        return;
+      }
       event.stopPropagation();
       const rect = host.getBoundingClientRect();
       gesture = {
@@ -557,14 +581,22 @@ export default {
       launcher.setPointerCapture(event.pointerId);
     });
     launcher.addEventListener("pointermove", (event) => {
-      if (!gesture || gesture.id !== event.pointerId) return;
+      if (!gesture || gesture.id !== event.pointerId) {
+        return;
+      }
       const dx = event.clientX - gesture.x,
         dy = event.clientY - gesture.y;
-      if (Math.hypot(dx, dy) > 6) gesture.moved = true;
-      if (gesture.moved) place(gesture.left + dx, gesture.top + dy);
+      if (Math.hypot(dx, dy) > 6) {
+        gesture.moved = true;
+      }
+      if (gesture.moved) {
+        place(gesture.left + dx, gesture.top + dy);
+      }
     });
     launcher.addEventListener("pointerup", (event) => {
-      if (!gesture || gesture.id !== event.pointerId) return;
+      if (!gesture || gesture.id !== event.pointerId) {
+        return;
+      }
       event.stopPropagation();
       suppressClick = gesture.moved;
       if (gesture.moved) {
@@ -584,8 +616,11 @@ export default {
     launcher.addEventListener("click", (event) => {
       event.stopPropagation();
       if (!suppressClick || event.detail === 0) {
-        if (visible) hide();
-        else show();
+        if (visible) {
+          hide();
+        } else {
+          show();
+        }
       }
       suppressClick = false;
     });
@@ -600,7 +635,9 @@ export default {
       observer.disconnect();
       clearInterval(metricsTimer);
       resetPending();
-      if (structureTimer !== undefined) clearTimeout(structureTimer);
+      if (structureTimer !== undefined) {
+        clearTimeout(structureTimer);
+      }
       stopFetch();
       stopXHR();
       stopConsole();
