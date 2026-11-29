@@ -196,7 +196,7 @@ export function domCssPath(node) {
       break;
     }
     const siblings = current.parentElement
-      ? Array.from(current.parentElement.children).filter((n) => n.localName === current.localName)
+      ? Array.from<Element>(current.parentElement.children).filter((n) => n.localName === current.localName)
       : [];
     if (siblings.length > 1) part += ':nth-of-type(' + (siblings.indexOf(current) + 1) + ')';
     parts.unshift(part);

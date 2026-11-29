@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Key } from "react";
 import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from "@tanstack/virtual-core";
 const identities = new WeakMap<object, number>();
 let nextIdentity = 0;
@@ -14,7 +14,7 @@ export function VirtualActivityList<T>({ entries, renderSummary, renderDetails }
   const following = useRef(true);
   const [isFollowing, setIsFollowing] = useState(true);
   const lastEntry = entries[entries.length - 1];
-  const [expanded, setExpanded] = useState<Set<string | number>>(() => new Set());
+  const [expanded, setExpanded] = useState<Set<Key>>(() => new Set());
   const virtualizer = useMemo(() => new Virtualizer<HTMLDivElement, HTMLDivElement>({
     count: 0, getScrollElement: () => scroll.current, estimateSize: () => 36,
     overscan: 8, observeElementRect, observeElementOffset, scrollToFn: elementScroll,

@@ -217,7 +217,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const projectVersionRef = useRef(0);
   const fetchQueueRef = useRef([]);
   const activeFetchesRef = useRef(0);
-  const abortControllersRef = useRef(new Set());
+  const abortControllersRef = useRef(new Set<AbortController>());
   const scanTimersRef = useRef(new Map());
   const toastTimerRef = useRef(0);
   const inspectorSessionRef = useRef("");
@@ -560,7 +560,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   }, []);
 
   const resetProject = useCallback(
-    (code, options = {}) => {
+    (code: string, options: { base?: string; name?: string; lang?: string; inspectorSnapshot?: boolean; skipDomTree?: boolean } = {}) => {
       projectVersionRef.current += 1;
       cancelAllFetches();
       const newExplicitBase = options.base || "";

@@ -27,7 +27,7 @@ export function DomTreeItem({
           <>
             <span className="dom-punc">&lt;</span>
             <span className="dom-tag">{node.localName}</span>
-            {Array.from(node.attributes)
+            {Array.from<Attr>(node.attributes)
               .slice(0, 16)
               .map((attr) => (
                 <React.Fragment key={attr.name}>
