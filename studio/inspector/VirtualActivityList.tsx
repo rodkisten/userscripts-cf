@@ -31,20 +31,20 @@ export function VirtualActivityList<T>({ entries, renderSummary, renderDetails }
     setIsFollowing(true);
     if (entries.length) virtualizer.scrollToIndex(entries.length - 1, {align: "end"});
   };
-  return <div>
+  return <div className="activity-list">
     {!isFollowing && <button type="button" onClick={followLatest}>Follow latest</button>}
     <div ref={scroll} onScroll={event => {
       const node = event.currentTarget;
       const next = node.scrollHeight - node.scrollTop - node.clientHeight <= 72;
       following.current = next;
       setIsFollowing(next);
-    }} style={{height: "min(55vh, 480px)", overflow: "auto"}} aria-label="Activity records">
+    }} className="activity-scroll" aria-label="Activity records">
     <div style={{height: virtualizer.getTotalSize(), position: "relative"}}>
       {virtualizer.getVirtualItems().map(item => {
         const entry = entries[item.index];
         const open = expanded.has(item.key);
         return <div key={item.key} data-index={item.index} ref={virtualizer.measureElement} style={{position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${item.start}px)`}}>
-          <details open={open} onToggle={event => { const value = event.currentTarget.open; setExpanded(previous => { if (previous.has(item.key) === value) return previous; const next = new Set(previous); if (value) next.add(item.key); else next.delete(item.key); return next; }); }}>
+          <details className="activity-details" open={open} onToggle={event => { const value = event.currentTarget.open; setExpanded(previous => { if (previous.has(item.key) === value) return previous; const next = new Set(previous); if (value) next.add(item.key); else next.delete(item.key); return next; }); }}>
             <summary>{renderSummary(entry)}</summary>
             {open && renderDetails(entry)}
           </details>
