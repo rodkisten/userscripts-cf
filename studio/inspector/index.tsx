@@ -511,7 +511,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         error: '',
         generation: projectVersionRef.current,
       };
-      rootFile.refs = referencesFor(rootFile, newExplicitBase, defaultBaseUrl);
+      rootFile.refs = options.inspectorSnapshot ? [] : referencesFor(rootFile, newExplicitBase, defaultBaseUrl);
 
       const initialMap = new Map([[ROOT_ID, rootFile]]);
       for (const ref of rootFile.refs) {
@@ -558,8 +558,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         fallbackTextareaRef.current.value = code;
       }
 
-      loadDomTree(code);
-      window.setTimeout(runFetchQueue, 0);
+      if (!options.skipDomTree) loadDomTree(code);
+      if (!options.inspectorSnapshot) window.setTimeout(runFetchQueue, 0);
     },
     [cancelAllFetches, defaultBaseUrl, loadDomTree, runFetchQueue]
   );
@@ -860,14 +860,21 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
         inspectorSessionRef.current = payload.session || '';
+        if (payload.html) {
+          resetProject(payload.html, {
+            lang: 'html',
+            name: 'index.html',
+            base: payload.url || '',
+            inspectorSnapshot: true,
+            skipDomTree: Boolean(payload.structure),
+          });
+        }
         if (payload.structure) {
           const structure = structureDocument(payload.structure);
           remoteDocRef.current = structure;
           setDomDoc(structure);
           setDomExpandedNodes(new Set([structure.documentElement]));
           setInspectorTab('dom');
-        } else if (payload.html) {
-          resetProject(payload.html, { lang: 'html', name: 'index.html', base: payload.url || '' });
         }
         setDiagnosticsData({
           url: payload.url,
