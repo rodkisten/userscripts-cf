@@ -567,7 +567,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // ==========================================================================
 
   useEffect(() => {
-    if (!editorContainerRef.current) return;
+    if (inspectorTab !== 'source' || !editorContainerRef.current) return;
 
     const resourcePlugin = ViewPlugin.fromClass(
       class {
@@ -643,7 +643,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
     try {
       const startState = EditorState.create({
-        doc: filesRef.current.get(ROOT_ID)?.content || '',
+        doc: filesRef.current.get(activeIdRef.current)?.content || '',
         extensions: [
           lineNumbers(),
           highlightActiveLineGutter(),
@@ -743,7 +743,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       setEditorMode('fallback');
       showToast('CodeMirror não carregou. Modo texto ativo.');
     }
-  }, [defaultBaseUrl, openReference, scheduleScan, showToast]);
+  }, [defaultBaseUrl, openReference, scheduleScan, showToast, inspectorTab]);
 
   // ==========================================================================
   // INITIAL BOOTSTRAP & URL HASH / POSTMESSAGE LISTENERS
@@ -1307,7 +1307,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             ☰
           </WorkspaceButton>
           <div className="brand">
-            <span className="brand-mark">{'{ }'}</span>
+            <span className="brand-mark">{'{}'}</span>
             <span className="brand-name">Rod Code</span>
             <span id="crumb">
               {activeFile.url || (explicitBase ? shortOrigin(explicitBase) : 'Mini Workspace')}
@@ -1486,7 +1486,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 id="base-url"
                 type="url"
                 spellCheck={false}
-                placeholder="[https://site.com/pagina.html](https://site.com/pagina.html)"
+                placeholder="https://site.com/pagina.html"
                 value={baseUrlInput}
                 onChange={(e) => setBaseUrlInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSetBaseUrl()}
@@ -1505,7 +1505,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 id="url-input"
                 type="url"
                 spellCheck={false}
-                placeholder="[https://site.com/index.html](https://site.com/index.html)"
+                placeholder="https://site.com/index.html"
                 value={openUrlInput}
                 onChange={(e) => setOpenUrlInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && openHtmlUrl(openUrlInput)}

@@ -206,3 +206,40 @@
 .rod-workspace .cm-activeLine, .rod-workspace .cm-activeLineGutter { background: #292929; }
 .rod-workspace .cm-cursor { border-left-color: #ffcc00; }
 .rod-workspace .cm-selectionBackground, .rod-workspace .cm-focused .cm-selectionBackground { background: #424242; }
+
+/* Workspace controls must override the shared UAI pill defaults. */
+.rod-workspace { --background: #212121; --foreground: #eeffff; --muted-foreground: #a0aab4; --primary: #82aaff; --input: #424242; --secondary: #292929; --radius: 4px; }
+.rod-workspace .workspace-control { border-radius: 4px !important; box-shadow: none; font-size: 11px; min-width: 0; height: auto; }
+.rod-workspace .brand-mark { flex: 0 0 25px; white-space: nowrap; line-height: 1; }
+.rod-workspace .sidebar { overflow: hidden; }
+.rod-workspace .sidebar-search { width: calc(100% - 20px) !important; max-width: calc(100% - 20px); flex: none; align-self: flex-start; }
+.rod-workspace input { border-radius: 4px !important; min-width: 0; max-width: 100%; }
+.rod-workspace .sidebar-bottom input { flex: 1 1 0; width: 0; }
+.rod-workspace .sidebar-bottom { max-height: 45%; overflow: auto; }
+.rod-workspace .file-row.workspace-control { display: grid; justify-content: stretch; justify-items: start; width: 100%; border-radius: 0 !important; min-height: 40px; }
+.rod-workspace .file-info { width: 100%; min-width: 0; }
+.rod-workspace .inspector-nav { gap: 0; padding: 0; scrollbar-width: none; }
+.rod-workspace .inspector-nav .workspace-control { border: 0; border-radius: 0 !important; background: transparent; padding: 0 10px; min-height: 34px; }
+.rod-workspace .inspector-nav .workspace-control[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+.rod-workspace #dom-tree .dom-row.workspace-control { display: flex; justify-content: flex-start; align-items: center; width: 100%; min-width: max-content; border: 0; border-radius: 0 !important; font: 12px/1.4 var(--mono); gap: 2px; }
+.rod-workspace .dom-tag { color: #f07178; }
+.rod-workspace .dom-attr { color: #ffcb6b; }
+.rod-workspace .dom-string { color: #c3e88d; }
+.rod-workspace .dom-punc { color: #89ddff; }
+.rod-workspace .dom-comment { color: #8996a3; }
+.rod-workspace #inspector-dom { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.rod-workspace #dom-tree { flex: 1 1 0; min-height: 0; max-height: none; }
+.rod-workspace #dom-details { flex: 0 1 auto; max-height: 32%; overflow: auto; }
+.rod-workspace .editor-area { display: flex; flex-direction: column; }
+.rod-workspace #editor, .rod-workspace #fallback { flex: 1 1 0; min-height: 0; }
+.rod-workspace #fallback { overflow: auto; }
+@media (max-width: 739px) {
+  .rod-workspace .sidebar { width: min(85%, 320px); }
+  .rod-workspace .titlebar { min-height: 38px; }
+  .rod-workspace .toolbar { padding: 3px 6px; gap: 3px; }
+  .rod-workspace .toolbar .workspace-control { min-height: 28px; padding: 3px 7px; }
+  .rod-workspace .dom-tools { padding: 5px; gap: 4px; }
+  .rod-workspace .dom-tools input { flex: 1 1 0; width: 0; }
+  .rod-workspace .dom-tools button { flex: none; }
+  .rod-workspace .footer { min-height: 24px; padding: 3px 8px; }
+}
