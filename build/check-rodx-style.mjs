@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("RodX style");
+
 import fs from "node:fs";
 import path from "node:path";
 import postcss from "postcss";
@@ -52,6 +56,9 @@ const violations = findings.filter(({ file, key }) => {
   seen[id] = (seen[id] || 0) + 1;
   return seen[id] > (baseline[id] || 0);
 });
-for (const { file, line, key } of violations) console.error(file + ":" + line + " " + key);
-console.log("[rodx-style] " + findings.length + " style findings; " + violations.length + " new violations.");
+for (const { file, line, key } of violations) log.fail(`${file}:${line}`, key);
+log.summary(violations.length ? "fail" : "success", {
+  Findings: findings.length,
+  Violations: violations.length,
+});
 process.exitCode = violations.length ? 1 : 0;
