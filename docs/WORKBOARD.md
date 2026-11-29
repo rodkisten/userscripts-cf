@@ -4,7 +4,7 @@
 
 - [ ] **GitHub editor typography:** compact 12px default, adjustable 10–20px, iOS editable root remains 16px with smaller visual lines. Manual Safari focus, caret alignment and build verification pending; no viewport zoom restriction.
 
-- [ ] **Release repair (2026-11-29):** run #46278428035 failed in AST Version Plan because the removed dom-inspector entry remained registered. Remove the obsolete registration; the existing inspektor entry remains active. Release verification pending.
+- [ ] **Release repair (2026-11-29):** run #46278428035 failed in AST Version Plan because the removed dom-inspector entry remained registered. Remove the obsolete registration; the existing inspektor entry remains active. Follow-up runs #46279045753 and #46279045623 exposed the obsolete version registry ID; remove it as well. Release verification pending.
 
 ## PR preview deployment
 
