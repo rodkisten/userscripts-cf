@@ -4,6 +4,7 @@ import { Annotation, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { basicSetup } from "codemirror";
+import { editorIntelligence } from "./intelligence.js";
 import { javascript } from "@codemirror/lang-javascript";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
@@ -67,6 +68,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
             doc: original.state.doc.toString(),
             extensions: [
               basicSetup,
+              editorIntelligence(),
               language(path),
               keymap.of([indentWithTab]),
               dark ? oneDark : [],
