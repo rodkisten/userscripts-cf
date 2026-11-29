@@ -665,8 +665,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           closeBrackets(),
           autocompletion(),
           highlightSelectionMatches(),
-          compartmentsRef.current.language.of(html()),
-          compartmentsRef.current.wrap.of(EditorView.lineWrapping),
+          compartmentsRef.current.language.of(getLanguageExtension(filesRef.current.get(activeIdRef.current)?.lang || 'html')),
+          compartmentsRef.current.wrap.of(wordWrap ? EditorView.lineWrapping : []),
           resourcePlugin,
           searchPlugin,
           EditorView.domEventHandlers({
