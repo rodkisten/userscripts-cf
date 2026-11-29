@@ -1,6 +1,11 @@
 import { RingBuffer } from "../../shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "../../shared/inspector/structure";
-import { INSPECTOR_ORIGIN as ORIGIN, INSPECTOR_URL as TARGET, envelope, readCommand } from "../../shared/inspector/protocol";
+import {
+  INSPECTOR_ORIGIN as ORIGIN,
+  INSPECTOR_URL as TARGET,
+  envelope,
+  readCommand,
+} from "../../shared/inspector/protocol";
 import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
 import { observePageConsole } from "../../runtime/console-observer.js";
 import { observePageFetch, observePageXHR } from "../../runtime/network-interceptors.js";
@@ -81,7 +86,10 @@ function selectorFor(node: Element): string {
 
 export default {
   init(ctx: InspectorContext) {
-    if (location.origin === ORIGIN && (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))) {
+    if (
+      location.origin === ORIGIN &&
+      (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))
+    ) {
       return;
     }
 
@@ -191,11 +199,30 @@ export default {
       }
     };
 
-    const pending = { network: new RingBuffer<InspectorEvent>(LIMIT), console: new RingBuffer<InspectorEvent>(LIMIT), events: new RingBuffer<InspectorEvent>(LIMIT) };
-    let captured = 0, sent = 0, batches = 0, flushMs = 0;
+    const pending = {
+      network: new RingBuffer<InspectorEvent>(LIMIT),
+      console: new RingBuffer<InspectorEvent>(LIMIT),
+      events: new RingBuffer<InspectorEvent>(LIMIT),
+    };
+    let captured = 0,
+      sent = 0,
+      batches = 0,
+      flushMs = 0;
     const publishMetrics = () => {
       if (!popup || popup.closed) return;
-      send({ kind: "metrics", session, metrics: { captured, sent, batches, flushMs, sentAt: Date.now(), queued: Object.values(pending).reduce((sum, buffer) => sum + buffer.length, 0), dropped: Object.values(pending).reduce((sum, buffer) => sum + buffer.dropped, 0) } });
+      send({
+        kind: "metrics",
+        session,
+        metrics: {
+          captured,
+          sent,
+          batches,
+          flushMs,
+          sentAt: Date.now(),
+          queued: Object.values(pending).reduce((sum, buffer) => sum + buffer.length, 0),
+          dropped: Object.values(pending).reduce((sum, buffer) => sum + buffer.dropped, 0),
+        },
+      });
     };
     const metricsTimer = setInterval(publishMetrics, 1000);
     let batchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -204,10 +231,14 @@ export default {
       const started = performance.now();
       for (const channel of ["network", "console", "events"] as const) {
         const entries = pending[channel].drain(64);
-        if (entries.length && popup && !popup.closed) { send({ kind: "batch", session, channel, data: entries }); sent += entries.length; batches++; }
+        if (entries.length && popup && !popup.closed) {
+          send({ kind: "batch", session, channel, data: entries });
+          sent += entries.length;
+          batches++;
+        }
       }
       flushMs = performance.now() - started;
-      if (Object.values(pending).some(buffer => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
+      if (Object.values(pending).some((buffer) => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
     };
     const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
       captured++;
@@ -218,7 +249,7 @@ export default {
     const resetPending = () => {
       if (batchTimer !== undefined) clearTimeout(batchTimer);
       batchTimer = undefined;
-      Object.values(pending).forEach(buffer => buffer.clear());
+      Object.values(pending).forEach((buffer) => buffer.clear());
     };
 
     const push = (channel: "console" | "network", entry: InspectorEvent) => {
@@ -232,7 +263,15 @@ export default {
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
       const d = event.detail;
       if (!d || typeof d.name !== "string") return;
-      const entry = { kind: "runtime-event", name: d.name.slice(0, 200), scope: d.scope === "shared" ? "shared" : "local", namespace: String(d.namespace || "").slice(0, 100), transport: d.transport === "broadcast" ? "broadcast" : "document", listeners: typeof d.listeners === "number" ? d.listeners : undefined, time: new Date().toISOString() };
+      const entry = {
+        kind: "runtime-event",
+        name: d.name.slice(0, 200),
+        scope: d.scope === "shared" ? "shared" : "local",
+        namespace: String(d.namespace || "").slice(0, 100),
+        transport: d.transport === "broadcast" ? "broadcast" : "document",
+        listeners: typeof d.listeners === "number" ? d.listeners : undefined,
+        time: new Date().toISOString(),
+      };
       runtimeEvents.push(entry);
 
       enqueue("events", entry);
@@ -240,13 +279,25 @@ export default {
 
     const captureSource = () => {
       const root = document.documentElement.cloneNode(true) as Element;
-      root.querySelectorAll("script, input, textarea, [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]").forEach((node) => node.remove());
+      root
+        .querySelectorAll(
+          "script, input, textarea, [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]",
+        )
+        .forEach((node) => node.remove());
       for (const node of [root, ...Array.from(root.querySelectorAll("*"))]) {
         for (const attr of Array.from(node.attributes)) {
-          if (SECRET.test(attr.name) || /^on/i.test(attr.name) || /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)) node.removeAttribute(attr.name);
+          if (
+            SECRET.test(attr.name) ||
+            /^on/i.test(attr.name) ||
+            /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)
+          )
+            node.removeAttribute(attr.name);
         }
       }
-      return ((document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "") + root.outerHTML).slice(0, 500000);
+      return (
+        (document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "") +
+        root.outerHTML
+      ).slice(0, 500000);
     };
 
     const snapshot = () =>
@@ -269,7 +320,8 @@ export default {
       if (!popup || popup.closed || structureTimer !== undefined) return;
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
-        if (popup && !popup.closed) send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+        if (popup && !popup.closed)
+          send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
       }, 750);
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
@@ -450,9 +502,7 @@ export default {
       }
       if (command.kind === "highlight") {
         try {
-          document
-            .querySelector(command.selector)
-            ?.scrollIntoView({ block: "center", behavior: "smooth" });
+          document.querySelector(command.selector)?.scrollIntoView({ block: "center", behavior: "smooth" });
         } catch {
           /* Invalid selector */
         }
@@ -462,13 +512,15 @@ export default {
     ctx.dock?.register([{ id: "inspektor", label: "Inspektor", run: show }]);
     const host = document.createElement("div");
     host.setAttribute("data-rod-inspektor-launcher", "");
-    host.style.cssText = "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
+    host.style.cssText =
+      "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
     const shadow = host.attachShadow({ mode: "open" });
     const launcher = document.createElement("button");
     launcher.type = "button";
     launcher.textContent = "⌘";
     launcher.setAttribute("aria-label", "Abrir Inspektor");
-    launcher.style.cssText = "all:initial;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#18181b;color:white;border:1px solid #52525b;font:20px system-ui;cursor:pointer;touch-action:none;pointer-events:auto;user-select:none;";
+    launcher.style.cssText =
+      "all:initial;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#18181b;color:white;border:1px solid #52525b;font:20px system-ui;cursor:pointer;touch-action:none;pointer-events:auto;user-select:none;";
     shadow.append(launcher);
     const key = "rod-inspektor-launcher-position";
     const place = (x: number, y: number) => {
@@ -482,21 +534,32 @@ export default {
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(saved.x, saved.y);
-      } catch { /* Storage unavailable. */ }
+      } catch {
+        /* Storage unavailable. */
+      }
     };
-    let gesture: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    let gesture: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null =
+      null;
     let suppressClick = false;
     launcher.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.stopPropagation();
       const rect = host.getBoundingClientRect();
-      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
+      gesture = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: rect.left,
+        top: rect.top,
+        moved: false,
+      };
       suppressClick = false;
       launcher.setPointerCapture(event.pointerId);
     });
     launcher.addEventListener("pointermove", (event) => {
       if (!gesture || gesture.id !== event.pointerId) return;
-      const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+      const dx = event.clientX - gesture.x,
+        dy = event.clientY - gesture.y;
       if (Math.hypot(dx, dy) > 6) gesture.moved = true;
       if (gesture.moved) place(gesture.left + dx, gesture.top + dy);
     });
@@ -506,15 +569,23 @@ export default {
       suppressClick = gesture.moved;
       if (gesture.moved) {
         const rect = host.getBoundingClientRect();
-        try { localStorage.setItem(key, JSON.stringify({ x: rect.left, y: rect.top })); } catch { /* Storage unavailable. */ }
+        try {
+          localStorage.setItem(key, JSON.stringify({ x: rect.left, y: rect.top }));
+        } catch {
+          /* Storage unavailable. */
+        }
       }
       gesture = null;
     });
-    launcher.addEventListener("pointercancel", () => { gesture = null; suppressClick = true; });
+    launcher.addEventListener("pointercancel", () => {
+      gesture = null;
+      suppressClick = true;
+    });
     launcher.addEventListener("click", (event) => {
       event.stopPropagation();
       if (!suppressClick || event.detail === 0) {
-        if (visible) hide(); else show();
+        if (visible) hide();
+        else show();
       }
       suppressClick = false;
     });
