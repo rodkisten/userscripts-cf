@@ -1,5 +1,23 @@
 import { Drawer } from "vaul";
-import { ArrowLeft, PanelLeft, Code2, Network, Terminal, Activity, Settings, GitBranch, Search, Wand2, WrapText, ChevronsDownUp, ChevronsUpDown, Copy, Link2, FolderOpen, Download } from "lucide-react";
+import {
+  ArrowLeft,
+  PanelLeft,
+  Code2,
+  Network,
+  Terminal,
+  Activity,
+  Settings,
+  GitBranch,
+  Search,
+  Wand2,
+  WrapText,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Copy,
+  Link2,
+  FolderOpen,
+  Download,
+} from "lucide-react";
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import { structureDocument, reconcileStructure } from "../../src/shared/inspector/structure";
 import { readPayload } from "../../src/shared/inspector/protocol";
@@ -8,32 +26,59 @@ import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
 import workspaceCss from "./workspace.css?inline";
-import { customHighlightStyle, getLanguageExtension, refreshDecorationEffect, searchRefreshEffect } from "./editor";
+import {
+  customHighlightStyle,
+  getLanguageExtension,
+  refreshDecorationEffect,
+  searchRefreshEffect,
+} from "./editor";
 import { VirtualDomTree } from "./VirtualDomTree";
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { EditorState, Compartment } from '@codemirror/state';
-import { EditorView, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine, keymap, ViewPlugin, Decoration } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { foldGutter, foldKeymap, foldAll, unfoldAll, bracketMatching, indentOnInput } from '@codemirror/language';
-import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from '@tanstack/virtual-core';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { EditorState, Compartment } from "@codemirror/state";
+import {
+  EditorView,
+  lineNumbers,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  drawSelection,
+  highlightActiveLine,
+  keymap,
+  ViewPlugin,
+  Decoration,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import {
+  foldGutter,
+  foldKeymap,
+  foldAll,
+  unfoldAll,
+  bracketMatching,
+  indentOnInput,
+} from "@codemirror/language";
+import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import {
+  autocompletion,
+  completionKeymap,
+  closeBrackets,
+  closeBracketsKeymap,
+} from "@codemirror/autocomplete";
+import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from "@tanstack/virtual-core";
 
 // ============================================================================
 // CONSTANTS & PURE HELPERS (Functional Core)
 // ============================================================================
 
-const ROOT_ID = '__root__';
+const ROOT_ID = "__root__";
 const LIMITS = { files: 80, depth: 3, bytes: 2500000, timeout: 16000, concurrent: 4 };
-const PRETTIER_BASE = 'https://unpkg.com/prettier@3.6.2';
+const PRETTIER_BASE = "https://unpkg.com/prettier@3.6.2";
 const EXT_FOR = {
-  javascript: 'js',
-  typescript: 'ts',
-  html: 'html',
-  css: 'css',
-  json: 'json',
-  markdown: 'md',
-  text: 'txt',
+  javascript: "js",
+  typescript: "ts",
+  html: "html",
+  css: "css",
+  json: "json",
+  markdown: "md",
+  text: "txt",
 };
 
 const prettierLoads = new Map();
@@ -43,19 +88,34 @@ function loadScript(url) {
     prettierLoads.set(
       url,
       new Promise((resolve, reject) => {
-        const script = document.createElement('script');
+        const script = document.createElement("script");
         script.src = url;
         script.async = true;
         script.onload = resolve;
         script.onerror = () => reject(new Error(`Falha no carregamento de ${url}`));
         document.head.appendChild(script);
-      })
+      }),
     );
   }
   return prettierLoads.get(url);
 }
 
-import { decodeBase64Utf8, encodeBase64UrlUtf8, parseHash, detectLanguage, langFromName, resolveLanguage, safeHttpUrl, filenameFromUrl, shortOrigin, htmlBase, referencesFor, domCssPath, domPath, domByPath } from "./helpers";
+import {
+  decodeBase64Utf8,
+  encodeBase64UrlUtf8,
+  parseHash,
+  detectLanguage,
+  langFromName,
+  resolveLanguage,
+  safeHttpUrl,
+  filenameFromUrl,
+  shortOrigin,
+  htmlBase,
+  referencesFor,
+  domCssPath,
+  domPath,
+  domByPath,
+} from "./helpers";
 
 // ============================================================================
 // CODEMIRROR EXTENSIONS & THEME
@@ -70,53 +130,71 @@ import { decodeBase64Utf8, encodeBase64UrlUtf8, parseHash, detectLanguage, langF
 // ============================================================================
 
 export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
-  const defaultBaseUrl = useMemo(() => window.location.href.split('#')[0], []);
+  const defaultBaseUrl = useMemo(() => window.location.href.split("#")[0], []);
 
-  const { filesMap, setFilesMap, openTabs, setOpenTabs, activeId, setActiveId, explicitBase, setExplicitBase, fileFilter, setFileFilter, baseUrlInput, setBaseUrlInput, openUrlInput, setOpenUrlInput } = useProjectState(defaultBaseUrl, ROOT_ID);
+  const {
+    filesMap,
+    setFilesMap,
+    openTabs,
+    setOpenTabs,
+    activeId,
+    setActiveId,
+    explicitBase,
+    setExplicitBase,
+    fileFilter,
+    setFileFilter,
+    baseUrlInput,
+    setBaseUrlInput,
+    openUrlInput,
+    setOpenUrlInput,
+  } = useProjectState(defaultBaseUrl, ROOT_ID);
   // Editor & UI State
   const [wordWrap, setWordWrap] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
+  const [toastMsg, setToastMsg] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
-  const [editorMode, setEditorMode] = useState('cm6'); // 'cm6' | 'fallback'
+  const [editorMode, setEditorMode] = useState("cm6"); // 'cm6' | 'fallback'
 
   // Search State
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchResultsOpen, setSearchResultsOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
   const [searchRegex, setSearchRegex] = useState(false);
   const [searchMatches, setSearchMatches] = useState([]);
   const [searchIndex, setSearchIndex] = useState(-1);
-  const [searchError, setSearchError] = useState('');
+  const [searchError, setSearchError] = useState("");
 
   // Inspector State
-  const [inspectorTab, setInspectorTab] = useState('source'); // 'dom' | 'source' | 'network' | 'console' | 'diagnostics'
+  const [inspectorTab, setInspectorTab] = useState("source"); // 'dom' | 'source' | 'network' | 'console' | 'diagnostics'
   const [networkEvents, setNetworkEvents] = useState([]);
   const [consoleEvents, setConsoleEvents] = useState([]);
   const [runtimeEvents, setRuntimeEvents] = useState([]);
   const [eventsPaused, setEventsPaused] = useState(false);
   const eventsPausedRef = useRef(false);
-  const toggleEvents = () => { eventsPausedRef.current = !eventsPausedRef.current; setEventsPaused(eventsPausedRef.current); };
+  const toggleEvents = () => {
+    eventsPausedRef.current = !eventsPausedRef.current;
+    setEventsPaused(eventsPausedRef.current);
+  };
   const [diagnosticsData, setDiagnosticsData] = useState(null);
   const [transportMetrics, setTransportMetrics] = useState(null);
   const lastContact = useRef(0);
-  const [connection, setConnection] = useState('waiting');
+  const [connection, setConnection] = useState("waiting");
 
   // DOM Inspector State
   const [domDoc, setDomDoc] = useState(null);
-  const [domQuery, setDomQuery] = useState('');
+  const [domQuery, setDomQuery] = useState("");
   const [remoteSelection, setRemoteSelection] = useState(null);
-  const openerOriginRef = useRef('');
+  const openerOriginRef = useRef("");
   const remoteDocRef = useRef<Document | null>(null);
   const [domRevision, setDomRevision] = useState(0);
   const domDocRef = useRef(domDoc);
   domDocRef.current = domDoc;
   const [domSelectedNode, setDomSelectedNode] = useState(null);
   const [domExpandedNodes, setDomExpandedNodes] = useState(() => new Set());
-  const [domNodeCount, setDomNodeCount] = useState('0 nós');
+  const [domNodeCount, setDomNodeCount] = useState("0 nós");
 
   // Mutable Refs for Async / CodeMirror Sync
   const filesRef = useRef(filesMap);
@@ -142,24 +220,24 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const abortControllersRef = useRef(new Set());
   const scanTimersRef = useRef(new Map());
   const toastTimerRef = useRef(0);
-  const inspectorSessionRef = useRef('');
-  const lastReceivedHashRef = useRef('');
+  const inspectorSessionRef = useRef("");
+  const lastReceivedHashRef = useRef("");
 
   const activeFile = filesMap.get(activeId) || {
     id: ROOT_ID,
-    name: 'index.html',
-    kind: 'root',
-    url: '',
-    source: 'local',
-    lang: 'auto',
-    content: '',
+    name: "index.html",
+    kind: "root",
+    url: "",
+    source: "local",
+    lang: "auto",
+    content: "",
     refs: [],
-    status: 'loaded',
+    status: "loaded",
     depth: 0,
     dirty: false,
     selection: 0,
     scrollTop: 0,
-    error: '',
+    error: "",
   };
 
   // Toast helper
@@ -189,7 +267,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       setFilesMap((prev) => {
         const next = new Map(prev);
         const current = next.get(file.id);
-        if (current) next.set(file.id, { ...current, status: 'loading', error: '' });
+        if (current) next.set(file.id, { ...current, status: "loading", error: "" });
         return next;
       });
 
@@ -199,19 +277,20 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
       try {
         const response = await fetch(file.url, {
-          method: 'GET',
-          mode: 'cors',
-          credentials: 'omit',
-          cache: 'default',
-          redirect: 'follow',
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          cache: "default",
+          redirect: "follow",
           signal: controller.signal,
-          headers: { Accept: 'text/plain, text/javascript, text/css, text/html, */*;q=0.6' },
+          headers: { Accept: "text/plain, text/javascript, text/css, text/html, */*;q=0.6" },
         });
         if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
-        const length = Number(response.headers.get('content-length') || '0');
-        if (length > LIMITS.bytes) throw new Error(`Arquivo maior que ${Math.round(LIMITS.bytes / 1000000)} MB`);
+        const length = Number(response.headers.get("content-length") || "0");
+        if (length > LIMITS.bytes)
+          throw new Error(`Arquivo maior que ${Math.round(LIMITS.bytes / 1000000)} MB`);
         const code = await response.text();
-        if (code.length > LIMITS.bytes) throw new Error('Arquivo muito grande para abrir');
+        if (code.length > LIMITS.bytes) throw new Error("Arquivo muito grande para abrir");
         if (version !== projectVersionRef.current) return;
 
         setFilesMap((prev) => {
@@ -221,7 +300,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           const updated = {
             ...current,
             content: current.dirty ? current.content : code,
-            status: 'loaded',
+            status: "loaded",
           };
           updated.refs = referencesFor(updated, explicitBaseRef.current, defaultBaseUrl);
           next.set(file.id, updated);
@@ -234,17 +313,17 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               id: ref.url,
               url: ref.url,
               name: filenameFromUrl(ref.url),
-              source: 'remote',
+              source: "remote",
               kind: ref.kind,
-              lang: langFromName(ref.url, ref.kind === 'css' ? 'css' : 'javascript'),
-              content: '',
+              lang: langFromName(ref.url, ref.kind === "css" ? "css" : "javascript"),
+              content: "",
               refs: [],
-              status: 'queued',
+              status: "queued",
               depth: updated.depth + 1,
               dirty: false,
               selection: 0,
               scrollTop: 0,
-              error: '',
+              error: "",
               generation: version,
             };
             next.set(remote.id, remote);
@@ -261,16 +340,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       } catch (error) {
         if (version !== projectVersionRef.current) return;
         const errorMsg =
-          error?.name === 'AbortError'
-            ? 'Tempo limite de leitura excedido'
+          error?.name === "AbortError"
+            ? "Tempo limite de leitura excedido"
             : error instanceof TypeError
-            ? 'Rede ou CORS: servidor não permite leitura cross-origin'
-            : String(error?.message || error);
+              ? "Rede ou CORS: servidor não permite leitura cross-origin"
+              : String(error?.message || error);
 
         setFilesMap((prev) => {
           const next = new Map(prev);
           const current = next.get(file.id);
-          if (current) next.set(file.id, { ...current, status: 'error', error: errorMsg });
+          if (current) next.set(file.id, { ...current, status: "error", error: errorMsg });
           return next;
         });
 
@@ -288,7 +367,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     while (activeFetchesRef.current < LIMITS.concurrent && fetchQueueRef.current.length > 0) {
       const task = fetchQueueRef.current.shift();
       const file = filesRef.current.get(task.id);
-      if (!file || file.status !== 'queued' || task.version !== projectVersionRef.current) continue;
+      if (!file || file.status !== "queued" || task.version !== projectVersionRef.current) continue;
       activeFetchesRef.current++;
       void processNext(file, task.version);
     }
@@ -311,17 +390,17 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             id: ref.url,
             url: ref.url,
             name: filenameFromUrl(ref.url),
-            source: 'remote',
+            source: "remote",
             kind: ref.kind,
-            lang: langFromName(ref.url, ref.kind === 'css' ? 'css' : 'javascript'),
-            content: '',
+            lang: langFromName(ref.url, ref.kind === "css" ? "css" : "javascript"),
+            content: "",
             refs: [],
-            status: 'queued',
+            status: "queued",
             depth: target.depth + 1,
             dirty: false,
             selection: 0,
             scrollTop: 0,
-            error: '',
+            error: "",
             generation: projectVersionRef.current,
           };
           next.set(remote.id, remote);
@@ -335,7 +414,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       }
       window.setTimeout(runFetchQueue, 0);
     },
-    [defaultBaseUrl, runFetchQueue]
+    [defaultBaseUrl, runFetchQueue],
   );
 
   const scheduleScan = useCallback(
@@ -343,13 +422,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       window.clearTimeout(scanTimersRef.current.get(fileId));
       scanTimersRef.current.set(
         fileId,
-        window.setTimeout(() => {
-          scanTimersRef.current.delete(fileId);
-          scanFileAndEnqueue(fileId, content);
-        }, immediate ? 0 : 240)
+        window.setTimeout(
+          () => {
+            scanTimersRef.current.delete(fileId);
+            scanFileAndEnqueue(fileId, content);
+          },
+          immediate ? 0 : 240,
+        ),
       );
     },
-    [scanFileAndEnqueue]
+    [scanFileAndEnqueue],
   );
 
   // ==========================================================================
@@ -405,7 +487,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         fb.scrollTop = target.scrollTop || 0;
       }
     },
-    [saveActiveEditorState]
+    [saveActiveEditorState],
   );
 
   const closeTab = useCallback(
@@ -422,7 +504,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         return next;
       });
     },
-    [switchFile]
+    [switchFile],
   );
 
   const openReference = useCallback(
@@ -430,24 +512,24 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       if (!filesRef.current.has(ref.url)) {
         const owner = filesRef.current.get(activeIdRef.current);
         if (!owner || filesRef.current.size >= LIMITS.files) {
-          showToast('Limite de arquivos atingido.');
+          showToast("Limite de arquivos atingido.");
           return;
         }
         const remote = {
           id: ref.url,
           url: ref.url,
           name: filenameFromUrl(ref.url),
-          source: 'remote',
+          source: "remote",
           kind: ref.kind,
-          lang: langFromName(ref.url, ref.kind === 'css' ? 'css' : 'javascript'),
-          content: '',
+          lang: langFromName(ref.url, ref.kind === "css" ? "css" : "javascript"),
+          content: "",
           refs: [],
-          status: 'queued',
+          status: "queued",
           depth: owner.depth + 1,
           dirty: false,
           selection: 0,
           scrollTop: 0,
-          error: '',
+          error: "",
           generation: projectVersionRef.current,
         };
         setFilesMap((prev) => {
@@ -460,11 +542,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       }
       window.setTimeout(() => switchFile(ref.url), 0);
     },
-    [runFetchQueue, showToast, switchFile]
+    [runFetchQueue, showToast, switchFile],
   );
 
   const loadDomTree = useCallback((htmlCode) => {
-    const parsed = new DOMParser().parseFromString(htmlCode, 'text/html');
+    const parsed = new DOMParser().parseFromString(htmlCode, "text/html");
     setDomDoc(parsed);
     const rootEl = parsed.documentElement;
     if (rootEl) {
@@ -474,44 +556,47 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       setDomExpandedNodes(new Set());
       setDomSelectedNode(null);
     }
-    setDomNodeCount(`${parsed.querySelectorAll('*').length.toLocaleString('pt-BR')} nós`);
+    setDomNodeCount(`${parsed.querySelectorAll("*").length.toLocaleString("pt-BR")} nós`);
   }, []);
 
   const resetProject = useCallback(
     (code, options = {}) => {
       projectVersionRef.current += 1;
       cancelAllFetches();
-      const newExplicitBase = options.base || '';
+      const newExplicitBase = options.base || "";
       setExplicitBase(newExplicitBase);
       if (newExplicitBase) setBaseUrlInput(newExplicitBase);
 
       const detected = detectLanguage(code);
-      const name = options.name || (detected === 'html' ? 'index.html' : `codigo.${EXT_FOR[detected] || 'txt'}`);
+      const name =
+        options.name || (detected === "html" ? "index.html" : `codigo.${EXT_FOR[detected] || "txt"}`);
       const lang =
-        options.lang && options.lang !== 'auto'
+        options.lang && options.lang !== "auto"
           ? options.lang
           : options.name
-          ? langFromName(name, detected)
-          : detected;
+            ? langFromName(name, detected)
+            : detected;
 
       const rootFile = {
         id: ROOT_ID,
         name,
-        kind: 'root',
-        url: '',
-        source: 'local',
+        kind: "root",
+        url: "",
+        source: "local",
         lang,
         content: code,
         refs: [],
-        status: 'loaded',
+        status: "loaded",
         depth: 0,
         dirty: false,
         selection: 0,
         scrollTop: 0,
-        error: '',
+        error: "",
         generation: projectVersionRef.current,
       };
-      rootFile.refs = options.inspectorSnapshot ? [] : referencesFor(rootFile, newExplicitBase, defaultBaseUrl);
+      rootFile.refs = options.inspectorSnapshot
+        ? []
+        : referencesFor(rootFile, newExplicitBase, defaultBaseUrl);
 
       const initialMap = new Map([[ROOT_ID, rootFile]]);
       for (const ref of rootFile.refs) {
@@ -521,17 +606,17 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           id: ref.url,
           url: ref.url,
           name: filenameFromUrl(ref.url),
-          source: 'remote',
+          source: "remote",
           kind: ref.kind,
-          lang: langFromName(ref.url, ref.kind === 'css' ? 'css' : 'javascript'),
-          content: '',
+          lang: langFromName(ref.url, ref.kind === "css" ? "css" : "javascript"),
+          content: "",
           refs: [],
-          status: 'queued',
+          status: "queued",
           depth: 1,
           dirty: false,
           selection: 0,
           scrollTop: 0,
-          error: '',
+          error: "",
           generation: projectVersionRef.current,
         };
         initialMap.set(remote.id, remote);
@@ -561,7 +646,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       if (!options.skipDomTree) loadDomTree(code);
       if (!options.inspectorSnapshot) window.setTimeout(runFetchQueue, 0);
     },
-    [cancelAllFetches, defaultBaseUrl, loadDomTree, runFetchQueue]
+    [cancelAllFetches, defaultBaseUrl, loadDomTree, runFetchQueue],
   );
 
   // ==========================================================================
@@ -569,7 +654,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // ==========================================================================
 
   useEffect(() => {
-    if (inspectorTab !== 'source' || !editorContainerRef.current) return;
+    if (inspectorTab !== "source" || !editorContainerRef.current) return;
 
     const resourcePlugin = ViewPlugin.fromClass(
       class {
@@ -595,15 +680,15 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             if (!editor.visibleRanges.some(({ from, to }) => ref.from < to && ref.to > from)) continue;
             marks.push(
               Decoration.mark({
-                class: 'cm-resource-link',
-                attributes: { 'data-resource-url': ref.url, title: `Abrir ${ref.raw} no explorador` },
-              }).range(ref.from, ref.to)
+                class: "cm-resource-link",
+                attributes: { "data-resource-url": ref.url, title: `Abrir ${ref.raw} no explorador` },
+              }).range(ref.from, ref.to),
             );
           }
           return marks.length ? Decoration.set(marks, true) : Decoration.none;
         }
       },
-      { decorations: (plugin) => plugin.decorations }
+      { decorations: (plugin) => plugin.decorations },
     );
 
     const searchPlugin = ViewPlugin.fromClass(
@@ -632,20 +717,20 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               if (match.from >= match.to) continue;
               marks.push(
                 Decoration.mark({
-                  class: i === index ? 'cm-search-current' : 'cm-search-match',
-                }).range(match.from, match.to)
+                  class: i === index ? "cm-search-current" : "cm-search-match",
+                }).range(match.from, match.to),
               );
             }
           }
           return marks.length ? Decoration.set(marks, true) : Decoration.none;
         }
       },
-      { decorations: (plugin) => plugin.decorations }
+      { decorations: (plugin) => plugin.decorations },
     );
 
     try {
       const startState = EditorState.create({
-        doc: filesRef.current.get(activeIdRef.current)?.content || '',
+        doc: filesRef.current.get(activeIdRef.current)?.content || "",
         extensions: [
           lineNumbers(),
           highlightActiveLineGutter(),
@@ -655,9 +740,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           history(),
           foldGutter({
             markerDOM(open) {
-              const mark = document.createElement('span');
-              mark.textContent = open ? '⌄' : '›';
-              mark.setAttribute('aria-label', open ? 'Recolher' : 'Expandir');
+              const mark = document.createElement("span");
+              mark.textContent = open ? "⌄" : "›";
+              mark.setAttribute("aria-label", open ? "Recolher" : "Expandir");
               return mark;
             },
           }),
@@ -667,22 +752,26 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           closeBrackets(),
           autocompletion(),
           highlightSelectionMatches(),
-          compartmentsRef.current.language.of(getLanguageExtension(filesRef.current.get(activeIdRef.current)?.lang || 'html')),
+          compartmentsRef.current.language.of(
+            getLanguageExtension(filesRef.current.get(activeIdRef.current)?.lang || "html"),
+          ),
           compartmentsRef.current.wrap.of(wordWrap ? EditorView.lineWrapping : []),
           resourcePlugin,
           searchPlugin,
           EditorView.domEventHandlers({
             click(event) {
-              const el = event.target instanceof Element ? event.target.closest('.cm-resource-link') : null;
-              const url = el?.getAttribute('data-resource-url');
+              const el = event.target instanceof Element ? event.target.closest(".cm-resource-link") : null;
+              const url = el?.getAttribute("data-resource-url");
               if (!url) return false;
               const owner = filesRef.current.get(activeIdRef.current);
-              const currentDoc = cmViewRef.current?.state.doc.toString() || '';
+              const currentDoc = cmViewRef.current?.state.doc.toString() || "";
               const ref =
                 owner?.refs.find((entry) => entry.url === url) ||
-                referencesFor({ ...owner, content: currentDoc }, explicitBaseRef.current, defaultBaseUrl).find(
-                  (entry) => entry.url === url
-                );
+                referencesFor(
+                  { ...owner, content: currentDoc },
+                  explicitBaseRef.current,
+                  defaultBaseUrl,
+                ).find((entry) => entry.url === url);
               if (!ref) return false;
               event.preventDefault();
               openReference(ref);
@@ -719,12 +808,12 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           }),
           EditorView.theme(
             {
-              '&': { backgroundColor: 'var(--bg)', color: 'var(--text)' },
-              '.cm-content': { minHeight: '100%' },
-              '.cm-cursor': { borderLeftColor: 'var(--accent)' },
-              '.cm-focused': { outline: 'none' },
+              "&": { backgroundColor: "var(--bg)", color: "var(--text)" },
+              ".cm-content": { minHeight: "100%" },
+              ".cm-cursor": { borderLeftColor: "var(--accent)" },
+              ".cm-focused": { outline: "none" },
             },
-            { dark: true }
+            { dark: true },
           ),
         ],
       });
@@ -734,16 +823,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         parent: editorContainerRef.current,
       });
       cmViewRef.current = view;
-      setEditorMode('cm6');
+      setEditorMode("cm6");
 
       return () => {
         view.destroy();
         cmViewRef.current = null;
       };
     } catch (error) {
-      console.error('CodeMirror error:', error);
-      setEditorMode('fallback');
-      showToast('CodeMirror não carregou. Modo texto ativo.');
+      console.error("CodeMirror error:", error);
+      setEditorMode("fallback");
+      showToast("CodeMirror não carregou. Modo texto ativo.");
     }
   }, [defaultBaseUrl, openReference, scheduleScan, showToast, inspectorTab]);
 
@@ -755,16 +844,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     async (inputUrl) => {
       const url = safeHttpUrl(inputUrl, defaultBaseUrl);
       if (!url) {
-        showToast('Informe uma URL HTTP(S) válida.');
+        showToast("Informe uma URL HTTP(S) válida.");
         return;
       }
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), LIMITS.timeout);
       try {
-        const response = await fetch(url, { credentials: 'omit', mode: 'cors', signal: controller.signal });
+        const response = await fetch(url, { credentials: "omit", mode: "cors", signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const text = await response.text();
-        resetProject(text, { name: filenameFromUrl(url) || 'index.html', lang: 'html', base: url });
+        resetProject(text, { name: filenameFromUrl(url) || "index.html", lang: "html", base: url });
         setSidebarOpen(false);
       } catch (error) {
         showToast(`Erro ao abrir URL (CORS): ${error?.message || error}`);
@@ -772,7 +861,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         window.clearTimeout(timeout);
       }
     },
-    [defaultBaseUrl, resetProject, showToast]
+    [defaultBaseUrl, resetProject, showToast],
   );
 
   useEffect(() => {
@@ -788,11 +877,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       resetProject(hashPayload.code, hashPayload);
       lastReceivedHashRef.current = window.location.hash;
     } else if (hashPayload?.url) {
-      resetProject(defaultHtml, { lang: 'html', name: 'index.html' });
+      resetProject(defaultHtml, { lang: "html", name: "index.html" });
       lastReceivedHashRef.current = window.location.hash;
       void openHtmlUrl(hashPayload.url);
     } else {
-      resetProject(defaultHtml, { lang: 'html', name: 'index.html' });
+      resetProject(defaultHtml, { lang: "html", name: "index.html" });
     }
 
     const handleHashChange = () => {
@@ -803,7 +892,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         lastReceivedHashRef.current = window.location.hash;
         if (payload.code !== null) {
           resetProject(payload.code, payload);
-          showToast('Código recebido.');
+          showToast("Código recebido.");
         } else if (payload.url) {
           void openHtmlUrl(payload.url);
         }
@@ -812,8 +901,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       }
     };
 
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
   }, [openHtmlUrl, resetProject, showToast]);
 
   // Rod Inspector Window PostMessage Bridge
@@ -829,10 +918,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       const payload = readPayload(event.data);
       if (!payload) return;
 
-      if (payload.kind === 'snapshot' || payload.session === inspectorSessionRef.current) { lastContact.current = Date.now(); setConnection('connected'); }
-      if (payload.kind === 'metrics' && payload.session === inspectorSessionRef.current) { setTransportMetrics(payload.metrics); return; }
-      if (payload.kind === 'selection' && payload.session === inspectorSessionRef.current) {
-        setInspectorTab('dom');
+      if (payload.kind === "snapshot" || payload.session === inspectorSessionRef.current) {
+        lastContact.current = Date.now();
+        setConnection("connected");
+      }
+      if (payload.kind === "metrics" && payload.session === inspectorSessionRef.current) {
+        setTransportMetrics(payload.metrics);
+        return;
+      }
+      if (payload.kind === "selection" && payload.session === inspectorSessionRef.current) {
+        setInspectorTab("dom");
         setRemoteSelection({ selector: payload.selector, tag: payload.tag, attributes: payload.attributes });
         const domDoc = domDocRef.current;
         if (domDoc?.documentElement) {
@@ -840,7 +935,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           try {
             if (payload.selector) target = domDoc.querySelector(payload.selector);
           } catch {}
-          const resolved = target || (Array.isArray(payload.path) ? domByPath(payload.path, domDoc.documentElement) : null);
+          const resolved =
+            target || (Array.isArray(payload.path) ? domByPath(payload.path, domDoc.documentElement) : null);
           if (resolved) {
             const chain = new Set();
             let curr = resolved;
@@ -856,15 +952,15 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         return;
       }
 
-      if (payload.kind === 'snapshot') {
+      if (payload.kind === "snapshot") {
         if (inspectorSessionRef.current && payload.session !== inspectorSessionRef.current) return;
         openerOriginRef.current = event.origin;
-        inspectorSessionRef.current = payload.session || '';
+        inspectorSessionRef.current = payload.session || "";
         if (payload.html) {
           resetProject(payload.html, {
-            lang: 'html',
-            name: 'index.html',
-            base: payload.url || '',
+            lang: "html",
+            name: "index.html",
+            base: payload.url || "",
             inspectorSnapshot: true,
             skipDomTree: Boolean(payload.structure),
           });
@@ -874,50 +970,63 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           remoteDocRef.current = structure;
           setDomDoc(structure);
           setDomExpandedNodes(new Set([structure.documentElement]));
-          setInspectorTab('dom');
+          setInspectorTab("dom");
         }
         setDiagnosticsData({
           url: payload.url,
           title: payload.title,
           time: payload.time,
           userAgent: payload.userAgent,
-          htmlLength: (payload.html || '').length,
+          htmlLength: (payload.html || "").length,
           domExported: Boolean(payload.html || payload.structure),
         });
         setNetworkEvents((payload.network || []).slice(-600));
         setConsoleEvents((payload.console || []).slice(-600));
         setRuntimeEvents((Array.isArray(payload.events) ? payload.events : []).slice(-600));
-      } else if (payload.kind === 'structure' && payload.session === inspectorSessionRef.current) {
-        const next = remoteDocRef.current ? reconcileStructure(remoteDocRef.current, payload.structure) : structureDocument(payload.structure);
+      } else if (payload.kind === "structure" && payload.session === inspectorSessionRef.current) {
+        const next = remoteDocRef.current
+          ? reconcileStructure(remoteDocRef.current, payload.structure)
+          : structureDocument(payload.structure);
         remoteDocRef.current = next;
         setDomDoc(next);
-        setDomRevision(value => value + 1);
-        setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
-        setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
-      } else if ((payload.kind === 'event' || payload.kind === 'batch') && payload.session === inspectorSessionRef.current) {
-        const entries = payload.kind === 'batch' ? payload.data : [payload.data];
-        if (payload.channel === 'network') {
+        setDomRevision((value) => value + 1);
+        setDomExpandedNodes(
+          (previous) => new Set([...previous].filter((node) => next.contains(node as Node))),
+        );
+        setDomSelectedNode((previous) => (previous && next.contains(previous) ? previous : null));
+      } else if (
+        (payload.kind === "event" || payload.kind === "batch") &&
+        payload.session === inspectorSessionRef.current
+      ) {
+        const entries = payload.kind === "batch" ? payload.data : [payload.data];
+        if (payload.channel === "network") {
           setNetworkEvents((prev) => [...prev, ...entries].slice(-600));
-        } else if (payload.channel === 'events') {
-          if (!eventsPausedRef.current) setRuntimeEvents(prev => [...prev, ...entries].slice(-600));
-        } else if (payload.channel === 'console') {
+        } else if (payload.channel === "events") {
+          if (!eventsPausedRef.current) setRuntimeEvents((prev) => [...prev, ...entries].slice(-600));
+        } else if (payload.channel === "console") {
           setConsoleEvents((prev) => [...prev, ...entries].slice(-600));
         }
       }
     };
 
-    window.addEventListener('message', handleMessage);
+    window.addEventListener("message", handleMessage);
     if (window.opener) {
-      window.opener.postMessage({ rodInspector: 1, kind: 'ready' }, '*');
+      window.opener.postMessage({ rodInspector: 1, kind: "ready" }, "*");
     }
     const heartbeat = window.setInterval(() => {
-      if (!window.opener || window.opener.closed) { setConnection('disconnected'); return; }
+      if (!window.opener || window.opener.closed) {
+        setConnection("disconnected");
+        return;
+      }
       if (Date.now() - lastContact.current > 5000) {
-        setConnection('reconnecting');
-        window.opener.postMessage({ rodInspector: 1, kind: 'ready' }, openerOriginRef.current || '*');
+        setConnection("reconnecting");
+        window.opener.postMessage({ rodInspector: 1, kind: "ready" }, openerOriginRef.current || "*");
       }
     }, 3000);
-    return () => { window.clearInterval(heartbeat); window.removeEventListener('message', handleMessage); };
+    return () => {
+      window.clearInterval(heartbeat);
+      window.removeEventListener("message", handleMessage);
+    };
   }, [resetProject]);
 
   // ==========================================================================
@@ -936,7 +1045,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         cmViewRef.current.dispatch({
           selection: { anchor: from, head: to },
           effects: [
-            EditorView.scrollIntoView(from, { y: 'center', x: 'center', yMargin: 65, xMargin: 30 }),
+            EditorView.scrollIntoView(from, { y: "center", x: "center", yMargin: 65, xMargin: 30 }),
             searchRefreshEffect.of(null),
           ],
         });
@@ -944,18 +1053,18 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         const fb = fallbackTextareaRef.current;
         fb.setSelectionRange(from, to);
         const before = fb.value.slice(0, from);
-        const line = before.split('\n').length - 1;
+        const line = before.split("\n").length - 1;
         fb.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(fb).lineHeight) - fb.clientHeight / 2);
       }
     },
-    [searchMatches]
+    [searchMatches],
   );
 
   useEffect(() => {
     if (!searchOpen) {
       setSearchMatches([]);
       setSearchIndex(-1);
-      setSearchError('');
+      setSearchError("");
       searchStateRef.current = { matches: [], index: -1 };
       cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
       return;
@@ -965,7 +1074,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       if (!searchQuery) {
         setSearchMatches([]);
         setSearchIndex(-1);
-        setSearchError('');
+        setSearchError("");
         searchStateRef.current = { matches: [], index: -1 };
         cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
         return;
@@ -974,8 +1083,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
       const found = [];
       try {
-        const flags = searchCaseSensitive ? 'g' : 'gi';
-        const pattern = searchRegex ? searchQuery : searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const flags = searchCaseSensitive ? "g" : "gi";
+        const pattern = searchRegex ? searchQuery : searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const regex = new RegExp(pattern, flags);
         let match;
         while ((match = regex.exec(code)) && found.length < 20000) {
@@ -985,7 +1094,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           }
           found.push({ from: match.index, to: match.index + match[0].length });
         }
-        setSearchError('');
+        setSearchError("");
         setSearchMatches(found);
 
         const head = cmViewRef.current ? cmViewRef.current.state.selection.main.head : 0;
@@ -999,7 +1108,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           goToSearchResult(chosenIdx, found);
         }
       } catch {
-        setSearchError('Regex inválida');
+        setSearchError("Regex inválida");
         setSearchMatches([]);
         setSearchIndex(-1);
         searchStateRef.current = { matches: [], index: -1 };
@@ -1071,16 +1180,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const handleFormatCode = async () => {
     const lang = resolveLanguage(activeFile, activeFile.lang);
     const cfg = {
-      javascript: { parser: 'babel', plugins: ['babel', 'estree', 'html', 'postcss'] },
-      typescript: { parser: 'typescript', plugins: ['typescript', 'estree', 'html', 'postcss'] },
-      html: { parser: 'html', plugins: ['html', 'babel', 'estree', 'typescript', 'postcss'] },
-      css: { parser: 'css', plugins: ['postcss'] },
-      json: { parser: 'json', plugins: ['babel', 'estree'] },
-      markdown: { parser: 'markdown', plugins: ['markdown'] },
+      javascript: { parser: "babel", plugins: ["babel", "estree", "html", "postcss"] },
+      typescript: { parser: "typescript", plugins: ["typescript", "estree", "html", "postcss"] },
+      html: { parser: "html", plugins: ["html", "babel", "estree", "typescript", "postcss"] },
+      css: { parser: "css", plugins: ["postcss"] },
+      json: { parser: "json", plugins: ["babel", "estree"] },
+      markdown: { parser: "markdown", plugins: ["markdown"] },
     }[lang];
 
     if (!cfg) {
-      showToast('Selecione uma linguagem compatível com Prettier.');
+      showToast("Selecione uma linguagem compatível com Prettier.");
       return;
     }
 
@@ -1088,7 +1197,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     try {
       await loadScript(`${PRETTIER_BASE}/standalone.js`);
       await Promise.all(cfg.plugins.map((name) => loadScript(`${PRETTIER_BASE}/plugins/${name}.js`)));
-      if (!window.prettier?.format || !window.prettierPlugins) throw new Error('Prettier indisponível');
+      if (!window.prettier?.format || !window.prettierPlugins) throw new Error("Prettier indisponível");
 
       const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
       const formatted = await window.prettier.format(code, {
@@ -1098,7 +1207,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         singleQuote: true,
         semi: true,
         printWidth: 100,
-        endOfLine: 'lf',
+        endOfLine: "lf",
       });
 
       if (formatted !== code) {
@@ -1114,9 +1223,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           return next;
         });
         scheduleScan(activeId, formatted, true);
-        showToast('Arquivo formatado com Prettier ✨');
+        showToast("Arquivo formatado com Prettier ✨");
       } else {
-        showToast('O arquivo já está formatado.');
+        showToast("O arquivo já está formatado.");
       }
     } catch (error) {
       showToast(`Prettier: ${error?.message || error}`);
@@ -1130,22 +1239,22 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       await navigator.clipboard.writeText(text);
       return;
     }
-    const temp = document.createElement('textarea');
+    const temp = document.createElement("textarea");
     temp.value = text;
-    temp.style.position = 'fixed';
-    temp.style.left = '-200vw';
+    temp.style.position = "fixed";
+    temp.style.left = "-200vw";
     document.body.appendChild(temp);
     temp.select();
-    const ok = document.execCommand('copy');
+    const ok = document.execCommand("copy");
     temp.remove();
-    if (!ok) throw new Error('Cópia bloqueada');
+    if (!ok) throw new Error("Cópia bloqueada");
   };
 
   const handleCopyCode = async () => {
     try {
       const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
       await copyToClipboard(code);
-      showToast('Código copiado.');
+      showToast("Código copiado.");
     } catch (e) {
       showToast(e.message);
     }
@@ -1160,9 +1269,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         name: activeFile.name,
         base: activeFile.url || explicitBase || defaultBaseUrl,
       });
-      const url = `${window.location.href.split('#')[0]}#${hash}`;
+      const url = `${window.location.href.split("#")[0]}#${hash}`;
       await copyToClipboard(url);
-      showToast('Link Base64 copiado.');
+      showToast("Link Base64 copiado.");
     } catch (error) {
       showToast(error.message);
     }
@@ -1172,11 +1281,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     const file = filesRef.current.get(activeIdRef.current);
     if (!file) return;
     const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : file.content;
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    const extension = EXT_FOR[resolveLanguage(file, file.lang)] || 'txt';
+    const extension = EXT_FOR[resolveLanguage(file, file.lang)] || "txt";
     const name = file.name || `codigo.${extension}`;
     link.download = /\.[a-z0-9]+$/i.test(name) ? name : `${name}.${extension}`;
     link.click();
@@ -1193,23 +1302,23 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     } catch (error) {
       showToast(`Falha: ${error.message}`);
     } finally {
-      e.target.value = '';
+      e.target.value = "";
     }
   };
 
   const handleSetBaseUrl = () => {
     const url = safeHttpUrl(baseUrlInput.trim(), defaultBaseUrl);
     if (!url) {
-      showToast('URL base inválida.');
+      showToast("URL base inválida.");
       return;
     }
     const root = filesRef.current.get(ROOT_ID);
-    resetProject(root?.content || '', {
-      name: root?.name || 'index.html',
-      lang: root?.lang || 'auto',
+    resetProject(root?.content || "", {
+      name: root?.name || "index.html",
+      lang: root?.lang || "auto",
       base: url,
     });
-    showToast('URL base atualizada.');
+    showToast("URL base atualizada.");
   };
 
   const handleReloadAssets = () => {
@@ -1218,14 +1327,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       const next = new Map(prev);
       for (const [id, file] of next.entries()) {
         if (id === ROOT_ID || file.dirty) continue;
-        next.set(id, { ...file, status: 'queued', error: '' });
+        next.set(id, { ...file, status: "queued", error: "" });
         fetchQueueRef.current.push({ id, version: projectVersionRef.current });
         count++;
       }
       return next;
     });
     if (!count) {
-      showToast('Não há arquivos remotos para recarregar.');
+      showToast("Não há arquivos remotos para recarregar.");
       return;
     }
     window.setTimeout(runFetchQueue, 0);
@@ -1235,11 +1344,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         handleSaveFile();
       }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setSearchOpen(true);
         window.setTimeout(() => {
@@ -1247,7 +1356,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           searchInputRef.current?.select();
         }, 10);
       }
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setSidebarOpen(false);
         if (searchOpen) {
           setSearchOpen(false);
@@ -1256,8 +1365,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         }
       }
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [handleSaveFile, searchOpen]);
 
   // ==========================================================================
@@ -1267,14 +1376,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const groupedTree = useMemo(() => {
     const filter = fileFilter.trim().toLowerCase();
     const groups = [
-      { kind: 'html', name: 'HTML / PRINCIPAL', files: [] },
-      { kind: 'js', name: 'JAVASCRIPT', files: [] },
-      { kind: 'css', name: 'CSS', files: [] },
+      { kind: "html", name: "HTML / PRINCIPAL", files: [] },
+      { kind: "js", name: "JAVASCRIPT", files: [] },
+      { kind: "css", name: "CSS", files: [] },
     ];
     for (const file of filesMap.values()) {
       if (!`${file.name} ${file.url}`.toLowerCase().includes(filter)) continue;
       if (file.id === ROOT_ID) groups[0].files.push(file);
-      else groups[file.kind === 'css' ? 2 : 1].files.push(file);
+      else groups[file.kind === "css" ? 2 : 1].files.push(file);
     }
     return groups.filter((g) => g.files.length > 0);
   }, [filesMap, fileFilter]);
@@ -1286,25 +1395,35 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       return Array.from(domDoc.querySelectorAll(q)).slice(0, 300);
     } catch {
       const needle = q.toLowerCase();
-      return Array.from(domDoc.querySelectorAll('*'))
+      return Array.from(domDoc.querySelectorAll("*"))
         .filter((n) => n.localName.includes(needle) || n.id.toLowerCase().includes(needle))
         .slice(0, 300);
     }
   }, [domQuery, domDoc, domRevision]);
 
-  const lineCount = useMemo(() => activeFile.content.split('\n').length, [activeFile.content]);
+  const lineCount = useMemo(() => activeFile.content.split("\n").length, [activeFile.content]);
 
   // ==========================================================================
   // RENDER
   // ==========================================================================
 
   return (
-    <div className={`rod-workspace ${sidebarOpen ? 'sidebar-open' : ''}`}>
+    <div className={`rod-workspace ${sidebarOpen ? "sidebar-open" : ""}`}>
       <style>{workspaceCss}</style>
       {/* HEADER / TOPBAR */}
       <header className="topbar">
         <div className="titlebar">
-          {onBack && <WorkspaceButton type="button" className="icon-button" aria-label="Voltar ao Studio" title="Studio" onClick={onBack}><ArrowLeft size={16}/></WorkspaceButton>}
+          {onBack && (
+            <WorkspaceButton
+              type="button"
+              className="icon-button"
+              aria-label="Voltar ao Studio"
+              title="Studio"
+              onClick={onBack}
+            >
+              <ArrowLeft size={16} />
+            </WorkspaceButton>
+          )}
           <WorkspaceButton
             id="explorer-toggle"
             type="button"
@@ -1313,13 +1432,15 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             aria-pressed={sidebarOpen}
             onClick={() => setSidebarOpen((prev) => !prev)}
           >
-            <PanelLeft size={16}/>
+            <PanelLeft size={16} />
           </WorkspaceButton>
           <div className="brand">
-            <span className="brand-mark"><Code2 size={17}/></span>
+            <span className="brand-mark">
+              <Code2 size={17} />
+            </span>
             <span className="brand-name">Inspektor</span>
             <span id="crumb">
-              {activeFile.url || (explicitBase ? shortOrigin(explicitBase) : 'Mini Workspace')}
+              {activeFile.url || (explicitBase ? shortOrigin(explicitBase) : "Mini Workspace")}
             </span>
           </div>
           <label className="visually-hidden" htmlFor="language">
@@ -1354,7 +1475,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
               }, 10);
             }}
           >
-            <Search size={15}/> <span>Buscar</span>
+            <Search size={15} /> <span>Buscar</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
@@ -1362,7 +1483,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             disabled={isFormatting}
             onClick={handleFormatCode}
           >
-            <Wand2 size={15}/> <span>{isFormatting ? "Formatando…" : "Formatar"}</span>
+            <Wand2 size={15} /> <span>{isFormatting ? "Formatando…" : "Formatar"}</span>
           </WorkspaceButton>
           <WorkspaceButton
             type="button"
@@ -1370,31 +1491,25 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             aria-pressed={wordWrap}
             onClick={handleToggleWrap}
           >
-            <WrapText size={15}/> <span>Wrap</span>
+            <WrapText size={15} /> <span>Wrap</span>
           </WorkspaceButton>
-          <WorkspaceButton
-            type="button"
-            onClick={() => cmViewRef.current && foldAll(cmViewRef.current)}
-          >
-            <ChevronsDownUp size={15}/> <span>Recolher</span>
+          <WorkspaceButton type="button" onClick={() => cmViewRef.current && foldAll(cmViewRef.current)}>
+            <ChevronsDownUp size={15} /> <span>Recolher</span>
           </WorkspaceButton>
-          <WorkspaceButton
-            type="button"
-            onClick={() => cmViewRef.current && unfoldAll(cmViewRef.current)}
-          >
-            <ChevronsUpDown size={15}/> <span>Expandir</span>
+          <WorkspaceButton type="button" onClick={() => cmViewRef.current && unfoldAll(cmViewRef.current)}>
+            <ChevronsUpDown size={15} /> <span>Expandir</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleCopyCode}>
-            <Copy size={15}/> <span>Copiar</span>
+            <Copy size={15} /> <span>Copiar</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleCopyLink}>
-            <Link2 size={15}/> <span>Link</span>
+            <Link2 size={15} /> <span>Link</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={() => fileInputRef.current?.click()}>
-            <FolderOpen size={15}/> <span>Abrir</span>
+            <FolderOpen size={15} /> <span>Abrir</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleSaveFile}>
-            <Download size={15}/> <span>Salvar</span>
+            <Download size={15} /> <span>Salvar</span>
           </WorkspaceButton>
         </nav>
       </header>
@@ -1402,139 +1517,148 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       {/* MAIN WORKSPACE */}
       <main className="main">
         {/* SIDEBAR EXPLORER */}
-        <Drawer.Root direction="left" open={sidebarOpen} onOpenChange={setSidebarOpen} shouldScaleBackground={false}>
-<Drawer.Portal><Drawer.Overlay className="inspektor-drawer-overlay"/><Drawer.Content className="rod-workspace inspektor-drawer">
-<Drawer.Title className="inspektor-sr-only">Explorador de arquivos</Drawer.Title><Drawer.Description className="inspektor-sr-only">Arquivos do projeto atual</Drawer.Description>
-<aside className="sidebar" aria-label="Explorador de arquivos">
-          <div className="sidebar-heading">
-            <span>
-              Explorador <span>({filesMap.size})</span>
-            </span>
-            <WorkspaceButton
-              type="button"
-              title="Fechar explorador"
-              onClick={() => setSidebarOpen(false)}
-            >
-              ✕
-            </WorkspaceButton>
-          </div>
-          <Input
-            className="sidebar-search"
-            type="search"
-            placeholder="Filtrar arquivos…"
-            aria-label="Filtrar arquivos"
-            value={fileFilter}
-            onChange={(e) => setFileFilter(e.target.value)}
-          />
-          <div className="tree">
-            {groupedTree.length === 0 ? (
-              <p className="empty-tree">
-                {fileFilter.trim()
-                  ? 'Nenhum arquivo encontrado.'
-                  : 'Adicione <script src> ou <link rel=stylesheet> ao HTML para descobrir arquivos.'}
-              </p>
-            ) : (
-              groupedTree.map((group) => (
-                <React.Fragment key={group.kind}>
-                  <div className="section-title">
-                    {group.name}
-                    <small> {group.files.length}</small>
-                  </div>
-                  {group.files.map((file) => (
-                    <WorkspaceButton
-                      key={file.id}
-                      type="button"
-                      className="file-row"
-                      data-kind={file.id === ROOT_ID ? 'html' : file.kind}
-                      data-active={String(file.id === activeId)}
-                      title={file.url || 'Arquivo principal'}
-                      aria-label={`${file.name} ${file.status}`}
-                      onClick={() => {
-                        switchFile(file.id);
-                        if (file.status === 'error') {
-                          showToast(`Falha ao carregar: ${file.error}`);
-                        }
-                        setSidebarOpen(false);
-                      }}
-                    >
-                      <span className="file-icon">
-                        {file.id === ROOT_ID ? '<>' : file.kind === 'css' ? '#' : 'JS'}
-                      </span>
-                      <span className="file-info">
-                        <span className="file-name">
-                          {file.name}
-                          {file.dirty ? ' •' : ''}
-                        </span>
-                        <span className="file-path">
-                          {file.id === ROOT_ID
-                            ? 'Local · Shortcuts / Base64'
-                            : shortOrigin(file.url)}
-                        </span>
-                      </span>
-                      <span
-                        className="file-state"
-                        data-status={file.status}
-                        title={file.status === 'error' ? file.error : undefined}
-                      >
-                        {file.status === 'loading'
-                          ? '◌'
-                          : file.status === 'error'
-                          ? '!'
-                          : file.status === 'loaded'
-                          ? '✓'
-                          : '·'}
-                      </span>
-                    </WorkspaceButton>
-                  ))}
-                </React.Fragment>
-              ))
-            )}
-          </div>
+        <Drawer.Root
+          direction="left"
+          open={sidebarOpen}
+          onOpenChange={setSidebarOpen}
+          shouldScaleBackground={false}
+        >
+          <Drawer.Portal>
+            <Drawer.Overlay className="inspektor-drawer-overlay" />
+            <Drawer.Content className="rod-workspace inspektor-drawer">
+              <Drawer.Title className="inspektor-sr-only">Explorador de arquivos</Drawer.Title>
+              <Drawer.Description className="inspektor-sr-only">Arquivos do projeto atual</Drawer.Description>
+              <aside className="sidebar" aria-label="Explorador de arquivos">
+                <div className="sidebar-heading">
+                  <span>
+                    Explorador <span>({filesMap.size})</span>
+                  </span>
+                  <WorkspaceButton
+                    type="button"
+                    title="Fechar explorador"
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    ✕
+                  </WorkspaceButton>
+                </div>
+                <Input
+                  className="sidebar-search"
+                  type="search"
+                  placeholder="Filtrar arquivos…"
+                  aria-label="Filtrar arquivos"
+                  value={fileFilter}
+                  onChange={(e) => setFileFilter(e.target.value)}
+                />
+                <div className="tree">
+                  {groupedTree.length === 0 ? (
+                    <p className="empty-tree">
+                      {fileFilter.trim()
+                        ? "Nenhum arquivo encontrado."
+                        : "Adicione <script src> ou <link rel=stylesheet> ao HTML para descobrir arquivos."}
+                    </p>
+                  ) : (
+                    groupedTree.map((group) => (
+                      <React.Fragment key={group.kind}>
+                        <div className="section-title">
+                          {group.name}
+                          <small> {group.files.length}</small>
+                        </div>
+                        {group.files.map((file) => (
+                          <WorkspaceButton
+                            key={file.id}
+                            type="button"
+                            className="file-row"
+                            data-kind={file.id === ROOT_ID ? "html" : file.kind}
+                            data-active={String(file.id === activeId)}
+                            title={file.url || "Arquivo principal"}
+                            aria-label={`${file.name} ${file.status}`}
+                            onClick={() => {
+                              switchFile(file.id);
+                              if (file.status === "error") {
+                                showToast(`Falha ao carregar: ${file.error}`);
+                              }
+                              setSidebarOpen(false);
+                            }}
+                          >
+                            <span className="file-icon">
+                              {file.id === ROOT_ID ? "<>" : file.kind === "css" ? "#" : "JS"}
+                            </span>
+                            <span className="file-info">
+                              <span className="file-name">
+                                {file.name}
+                                {file.dirty ? " •" : ""}
+                              </span>
+                              <span className="file-path">
+                                {file.id === ROOT_ID ? "Local · Shortcuts / Base64" : shortOrigin(file.url)}
+                              </span>
+                            </span>
+                            <span
+                              className="file-state"
+                              data-status={file.status}
+                              title={file.status === "error" ? file.error : undefined}
+                            >
+                              {file.status === "loading"
+                                ? "◌"
+                                : file.status === "error"
+                                  ? "!"
+                                  : file.status === "loaded"
+                                    ? "✓"
+                                    : "·"}
+                            </span>
+                          </WorkspaceButton>
+                        ))}
+                      </React.Fragment>
+                    ))
+                  )}
+                </div>
 
-          <div className="sidebar-bottom">
-            <label htmlFor="base-url">URL base para caminhos relativos</label>
-            <div className="base-input-row">
-              <Input
-                id="base-url"
-                type="url"
-                spellCheck={false}
-                placeholder="https://site.com/pagina.html"
-                value={baseUrlInput}
-                onChange={(e) => setBaseUrlInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSetBaseUrl()}
-              />
-              <WorkspaceButton type="button" onClick={handleSetBaseUrl}>
-                OK
-              </WorkspaceButton>
-            </div>
-            <div className="base-note">
-              Use a URL original do HTML. Recursos externos precisam permitir CORS para leitura no
-              editor.
-            </div>
-            <label htmlFor="url-input">Abrir HTML por URL (CORS)</label>
-            <div className="open-url-row">
-              <Input
-                id="url-input"
-                type="url"
-                spellCheck={false}
-                placeholder="https://site.com/index.html"
-                value={openUrlInput}
-                onChange={(e) => setOpenUrlInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && openHtmlUrl(openUrlInput)}
-              />
-              <WorkspaceButton type="button" onClick={() => openHtmlUrl(openUrlInput)}>
-                Abrir
-              </WorkspaceButton>
-            </div>
-            <WorkspaceButton
-              type="button"
-              style={{ width: '100%', minHeight: '32px' }}
-              onClick={handleReloadAssets}
-            >
-              ↻ Recarregar JS/CSS
-            </WorkspaceButton>
-          </div>
-        </aside></Drawer.Content></Drawer.Portal></Drawer.Root>
+                <div className="sidebar-bottom">
+                  <label htmlFor="base-url">URL base para caminhos relativos</label>
+                  <div className="base-input-row">
+                    <Input
+                      id="base-url"
+                      type="url"
+                      spellCheck={false}
+                      placeholder="https://site.com/pagina.html"
+                      value={baseUrlInput}
+                      onChange={(e) => setBaseUrlInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSetBaseUrl()}
+                    />
+                    <WorkspaceButton type="button" onClick={handleSetBaseUrl}>
+                      OK
+                    </WorkspaceButton>
+                  </div>
+                  <div className="base-note">
+                    Use a URL original do HTML. Recursos externos precisam permitir CORS para leitura no
+                    editor.
+                  </div>
+                  <label htmlFor="url-input">Abrir HTML por URL (CORS)</label>
+                  <div className="open-url-row">
+                    <Input
+                      id="url-input"
+                      type="url"
+                      spellCheck={false}
+                      placeholder="https://site.com/index.html"
+                      value={openUrlInput}
+                      onChange={(e) => setOpenUrlInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && openHtmlUrl(openUrlInput)}
+                    />
+                    <WorkspaceButton type="button" onClick={() => openHtmlUrl(openUrlInput)}>
+                      Abrir
+                    </WorkspaceButton>
+                  </div>
+                  <WorkspaceButton
+                    type="button"
+                    style={{ width: "100%", minHeight: "32px" }}
+                    onClick={handleReloadAssets}
+                  >
+                    ↻ Recarregar JS/CSS
+                  </WorkspaceButton>
+                </div>
+              </aside>
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
 
         {/* WORKBENCH */}
         <section className="workbench" aria-label="Mini editor VS Code">
@@ -1542,49 +1666,63 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           <nav className="inspector-nav" aria-label="Painéis de diagnóstico">
             <WorkspaceButton
               type="button"
-              aria-pressed={inspectorTab === 'dom'}
-              onClick={() => setInspectorTab('dom')}
+              aria-pressed={inspectorTab === "dom"}
+              onClick={() => setInspectorTab("dom")}
             >
-              <GitBranch size={17}/><span>DOM</span>
+              <GitBranch size={17} />
+              <span>DOM</span>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
-              aria-pressed={inspectorTab === 'source'}
+              aria-pressed={inspectorTab === "source"}
               onClick={() => {
-                setInspectorTab('source');
+                setInspectorTab("source");
                 window.setTimeout(() => cmViewRef.current?.requestMeasure(), 0);
               }}
             >
-              <Code2 size={17}/><span>Source</span>
+              <Code2 size={17} />
+              <span>Source</span>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
-              aria-pressed={inspectorTab === 'network'}
-              onClick={() => setInspectorTab('network')}
+              aria-pressed={inspectorTab === "network"}
+              onClick={() => setInspectorTab("network")}
             >
-              <Network size={17}/><span>Network</span><small>{networkEvents.length || ""}</small>
+              <Network size={17} />
+              <span>Network</span>
+              <small>{networkEvents.length || ""}</small>
             </WorkspaceButton>
             <WorkspaceButton
               type="button"
-              aria-pressed={inspectorTab === 'console'}
-              onClick={() => setInspectorTab('console')}
+              aria-pressed={inspectorTab === "console"}
+              onClick={() => setInspectorTab("console")}
             >
-              <Terminal size={17}/><span>Console</span><small>{consoleEvents.length || ""}</small>
+              <Terminal size={17} />
+              <span>Console</span>
+              <small>{consoleEvents.length || ""}</small>
             </WorkspaceButton>
-            <WorkspaceButton aria-pressed={inspectorTab === "events"} onClick={() => setInspectorTab("events")}><Activity size={17}/><span>Events</span><small>{runtimeEvents.length || ""}</small></WorkspaceButton>
+            <WorkspaceButton
+              aria-pressed={inspectorTab === "events"}
+              onClick={() => setInspectorTab("events")}
+            >
+              <Activity size={17} />
+              <span>Events</span>
+              <small>{runtimeEvents.length || ""}</small>
+            </WorkspaceButton>
             <WorkspaceButton
               type="button"
-              aria-pressed={inspectorTab === 'diagnostics'}
-              onClick={() => setInspectorTab('diagnostics')}
+              aria-pressed={inspectorTab === "diagnostics"}
+              onClick={() => setInspectorTab("diagnostics")}
             >
-              <Settings size={17}/><span>Info</span>
+              <Settings size={17} />
+              <span>Info</span>
             </WorkspaceButton>
           </nav>
 
           {/* INSPECTOR PANELS (DOM / NETWORK / CONSOLE / DIAGNOSTICS) */}
-          {inspectorTab !== 'source' && (
+          {inspectorTab !== "source" && (
             <div id="inspector-output">
-              {inspectorTab === 'dom' && (
+              {inspectorTab === "dom" && (
                 <section id="inspector-dom">
                   <div className="dom-tools">
                     <Input
@@ -1598,10 +1736,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       type="button"
                       onClick={() => {
                         if (!window.opener) {
-                          showToast('Abra pelo dock da página original.');
+                          showToast("Abra pelo dock da página original.");
                           return;
                         }
-                        if (openerOriginRef.current) window.opener.postMessage({ rodInspector: 1, kind: 'pick' }, openerOriginRef.current);
+                        if (openerOriginRef.current)
+                          window.opener.postMessage(
+                            { rodInspector: 1, kind: "pick" },
+                            openerOriginRef.current,
+                          );
                       }}
                     >
                       ⌖ Pick
@@ -1622,59 +1764,125 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     </span>
                   </div>
 
-                  <VirtualDomTree roots={domSearchMatches ?? (domDoc?.documentElement ? [domDoc.documentElement] : [])} expanded={domExpandedNodes} selected={domSelectedNode} revision={domRevision} onSelect={setDomSelectedNode} onToggle={targetNode => setDomExpandedNodes(prev => { const next = new Set(prev); if (next.has(targetNode)) next.delete(targetNode); else next.add(targetNode); return next; })} />
+                  <VirtualDomTree
+                    roots={domSearchMatches ?? (domDoc?.documentElement ? [domDoc.documentElement] : [])}
+                    expanded={domExpandedNodes}
+                    selected={domSelectedNode}
+                    revision={domRevision}
+                    onSelect={setDomSelectedNode}
+                    onToggle={(targetNode) =>
+                      setDomExpandedNodes((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(targetNode)) next.delete(targetNode);
+                        else next.add(targetNode);
+                        return next;
+                      })
+                    }
+                  />
 
                   {remoteSelection && (
                     <div className="dom-tools">
                       <code>{remoteSelection.selector}</code>
-                      <WorkspaceButton onClick={() => window.opener?.postMessage({ rodInspector: 1, kind: "highlight", selector: remoteSelection.selector }, openerOriginRef.current)}>Localizar na página</WorkspaceButton>
+                      <WorkspaceButton
+                        onClick={() =>
+                          window.opener?.postMessage(
+                            { rodInspector: 1, kind: "highlight", selector: remoteSelection.selector },
+                            openerOriginRef.current,
+                          )
+                        }
+                      >
+                        Localizar na página
+                      </WorkspaceButton>
                       <ObjectInspector data={remoteSelection} options={{ expandDepth: 1 }} />
                     </div>
                   )}
                   {domSelectedNode && (
-                    <Drawer.Root direction="bottom" shouldScaleBackground={false} snapPoints={[0.35, 0.7, 1]}><Drawer.Trigger asChild><button type="button" className="dom-properties-trigger">Propriedades · {domCssPath(domSelectedNode) || domSelectedNode.nodeName}</button></Drawer.Trigger><Drawer.Portal><Drawer.Overlay className="inspektor-drawer-overlay"/><Drawer.Content className="rod-workspace inspektor-properties"><Drawer.Title className="inspektor-sr-only">Propriedades DOM</Drawer.Title><Drawer.Description className="inspektor-sr-only">Atributos do nó selecionado</Drawer.Description><div className="inspektor-handle"/><div id="dom-details">
-                      <header className="activity-heading"><strong>Propriedades</strong><Drawer.Close asChild><button type="button" aria-label="Fechar propriedades">✕</button></Drawer.Close></header><code>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</code>
-                      {domSelectedNode.nodeType === 1 && (
-                        <>
-                          <dl className="dom-attributes">{Array.from(domSelectedNode.attributes).map(a => <div key={a.name}><dt>{a.name}</dt><dd>{a.value}</dd></div>)}</dl>
-                          <WorkspaceButton
-                            type="button"
-                            onClick={() => {
-                              setInspectorTab('source');
-                              const raw = cmViewRef.current
-                                ? cmViewRef.current.state.doc.toString()
-                                : activeFile.content;
-                              const serialized = domSelectedNode.outerHTML;
-                              const marker = `<${domSelectedNode.localName}`;
-                              let at =
-                                serialized && serialized.length < 100000
-                                  ? raw.indexOf(serialized)
-                                  : -1;
-                              if (at < 0) at = raw.indexOf(marker);
-                              if (at >= 0 && cmViewRef.current) {
-                                cmViewRef.current.dispatch({
-                                  selection: { anchor: at, head: at + marker.length },
-                                  scrollIntoView: true,
-                                });
-                                cmViewRef.current.focus();
-                              }
-                            }}
-                          >
-                            Abrir no Source ↗
-                          </WorkspaceButton>
-                        </>
-                      )}
-                    </div></Drawer.Content></Drawer.Portal></Drawer.Root>
+                    <Drawer.Root direction="bottom" shouldScaleBackground={false} snapPoints={[0.35, 0.7, 1]}>
+                      <Drawer.Trigger asChild>
+                        <button type="button" className="dom-properties-trigger">
+                          Propriedades · {domCssPath(domSelectedNode) || domSelectedNode.nodeName}
+                        </button>
+                      </Drawer.Trigger>
+                      <Drawer.Portal>
+                        <Drawer.Overlay className="inspektor-drawer-overlay" />
+                        <Drawer.Content className="rod-workspace inspektor-properties">
+                          <Drawer.Title className="inspektor-sr-only">Propriedades DOM</Drawer.Title>
+                          <Drawer.Description className="inspektor-sr-only">
+                            Atributos do nó selecionado
+                          </Drawer.Description>
+                          <div className="inspektor-handle" />
+                          <div id="dom-details">
+                            <header className="activity-heading">
+                              <strong>Propriedades</strong>
+                              <Drawer.Close asChild>
+                                <button type="button" aria-label="Fechar propriedades">
+                                  ✕
+                                </button>
+                              </Drawer.Close>
+                            </header>
+                            <code>{domCssPath(domSelectedNode) || domSelectedNode.nodeName}</code>
+                            {domSelectedNode.nodeType === 1 && (
+                              <>
+                                <dl className="dom-attributes">
+                                  {Array.from(domSelectedNode.attributes).map((a) => (
+                                    <div key={a.name}>
+                                      <dt>{a.name}</dt>
+                                      <dd>{a.value}</dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                                <WorkspaceButton
+                                  type="button"
+                                  onClick={() => {
+                                    setInspectorTab("source");
+                                    const raw = cmViewRef.current
+                                      ? cmViewRef.current.state.doc.toString()
+                                      : activeFile.content;
+                                    const serialized = domSelectedNode.outerHTML;
+                                    const marker = `<${domSelectedNode.localName}`;
+                                    let at =
+                                      serialized && serialized.length < 100000 ? raw.indexOf(serialized) : -1;
+                                    if (at < 0) at = raw.indexOf(marker);
+                                    if (at >= 0 && cmViewRef.current) {
+                                      cmViewRef.current.dispatch({
+                                        selection: { anchor: at, head: at + marker.length },
+                                        scrollIntoView: true,
+                                      });
+                                      cmViewRef.current.focus();
+                                    }
+                                  }}
+                                >
+                                  Abrir no Source ↗
+                                </WorkspaceButton>
+                              </>
+                            )}
+                          </div>
+                        </Drawer.Content>
+                      </Drawer.Portal>
+                    </Drawer.Root>
                   )}
                 </section>
               )}
 
-              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, transportMetrics, connection, runtimeEvents, eventsPaused, onToggleEvents: toggleEvents, onClearEvents: () => setRuntimeEvents([]) }} />
+              <ActivityPanels
+                {...{
+                  inspectorTab,
+                  networkEvents,
+                  consoleEvents,
+                  diagnosticsData,
+                  transportMetrics,
+                  connection,
+                  runtimeEvents,
+                  eventsPaused,
+                  onToggleEvents: toggleEvents,
+                  onClearEvents: () => setRuntimeEvents([]),
+                }}
+              />
             </div>
           )}
 
           {/* SOURCE CODE VIEW */}
-          {inspectorTab === 'source' && (
+          {inspectorTab === "source" && (
             <>
               {/* FILE TABS */}
               <div className="tabs" role="tablist" aria-label="Arquivos abertos">
@@ -1697,24 +1905,20 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                         style={{
                           color:
                             file.id === ROOT_ID
-                              ? 'var(--green)'
-                              : file.kind === 'css'
-                              ? 'var(--accent)'
-                              : 'var(--yellow)',
+                              ? "var(--green)"
+                              : file.kind === "css"
+                                ? "var(--accent)"
+                                : "var(--yellow)",
                         }}
                       >
-                        {file.id === ROOT_ID ? '◇' : file.kind === 'css' ? '#' : 'JS'}
+                        {file.id === ROOT_ID ? "◇" : file.kind === "css" ? "#" : "JS"}
                       </span>
                       <span className="tab-name">
                         {file.name}
-                        {file.dirty ? ' •' : ''}
+                        {file.dirty ? " •" : ""}
                       </span>
                       {id !== ROOT_ID && (
-                        <span
-                          className="tab-close"
-                          title="Fechar aba"
-                          onClick={(e) => closeTab(id, e)}
-                        >
+                        <span className="tab-close" title="Fechar aba" onClick={(e) => closeTab(id, e)}>
                           ×
                         </span>
                       )}
@@ -1757,11 +1961,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         e.preventDefault();
                         goToSearchResult(searchIndex + (e.shiftKey ? -1 : 1));
                       }
-                      if (e.key === 'Escape') {
+                      if (e.key === "Escape") {
                         e.preventDefault();
                         setSearchOpen(false);
                         setSearchResultsOpen(false);
@@ -1772,7 +1976,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   <span className="search-count" aria-live="polite">
                     {searchError ||
                       `${Math.max(0, searchIndex + 1)}/${searchMatches.length}${
-                        searchMatches.length >= 20000 ? '+' : ''
+                        searchMatches.length >= 20000 ? "+" : ""
                       }`}
                   </span>
                   <WorkspaceButton
@@ -1824,7 +2028,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       if (next) {
                         window.requestAnimationFrame(() => {
                           virtualizer.scrollToIndex(searchIndex < 0 ? 0 : searchIndex, {
-                            align: 'center',
+                            align: "center",
                           });
                         });
                       }
@@ -1849,15 +2053,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
               {/* VIRTUALIZED SEARCH RESULTS */}
               {searchOpen && searchResultsOpen && (
-                <div
-                  ref={searchResultsScrollRef}
-                  className="search-results"
-                  aria-label="Resultados da busca"
-                >
-                  <div
-                    className="search-results-inner"
-                    style={{ height: `${virtualizer.getTotalSize()}px` }}
-                  >
+                <div ref={searchResultsScrollRef} className="search-results" aria-label="Resultados da busca">
+                  <div className="search-results-inner" style={{ height: `${virtualizer.getTotalSize()}px` }}>
                     {virtualizer.getVirtualItems().map((item) => {
                       const match = searchMatches[item.index];
                       if (!match) return null;
@@ -1865,18 +2062,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       const line = doc ? doc.lineAt(match.from) : null;
                       const lineNumber = line
                         ? line.number
-                        : activeFile.content.slice(0, match.from).split('\n').length;
+                        : activeFile.content.slice(0, match.from).split("\n").length;
                       const start = line
                         ? line.from
-                        : activeFile.content.lastIndexOf('\n', match.from - 1) + 1;
+                        : activeFile.content.lastIndexOf("\n", match.from - 1) + 1;
                       const end = line
                         ? line.to
-                        : activeFile.content.indexOf('\n', match.to) < 0
-                        ? activeFile.content.length
-                        : activeFile.content.indexOf('\n', match.to);
-                      const snippet = activeFile.content
-                        .slice(start, Math.min(end, start + 220))
-                        .trim();
+                        : activeFile.content.indexOf("\n", match.to) < 0
+                          ? activeFile.content.length
+                          : activeFile.content.indexOf("\n", match.to);
+                      const snippet = activeFile.content.slice(start, Math.min(end, start + 220)).trim();
 
                       return (
                         <WorkspaceButton
@@ -1902,35 +2097,37 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   id="editor"
                   ref={editorContainerRef}
                   aria-label="CodeMirror 6"
-                  style={{ display: editorMode === 'cm6' ? 'block' : 'none' }}
+                  style={{ display: editorMode === "cm6" ? "block" : "none" }}
                   data-nowrap={String(!wordWrap)}
                 />
-                {editorMode === "fallback" && <textarea
-                  id="fallback"
-                  ref={fallbackTextareaRef}
-                  aria-label="Editor básico de código"
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  autoComplete="off"
-                  style={{ display: editorMode === 'fallback' ? 'block' : 'none' }}
-                  data-nowrap={String(!wordWrap)}
-                  value={activeFile.content}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setFilesMap((prev) => {
-                      const next = new Map(prev);
-                      const current = next.get(activeId);
-                      if (current) next.set(activeId, { ...current, content: val, dirty: true });
-                      return next;
-                    });
-                    scheduleScan(activeId, val, false);
-                  }}
-                  onSelect={(e) => {
-                    const left = e.target.value.slice(0, e.target.selectionStart || 0).split('\n');
-                    setCursorPos({ line: left.length, col: left.at(-1).length + 1 });
-                  }}
-                />}
+                {editorMode === "fallback" && (
+                  <textarea
+                    id="fallback"
+                    ref={fallbackTextareaRef}
+                    aria-label="Editor básico de código"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    style={{ display: editorMode === "fallback" ? "block" : "none" }}
+                    data-nowrap={String(!wordWrap)}
+                    value={activeFile.content}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFilesMap((prev) => {
+                        const next = new Map(prev);
+                        const current = next.get(activeId);
+                        if (current) next.set(activeId, { ...current, content: val, dirty: true });
+                        return next;
+                      });
+                      scheduleScan(activeId, val, false);
+                    }}
+                    onSelect={(e) => {
+                      const left = e.target.value.slice(0, e.target.selectionStart || 0).split("\n");
+                      setCursorPos({ line: left.length, col: left.at(-1).length + 1 });
+                    }}
+                  />
+                )}
               </div>
             </>
           )}
@@ -1941,13 +2138,13 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       <footer className="footer">
         <span id="status" role="status">
           {`${activeFile.name} · ${lineCount} linhas · ${activeFile.content.length.toLocaleString(
-            'pt-BR'
-          )} caracteres · ${editorMode === 'cm6' ? 'CM6' : 'modo texto'}${
-            activeFile.status === 'loading' || activeFile.status === 'queued'
-              ? ' · Carregando…'
-              : activeFile.status === 'error'
-              ? ` · Erro: ${activeFile.error}`
-              : ''
+            "pt-BR",
+          )} caracteres · ${editorMode === "cm6" ? "CM6" : "modo texto"}${
+            activeFile.status === "loading" || activeFile.status === "queued"
+              ? " · Carregando…"
+              : activeFile.status === "error"
+                ? ` · Erro: ${activeFile.error}`
+                : ""
           }`}
         </span>
         <span id="position">{`Ln ${cursorPos.line}, Col ${cursorPos.col}`}</span>
