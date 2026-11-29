@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Dexie, { type Table } from "dexie";
 import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-studio/index.js";
 import { YamlActions } from "./yaml.js";
+import { supportsFormatting } from "./format-yaml.js";
 
 type Draft = { key: string; base: string; entries: string[]; cursor: number; savedAt: number };
 const db = new Dexie("rod-github-editor");
@@ -192,7 +193,7 @@ function DraftControls({ fileKey }: { fileKey: string }) {
         >
           Refazer
         </button>
-        {/\.ya?ml$/i.test(new URL(fileKey, location.origin).pathname) && <YamlActions fileKey={fileKey} />}
+        {supportsFormatting(new URL(fileKey, location.origin).pathname) && <YamlActions fileKey={fileKey} />}
         <Dialog.Close>Fechar</Dialog.Close>
       </Dialog.Content>
     </Dialog.Root>

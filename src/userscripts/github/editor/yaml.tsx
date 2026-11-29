@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-studio/index.js";
 
-import { formatYaml } from "./format-yaml.js";
+import { formatDocument } from "./format-yaml.js";
 
 export function YamlActions({ fileKey }: { fileKey: string }) {
   const [status, setStatus] = useState("");
@@ -17,9 +17,9 @@ export function YamlActions({ fileKey }: { fileKey: string }) {
     setBusy(true);
     setStatus("");
     try {
-      const formatted = await formatYaml(source);
+      const formatted = await formatDocument(source, new URL(fileKey, location.origin).pathname);
       if (!applyFormat) {
-        setStatus("Sintaxe YAML válida.");
+        setStatus("Sintaxe aceita pelo Prettier.");
       } else if (
         location.pathname + location.search !== fileKey ||
         findCodeMirror() !== view ||
@@ -27,10 +27,10 @@ export function YamlActions({ fileKey }: { fileKey: string }) {
       ) {
         setStatus("O editor mudou durante a formatação. Tente novamente.");
       } else if (formatted === source) {
-        setStatus("O YAML já está formatado.");
+        setStatus("O arquivo já está formatado.");
       } else {
         replaceCodeMirrorDocument(view, formatted);
-        setStatus("YAML formatado com o padrão do Prettier.");
+        setStatus("Arquivo formatado com os padrões do Prettier.");
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
@@ -42,10 +42,10 @@ export function YamlActions({ fileKey }: { fileKey: string }) {
   return (
     <>
       <button type="button" disabled={busy} onClick={() => void processYaml(false)}>
-        Validar YAML
+        Validar sintaxe
       </button>
       <button type="button" disabled={busy} onClick={() => void processYaml(true)}>
-        Formatar YAML
+        Formatar com Prettier
       </button>
       <div role="status" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
         {status}

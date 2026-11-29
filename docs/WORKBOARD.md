@@ -1,3 +1,5 @@
+- [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Repository config resolution, replacement editor, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.
+
 ## PR preview deployment
 
 PR preview workflow now builds numbered installers and deploys each PR to an isolated Cloudflare Pages branch (`pr-<number>`). It requires repository variable `USERSCRIPTS_PREVIEW_PAGES_PROJECT` and secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The PR comment receives the actual Cloudflare `*.pages.dev` URL only after a successful HTTP verification. The custom `userscripts.preview.migos.club/<number>/` path remains a separate routing task; preview cleanup after merge is not yet implemented.
