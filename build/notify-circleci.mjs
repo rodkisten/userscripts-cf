@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("CircleCI notification");
+
 const endpoint = "https://xtelegram-cf.migos.club/notifications/send";
 const outcome = process.argv[2];
 
@@ -7,7 +11,7 @@ if (!["success", "failed"].includes(outcome)) {
 
 const token = process.env.RELAY_NOTIFICATION_TOKEN;
 if (!token) {
-  console.error("RELAY_NOTIFICATION_TOKEN not configured; CircleCI notification skipped.");
+  log.fail("RELAY_NOTIFICATION_TOKEN not configured; CircleCI notification skipped.");
   process.exitCode = 1;
 } else {
   const sha = process.env.CIRCLE_SHA1 || "unknown";
@@ -40,9 +44,9 @@ if (!token) {
   });
 
   if (!response.ok) {
-    console.error(`Relay notification failed: HTTP ${response.status}`);
+    log.fail(`Relay notification failed: HTTP ${response.status}`);
     process.exitCode = 1;
   } else {
-    console.log(`CircleCI ${outcome} notification delivered to Relay.`);
+    log.pass(`CircleCI ${outcome} notification delivered to Relay.`);
   }
 }
