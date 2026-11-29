@@ -2,7 +2,7 @@ import { VirtualActivityList } from "./VirtualActivityList";
 import { EventsPanel } from "./EventsPanel";
 import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
 import React from 'react';
-export function ActivityPanels({ inspectorTab, networkEvents, consoleEvents, diagnosticsData, runtimeEvents = [], eventsPaused, onToggleEvents, onClearEvents }) {
+export function ActivityPanels({ inspectorTab, networkEvents, consoleEvents, diagnosticsData, transportMetrics, connection, runtimeEvents = [], eventsPaused, onToggleEvents, onClearEvents }) {
 return <>
               {inspectorTab === 'network' && (
                 <div id="inspector-network">
@@ -18,7 +18,7 @@ return <>
 
               {inspectorTab === 'events' && <EventsPanel entries={runtimeEvents} paused={eventsPaused} onToggle={onToggleEvents} onClear={onClearEvents} />}
               {inspectorTab === 'diagnostics' && (
-                <div id="inspector-diagnostics" className="p-3">{diagnosticsData ? <ObjectInspector data={diagnosticsData} options={{ expandDepth: 1 }} /> : "Aguardando snapshot do Rod Inspector…"}</div>
+                <div id="inspector-diagnostics" className="p-3"><section className="mb-3"><strong>Transport · {connection}</strong>{transportMetrics && <dl className="grid grid-cols-2 gap-2 font-mono text-xs">{Object.entries(transportMetrics).filter(([key]) => key !== "sentAt").map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>)}</dl>}</section>{diagnosticsData ? <ObjectInspector data={diagnosticsData} options={{ expandDepth: 1 }} /> : "Aguardando snapshot do Rod Inspector…"}</div>
               )}
 </>;
 }

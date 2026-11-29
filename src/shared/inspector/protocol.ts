@@ -2,7 +2,9 @@ import type { DomStructure } from "./structure";
 export const INSPECTOR_ORIGIN = "https://userscripts-playground.migos.club";
 export const INSPECTOR_URL = INSPECTOR_ORIGIN + "/design-system.html#dom-inspector";
 export type InspectorChannel = "network" | "console" | "events";
+export type InspectorMetrics = { captured: number; sent: number; batches: number; queued: number; dropped: number; flushMs: number; sentAt: number };
 export type InspectorPayload =
+  | { kind: "metrics"; session: string; metrics: InspectorMetrics }
   | { kind: "batch"; session: string; channel: InspectorChannel; data: unknown[] }
   | { kind: "snapshot"; session: string; url: string; title: string; time: string; userAgent: string; html: string; structure?: DomStructure; network: unknown[]; console: unknown[]; events?: unknown[] }
   | { kind: "structure"; session: string; structure: DomStructure }
@@ -32,6 +34,10 @@ export function readPayload(value: unknown): InspectorPayload | null {
   const p = m.payload;
   if (m.rodInspector !== 1 || !p || typeof p.session !== "string" || !p.session || p.session.length > 128) return null;
   if (p.kind === "snapshot" && typeof p.html === "string" && typeof p.url === "string" && Array.isArray(p.network) && Array.isArray(p.console) && p.network.length <= 600 && p.console.length <= 600 && (p.events === undefined || (Array.isArray(p.events) && p.events.length <= 600)) && (p.structure === undefined || validStructure(p.structure))) return p as InspectorPayload;
+  if (p.kind === "metrics" && p.metrics && typeof p.metrics === "object") {
+    const metrics = p.metrics as Record<string, unknown>;
+    if (["captured", "sent", "batches", "queued", "dropped", "flushMs", "sentAt"].every(key => typeof metrics[key] === "number" && Number.isFinite(metrics[key]) && (metrics[key] as number) >= 0)) return p as InspectorPayload;
+  }
   if (p.kind === "structure" && validStructure(p.structure)) return p as InspectorPayload;
   if (p.kind === "batch" && (p.channel === "network" || p.channel === "console" || p.channel === "events") && Array.isArray(p.data) && p.data.length > 0 && p.data.length <= 64) return p as InspectorPayload;
   if (p.kind === "event" && (p.channel === "network" || p.channel === "console" || p.channel === "events") && "data" in p) return p as InspectorPayload;

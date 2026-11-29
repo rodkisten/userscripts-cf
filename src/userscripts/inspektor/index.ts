@@ -191,16 +191,25 @@ export default {
     };
 
     const pending = { network: new RingBuffer<InspectorEvent>(LIMIT), console: new RingBuffer<InspectorEvent>(LIMIT), events: new RingBuffer<InspectorEvent>(LIMIT) };
+    let captured = 0, sent = 0, batches = 0, flushMs = 0;
+    const publishMetrics = () => {
+      if (!popup || popup.closed) return;
+      send({ kind: "metrics", session, metrics: { captured, sent, batches, flushMs, sentAt: Date.now(), queued: Object.values(pending).reduce((sum, buffer) => sum + buffer.length, 0), dropped: Object.values(pending).reduce((sum, buffer) => sum + buffer.dropped, 0) } });
+    };
+    const metricsTimer = setInterval(publishMetrics, 1000);
     let batchTimer: ReturnType<typeof setTimeout> | undefined;
     const flushBatch = () => {
       batchTimer = undefined;
+      const started = performance.now();
       for (const channel of ["network", "console", "events"] as const) {
         const entries = pending[channel].drain(64);
-        if (entries.length) send({ kind: "batch", session, channel, data: entries });
+        if (entries.length && popup && !popup.closed) { send({ kind: "batch", session, channel, data: entries }); sent += entries.length; batches++; }
       }
+      flushMs = performance.now() - started;
       if (Object.values(pending).some(buffer => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
     };
     const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
+      captured++;
       if (!popup || popup.closed) return;
       pending[channel].push(entry);
       if (batchTimer === undefined) batchTimer = setTimeout(flushBatch, 100);
@@ -418,6 +427,7 @@ export default {
       if (command.kind === "ready") {
         resetPending();
         snapshot();
+        publishMetrics();
       }
       if (command.kind === "pick") {
         pick();
@@ -472,6 +482,7 @@ export default {
     ctx.onDispose(() => {
       cancelPick();
       observer.disconnect();
+      clearInterval(metricsTimer);
       resetPending();
       if (structureTimer !== undefined) clearTimeout(structureTimer);
       stopFetch();

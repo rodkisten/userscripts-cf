@@ -250,3 +250,7 @@ When changing the wire contract, update producer, consumer, shared types, valida
 ### Activity follow mode and Material Darker
 
 Activity lists follow the newest record while within 72px of the bottom; scrolling away pauses following and exposes Follow latest. Object expansion is retained by root object identity in a WeakMap across virtual row remounts, not across reloads or replacement snapshots. The workspace uses scoped Material Darker colors and CodeMirror syntax highlighting; ObjectInspector honors its syntaxHighlighting option.
+
+### Transport health
+
+The sender publishes cumulative capture, send, batch and overflow counters, queue depth and last flush duration every second. The workspace retries the ready handshake after five seconds without traffic, checking every three seconds. Recovery is limited to the existing opener and session; a closed or navigated-away source requires reopening. Counters exclude snapshot replay and are not delivery acknowledgements.

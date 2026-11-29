@@ -99,6 +99,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const eventsPausedRef = useRef(false);
   const toggleEvents = () => { eventsPausedRef.current = !eventsPausedRef.current; setEventsPaused(eventsPausedRef.current); };
   const [diagnosticsData, setDiagnosticsData] = useState(null);
+  const [transportMetrics, setTransportMetrics] = useState(null);
+  const lastContact = useRef(0);
+  const [connection, setConnection] = useState('waiting');
 
   // DOM Inspector State
   const [domDoc, setDomDoc] = useState(null);
@@ -824,6 +827,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       const payload = readPayload(event.data);
       if (!payload) return;
 
+      if (payload.kind === 'snapshot' || payload.session === inspectorSessionRef.current) { lastContact.current = Date.now(); setConnection('connected'); }
+      if (payload.kind === 'metrics' && payload.session === inspectorSessionRef.current) { setTransportMetrics(payload.metrics); return; }
       if (payload.kind === 'selection' && payload.session === inspectorSessionRef.current) {
         setInspectorTab('dom');
         setRemoteSelection({ selector: payload.selector, tag: payload.tag, attributes: payload.attributes });
@@ -896,7 +901,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     if (window.opener) {
       window.opener.postMessage({ rodInspector: 1, kind: 'ready' }, '*');
     }
-    return () => window.removeEventListener('message', handleMessage);
+    const heartbeat = window.setInterval(() => {
+      if (!window.opener || window.opener.closed) { setConnection('disconnected'); return; }
+      if (Date.now() - lastContact.current > 5000) {
+        setConnection('reconnecting');
+        window.opener.postMessage({ rodInspector: 1, kind: 'ready' }, openerOriginRef.current || '*');
+      }
+    }, 3000);
+    return () => { window.clearInterval(heartbeat); window.removeEventListener('message', handleMessage); };
   }, [resetProject]);
 
   // ==========================================================================
@@ -1651,7 +1663,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                 </section>
               )}
 
-              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, runtimeEvents, eventsPaused, onToggleEvents: toggleEvents, onClearEvents: () => setRuntimeEvents([]) }} />
+              <ActivityPanels {...{ inspectorTab, networkEvents, consoleEvents, diagnosticsData, transportMetrics, connection, runtimeEvents, eventsPaused, onToggleEvents: toggleEvents, onClearEvents: () => setRuntimeEvents([]) }} />
             </div>
           )}
 
