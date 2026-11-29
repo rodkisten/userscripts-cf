@@ -880,13 +880,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         setDomRevision(value => value + 1);
         setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
         setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
-      } else if (payload.kind === 'event' && payload.session === inspectorSessionRef.current) {
+      } else if ((payload.kind === 'event' || payload.kind === 'batch') && payload.session === inspectorSessionRef.current) {
+        const entries = payload.kind === 'batch' ? payload.data : [payload.data];
         if (payload.channel === 'network') {
-          setNetworkEvents((prev) => [...prev.slice(-599), payload.data]);
+          setNetworkEvents((prev) => [...prev, ...entries].slice(-600));
         } else if (payload.channel === 'events') {
-          if (!eventsPausedRef.current) setRuntimeEvents(prev => [...prev.slice(-599), payload.data]);
+          if (!eventsPausedRef.current) setRuntimeEvents(prev => [...prev, ...entries].slice(-600));
         } else if (payload.channel === 'console') {
-          setConsoleEvents((prev) => [...prev.slice(-599), payload.data]);
+          setConsoleEvents((prev) => [...prev, ...entries].slice(-600));
         }
       }
     };

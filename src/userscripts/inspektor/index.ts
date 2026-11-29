@@ -1,3 +1,4 @@
+import { RingBuffer } from "../../shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "../../shared/inspector/structure";
 import { INSPECTOR_ORIGIN as ORIGIN, INSPECTOR_URL as TARGET, envelope, readCommand } from "../../shared/inspector/protocol";
 import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
@@ -84,9 +85,9 @@ export default {
     }
 
     const session = crypto.randomUUID();
-    const logs: InspectorEvent[] = [];
-    const network: InspectorEvent[] = [];
-    const runtimeEvents: InspectorEvent[] = [];
+    const logs = new RingBuffer<InspectorEvent>(LIMIT);
+    const network = new RingBuffer<InspectorEvent>(LIMIT);
+    const runtimeEvents = new RingBuffer<InspectorEvent>(LIMIT);
 
     let popup: Window | null = null;
     let picking = false;
@@ -128,12 +129,12 @@ export default {
     const getRecords = (channel: "console" | "network"): readonly InspectorEvent[] => {
       if (channel === "console") {
         if (cachedConsole.rev !== revision) {
-          cachedConsole = { rev: revision, items: [...logs] };
+          cachedConsole = { rev: revision, items: logs.values() };
         }
         return cachedConsole.items;
       }
       if (cachedNetwork.rev !== revision) {
-        cachedNetwork = { rev: revision, items: [...network] };
+        cachedNetwork = { rev: revision, items: network.values() };
       }
       return cachedNetwork.items;
     };
@@ -189,14 +190,33 @@ export default {
       }
     };
 
+    const pending = { network: new RingBuffer<InspectorEvent>(LIMIT), console: new RingBuffer<InspectorEvent>(LIMIT), events: new RingBuffer<InspectorEvent>(LIMIT) };
+    let batchTimer: ReturnType<typeof setTimeout> | undefined;
+    const flushBatch = () => {
+      batchTimer = undefined;
+      for (const channel of ["network", "console", "events"] as const) {
+        const entries = pending[channel].drain(64);
+        if (entries.length) send({ kind: "batch", session, channel, data: entries });
+      }
+      if (Object.values(pending).some(buffer => buffer.length)) batchTimer = setTimeout(flushBatch, 100);
+    };
+    const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
+      if (!popup || popup.closed) return;
+      pending[channel].push(entry);
+      if (batchTimer === undefined) batchTimer = setTimeout(flushBatch, 100);
+    };
+    const resetPending = () => {
+      if (batchTimer !== undefined) clearTimeout(batchTimer);
+      batchTimer = undefined;
+      Object.values(pending).forEach(buffer => buffer.clear());
+    };
+
     const push = (channel: "console" | "network", entry: InspectorEvent) => {
       const records = channel === "console" ? logs : network;
       records.push(entry);
-      if (records.length > LIMIT) {
-        records.shift();
-      }
+
       scheduleNotify();
-      send({ kind: "event", session, channel, data: entry });
+      enqueue(channel, entry);
     };
 
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
@@ -204,8 +224,8 @@ export default {
       if (!d || typeof d.name !== "string") return;
       const entry = { kind: "runtime-event", name: d.name.slice(0, 200), scope: d.scope === "shared" ? "shared" : "local", namespace: String(d.namespace || "").slice(0, 100), transport: d.transport === "broadcast" ? "broadcast" : "document", listeners: typeof d.listeners === "number" ? d.listeners : undefined, time: new Date().toISOString() };
       runtimeEvents.push(entry);
-      if (runtimeEvents.length > LIMIT) runtimeEvents.shift();
-      send({ kind: "event", session, channel: "events", data: entry });
+
+      enqueue("events", entry);
     }) as EventListener);
 
     const snapshot = () =>
@@ -218,9 +238,9 @@ export default {
         userAgent: navigator.userAgent,
         html: "", // Never export raw DOM.
         structure: captureStructure(document.documentElement),
-        network: [...network],
-        console: [...logs],
-        events: [...runtimeEvents],
+        network: network.values(),
+        console: logs.values(),
+        events: runtimeEvents.values(),
       });
 
     let structureTimer: ReturnType<typeof setTimeout> | undefined;
@@ -235,6 +255,7 @@ export default {
 
     const open = () => {
       // Depende exclusivamente do evento "ready" enviado pelo popup ao montar
+      resetPending();
       popup = window.open(TARGET, "_blank");
     };
 
@@ -395,6 +416,7 @@ export default {
       const command = readCommand(event.data);
       if (!command) return;
       if (command.kind === "ready") {
+        resetPending();
         snapshot();
       }
       if (command.kind === "pick") {
@@ -450,6 +472,7 @@ export default {
     ctx.onDispose(() => {
       cancelPick();
       observer.disconnect();
+      resetPending();
       if (structureTimer !== undefined) clearTimeout(structureTimer);
       stopFetch();
       stopXHR();
