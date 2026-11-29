@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import * as Select from "@radix-ui/react-select";
 import type { ScriptContext } from "../../../core/runtime.js";
 import { Annotation, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -29,6 +31,18 @@ function language(path: string) {
 
 export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
   const anchor = useRef<HTMLDivElement>(null);
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
+  const [fontSize, setFontSize] = useState(12);
+  const currentSize = useRef(fontSize);
+  currentSize.current = fontSize;
+
+  useEffect(() => {
+    if (!toolbar) return;
+    const root = toolbar.getRootNode();
+    if (root instanceof ShadowRoot && root.host instanceof HTMLElement) {
+      root.host.style.setProperty("--rod-editor-font-size", String(fontSize));
+    }
+  }, [toolbar, fontSize]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -56,13 +70,18 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
 
       const host = document.createElement("div");
       host.dataset.rodGithubEditor = "true";
+      host.style.setProperty("--rod-editor-font-size", String(currentSize.current));
       const shadow = host.attachShadow({ mode: "open" });
+      const controls = document.createElement("div");
+      controls.style.cssText = "display:flex;justify-content:flex-end;padding:4px 8px";
+      const editorHost = document.createElement("div");
+      shadow.append(controls, editorHost);
       const previousDisplay = native.style.display;
       const dark = getComputedStyle(native).colorScheme.includes("dark");
       let view: EditorView | undefined;
       try {
         view = new EditorView({
-          parent: shadow,
+          parent: editorHost,
           root: shadow,
           state: EditorState.create({
             doc: original.state.doc.toString(),
@@ -79,9 +98,15 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
                 spellcheck: "false",
               }),
               EditorView.theme({
-                "&": { fontSize: "16px", minHeight: "320px" },
+                "&": { fontSize: "calc(var(--rod-editor-font-size, 12) * 1px)", minHeight: "320px" },
                 ".cm-scroller": { overflow: "auto", maxHeight: "70dvh" },
                 ".cm-content": { minHeight: "320px" },
+                "@supports (-webkit-touch-callout: none)": {
+                  "@media (pointer: coarse)": {
+                    ".cm-content": { fontSize: "16px" },
+                    ".cm-line": { fontSize: "calc(var(--rod-editor-font-size, 12) * 1px)" },
+                  },
+                },
               }),
               EditorView.updateListener.of((update) => {
                 if (!update.docChanged || update.transactions.some((tr) => tr.annotation(external))) {
@@ -99,6 +124,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
         });
         const editor = view;
         native.before(host);
+        setToolbar(controls);
         native.style.display = "none";
         active = native;
         synchronize = () => {
@@ -111,6 +137,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           }
         };
         cleanup = () => {
+          setToolbar(null);
           editor.destroy();
           host.remove();
           native.style.display = previousDisplay;
@@ -136,5 +163,28 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
     };
   }, [ctx]);
 
-  return <div ref={anchor} hidden />;
+  return (
+    <>
+      <div ref={anchor} hidden />
+      {toolbar &&
+        createPortal(
+          <Select.Root value={String(fontSize)} onValueChange={(value) => setFontSize(Number(value))}>
+            <Select.Trigger aria-label="Editor font size" style={{ fontSize: 12 }}>
+              <Select.Value /> px <Select.Icon>▾</Select.Icon>
+            </Select.Trigger>
+            <Select.Content position="popper" style={{ background: "Canvas", color: "CanvasText", zIndex: 10 }}>
+              <Select.Viewport>
+                {[10, 11, 12, 13, 14, 15, 16, 18, 20].map((size) => (
+                  <Select.Item key={size} value={String(size)} style={{ padding: "6px 12px" }}>
+                    <Select.ItemText>{size}</Select.ItemText>
+                    <Select.ItemIndicator> ✓</Select.ItemIndicator>
+                  </Select.Item>
+                ))}
+              </Select.Viewport>
+            </Select.Content>
+          </Select.Root>,
+          toolbar,
+        )}
+    </>
+  );
 }
