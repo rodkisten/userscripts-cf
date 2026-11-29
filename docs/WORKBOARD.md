@@ -1,3 +1,5 @@
+- [ ] **TikTok cleaner build:** rename incorrectly labeled JavaScript entry containing TypeScript syntax and update config; release verification pending.
+
 - [ ] **AST version plan unblock:** retry typed syntax in graph-only parsing when Babel specifically requests TypeScript; report source path on parse errors; release verification pending.
 
 - [ ] **Inspektor hash bootstrap:** bounded UTF-8 base64url HTML fallback on explicit popup open, studio consumes and removes fragment, postMessage remains primary for large documents and live updates. Deployment and Safari verification pending.
