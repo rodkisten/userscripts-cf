@@ -1,3 +1,4 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -22,7 +23,7 @@ export async function applyVersionPlan(root, planFile = "version-plan.json") {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const result = await applyVersionPlan(process.cwd(), process.argv[2] || "version-plan.json");
-  console.log(
-    `${result.changed ? "Updated" : "No changes"}: ${result.affected.join(", ") || "no affected userscripts"}`,
-  );
+  const log = new AgentReporter("Version plan");
+  if (result.changed) log.pass("Updated", result.affected.join(", "));
+  else log.skip("No affected userscripts");
 }
