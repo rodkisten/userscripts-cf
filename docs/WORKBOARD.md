@@ -4,6 +4,8 @@
 
 - [ ] **GitHub editor typography:** compact 12px default, adjustable 10–20px, iOS editable root remains 16px with smaller visual lines. Manual Safari focus, caret alignment and build verification pending; no viewport zoom restriction.
 
+- [ ] **Release repair (2026-11-29):** run #46278428035 failed in AST Version Plan because the removed dom-inspector entry remained registered. Remove the obsolete registration; the existing inspektor entry remains active. Release verification pending.
+
 ## PR preview deployment
 
 PR preview workflow now builds numbered installers and deploys each PR to an isolated Cloudflare Pages branch (`pr-<number>`). It requires repository variable `USERSCRIPTS_PREVIEW_PAGES_PROJECT` and secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The PR comment receives the actual Cloudflare `*.pages.dev` URL only after a successful HTTP verification. The custom `userscripts.preview.migos.club/<number>/` path remains a separate routing task; preview cleanup after merge is not yet implemented.
