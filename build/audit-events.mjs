@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Event audit");
+
 import fs from "node:fs/promises";
 import path from "node:path";
 import { parse } from "@babel/parser";
@@ -59,4 +63,7 @@ await fs.writeFile(
   "dist/event-audit.json",
   JSON.stringify({ schema: 1, potentialDuplicates: results }, null, 2) + "\n",
 );
-console.log(`Event audit: ${results.length} potential repeated registrations (non-blocking)`);
+log.summary(results.length ? "warn" : "success", {
+  "Potential repeated registrations": results.length,
+  Blocking: false,
+});
