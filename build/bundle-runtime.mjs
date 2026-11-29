@@ -20,6 +20,7 @@ import { build } from "vite";
 import { readableStrings } from "./readable-strings.mjs";
 import { instrumentErrorsPlugin } from "./instrument-errors.mjs";
 import { inspectReactRootCalls } from "./react-root-audit.mjs";
+import { ansi } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
 // ============================================================================
@@ -484,7 +485,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;
     options.log.info(
-      `bundled ${fmt.bold(label)}`,
+      `bundled ${ansi.bold(label)}`,
       `${fmt.bytes(Buffer.byteLength(bundled))} · ${fmt.duration(performance.now() - t0)}`,
     );
   }
