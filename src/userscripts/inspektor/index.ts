@@ -238,6 +238,17 @@ export default {
       enqueue("events", entry);
     }) as EventListener);
 
+    const captureSource = () => {
+      const root = document.documentElement.cloneNode(true) as Element;
+      root.querySelectorAll("script, input, textarea, [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]").forEach((node) => node.remove());
+      for (const node of [root, ...Array.from(root.querySelectorAll("*"))]) {
+        for (const attr of Array.from(node.attributes)) {
+          if (SECRET.test(attr.name) || /^on/i.test(attr.name) || /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)) node.removeAttribute(attr.name);
+        }
+      }
+      return ((document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "") + root.outerHTML).slice(0, 500000);
+    };
+
     const snapshot = () =>
       send({
         kind: "snapshot",
@@ -246,7 +257,7 @@ export default {
         title: document.title,
         time: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        html: "", // Never export raw DOM.
+        html: captureSource(),
         structure: captureStructure(document.documentElement),
         network: network.values(),
         console: logs.values(),
@@ -449,34 +460,63 @@ export default {
     }) as EventListener);
 
     ctx.dock?.register([{ id: "inspektor", label: "Inspektor", run: show }]);
+    const host = document.createElement("div");
+    host.setAttribute("data-rod-inspektor-launcher", "");
+    host.style.cssText = "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
+    const shadow = host.attachShadow({ mode: "open" });
     const launcher = document.createElement("button");
     launcher.type = "button";
     launcher.textContent = "⌘";
     launcher.setAttribute("aria-label", "Abrir Inspektor");
-    Object.assign(launcher.style, {
-      position: "fixed",
-      bottom: "calc(76px + env(safe-area-inset-bottom))",
-      right: "12px",
-      width: "32px",
-      height: "32px",
-      borderRadius: "50%",
-      background: "#18181b",
-      color: "#fff",
-      border: "1px solid #52525b",
-      zIndex: "2147483646",
-      fontSize: "16px",
-    });
-    const attachLauncher = () => {
-      if (!ctx.signal.aborted && !launcher.isConnected) {
-        document.body?.append(launcher);
-      }
+    launcher.style.cssText = "all:initial;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#18181b;color:white;border:1px solid #52525b;font:20px system-ui;cursor:pointer;touch-action:none;pointer-events:auto;user-select:none;";
+    shadow.append(launcher);
+    const key = "rod-inspektor-launcher-position";
+    const place = (x: number, y: number) => {
+      host.style.left = Math.max(0, Math.min(innerWidth - 46, x)) + "px";
+      host.style.top = Math.max(0, Math.min(innerHeight - 46, y)) + "px";
+      host.style.right = "auto";
+      host.style.bottom = "auto";
     };
-    ctx.listen(launcher, "click", () => {
-      if (visible) {
-        hide();
-      } else {
-        show();
+    const attachLauncher = () => {
+      if (!ctx.signal.aborted && !host.isConnected) document.documentElement.append(host);
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) place(saved.x, saved.y);
+      } catch { /* Storage unavailable. */ }
+    };
+    let gesture: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    let suppressClick = false;
+    launcher.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.stopPropagation();
+      const rect = host.getBoundingClientRect();
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false };
+      suppressClick = false;
+      launcher.setPointerCapture(event.pointerId);
+    });
+    launcher.addEventListener("pointermove", (event) => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
+      if (Math.hypot(dx, dy) > 6) gesture.moved = true;
+      if (gesture.moved) place(gesture.left + dx, gesture.top + dy);
+    });
+    launcher.addEventListener("pointerup", (event) => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      event.stopPropagation();
+      suppressClick = gesture.moved;
+      if (gesture.moved) {
+        const rect = host.getBoundingClientRect();
+        try { localStorage.setItem(key, JSON.stringify({ x: rect.left, y: rect.top })); } catch { /* Storage unavailable. */ }
       }
+      gesture = null;
+    });
+    launcher.addEventListener("pointercancel", () => { gesture = null; suppressClick = true; });
+    launcher.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!suppressClick || event.detail === 0) {
+        if (visible) hide(); else show();
+      }
+      suppressClick = false;
     });
     if (document.body) {
       attachLauncher();
@@ -494,7 +534,7 @@ export default {
       stopXHR();
       stopConsole();
       hide();
-      launcher.remove();
+      host.remove();
       stylesOff();
       subscribers.clear();
     });
