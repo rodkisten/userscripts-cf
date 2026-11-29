@@ -1,4 +1,4 @@
-- [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Repository config resolution, replacement editor, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.
+- [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Experimental isolated CodeMirror replacement now mounts on edit routes and mirrors the native document; repository config resolution, visual parity, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.
 
 ## PR preview deployment
 
