@@ -1,3 +1,5 @@
+- [ ] **Inspektor DOM tree presentation:** hide internal node IDs, separate expand and select actions, add indentation guides. Build and Safari verification pending.
+
 - [ ] **Inspektor DOM attributes:** allowlisted bounded attributes in snapshots, protocol validation and incremental reconciliation; attribute mutations trigger updates. Source live refresh and Safari verification pending.
 
 - [ ] **GitHub editor mounting:** prioritize replacement mount, scope host view discovery to editable CodeMirror, support new-file routes, disable legacy Color Studio launcher; production injection and Safari verification pending.

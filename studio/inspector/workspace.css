@@ -100,7 +100,9 @@
         .rod-workspace .dom-row { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; min-height: 24px; padding: 2px 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; max-width: none; border-radius: 4px; }
         .rod-workspace .dom-row[data-selected="true"] { background: var(--panel-3); color: var(--text); }
         .rod-workspace .dom-row:hover { background: var(--panel-2); }
-        .rod-workspace .dom-caret { display: inline-block; width: 16px; color: var(--accent); flex: none; }
+        .rod-workspace .dom-indent { align-self: stretch; flex: none; background-image: repeating-linear-gradient(to right, transparent 0 7px, var(--border, #555) 7px 8px, transparent 8px 16px); }
+        .rod-workspace .dom-caret { display: inline-flex; align-items: center; justify-content: center; width: 16px; min-width: 16px; padding: 0; border: 0; background: transparent; color: var(--accent); flex: none; }
+        .rod-workspace .dom-node-label { display: inline-block; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; white-space: nowrap; }
         .rod-workspace .dom-tag { color: var(--accent); }
         .rod-workspace .dom-attr { color: var(--yellow); }
         .rod-workspace .dom-string { color: var(--green); }
