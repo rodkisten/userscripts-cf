@@ -71,7 +71,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       const native = /^\/[^/]+\/[^/]+\/(?:edit|new)\/.+/.test(path)
         ? Array.from(document.querySelectorAll<HTMLElement>(".cm-editor")).find((element) => {
             const content = element.querySelector<HTMLElement>(".cm-content");
-            return content?.isContentEditable && !!findCodeMirror(element);
+            return Boolean(content && (content.isContentEditable || content.getAttribute("contenteditable") === "true"));
           }) ?? null
         : null;
       if (native === active && route === path) {
@@ -84,10 +84,12 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       active = undefined;
       route = path;
       if (!native || !anchor.current || !native.parentElement) {
+        document.documentElement.dataset.rodGithubEditorStatus = native ? "waiting-anchor" : "waiting-native";
         return;
       }
       const original = findCodeMirror(native);
       if (!original) {
+        document.documentElement.dataset.rodGithubEditorStatus = "native-view-unavailable";
         return;
       }
 
@@ -150,6 +152,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
         setToolbar(controls);
         native.style.display = "none";
         active = native;
+        document.documentElement.dataset.rodGithubEditorStatus = "mounted";
         synchronize = () => {
           const source = original.state.doc.toString();
           if (source !== editor.state.doc.toString()) {
@@ -166,6 +169,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           native.style.display = previousDisplay;
         };
       } catch (error) {
+        document.documentElement.dataset.rodGithubEditorStatus = "mount-failed";
         console.warn("[GitHub editor] Replacement mount failed", error);
         view?.destroy();
         host.remove();

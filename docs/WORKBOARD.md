@@ -1,3 +1,5 @@
+- [ ] **GitHub editor realm discovery:** unwrap supported DOM wrappers, inspect line carriers and expose mount status; native editor retained when view inaccessible. Safari may require a dedicated page-world bridge; validation pending.
+
 - [ ] **Inspektor Live Source:** bounded HTML on changed DOM updates, remote CodeMirror annotations, dirty-file protection and text mutation observation. Build and Safari verification pending.
 
 - [ ] **Inspektor DOM tree presentation:** hide internal node IDs, separate expand and select actions, add indentation guides. Build and Safari verification pending.

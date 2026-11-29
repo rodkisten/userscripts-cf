@@ -37,7 +37,8 @@ function isHostCodeMirrorView(value: unknown): value is HostCodeMirrorView {
 }
 
 function viewFromCarrier(element: HTMLElement): HostCodeMirrorView | null {
-  const carrier = element as ViewCarrier;
+  const wrapped = element as HTMLElement & { wrappedJSObject?: HTMLElement };
+  const carrier = (wrapped.wrappedJSObject ?? element) as ViewCarrier;
   const attached = carrier.cmView;
   if (isHostCodeMirrorView(attached)) {
     return attached;
@@ -55,7 +56,9 @@ export function findCodeMirror(root?: HTMLElement): HostCodeMirrorView | null {
   const editors = root ? [root] : Array.from(document.querySelectorAll<HTMLElement>(".cm-editor"));
   for (const editor of editors) {
     const content = editor.querySelector<HTMLElement>(".cm-content");
-    const candidates = content ? [content, editor] : [editor];
+    const candidates = content
+      ? [content, editor, ...Array.from(content.querySelectorAll<HTMLElement>(".cm-line")).slice(0, 3)]
+      : [editor];
     for (const candidate of candidates) {
       const view = viewFromCarrier(candidate);
       if (view) {
