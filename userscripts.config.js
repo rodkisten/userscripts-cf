@@ -1,7 +1,8 @@
 // URL rules and metadata for each independently installable userscript.
-export default [
+const userscripts = [
   {
     id: "inspektor",
+    enabled: true,
     name: "Rod Inspektor · DOM + Network + Console",
     entry: "src/userscripts/inspektor/index.ts",
     world: "sandbox",
@@ -14,6 +15,7 @@ export default [
   },
   {
     id: "rod-dock",
+    enabled: true,
     name: "Rod Runtime · Dock",
     entry: "src/userscripts/rod-dock-only/index.ts",
     world: "sandbox",
@@ -24,6 +26,7 @@ export default [
   },
   {
     id: "github",
+    enabled: true,
     name: "GitHub Tools · Studio · Workflows",
     namespace: "https://rod.migos.club/userscripts/github",
     entry: "src/userscripts/github/index.tsx",
@@ -56,28 +59,19 @@ export default [
       "objects.githubusercontent.com",
     ],
   },
-
   {
     id: "tiktok-cleaner",
+    enabled: false,
     name: "TikTok Safari Cleaner",
-    entry: "src/userscripts/tiktok-cleaner/index.js",
+    entry: "src/userscripts/tiktok-cleaner/index.ts",
     matches: ["https://www.tiktok.com/*", "https://m.tiktok.com/*"],
     grants: [],
     tags: ["tiktok", "mobile", "adblock"],
   },
-  {
-    id: "dom-inspector",
-    name: "Rod DOM Inspector",
-    entry: "src/userscripts/dom-inspector/index.tsx",
-    world: "sandbox",
-    unified: false,
-    tags: ["development", "inspector"],
-    matches: ["http://*/*", "https://*/*"],
-    grants: ["GM_getValue", "GM_setValue"],
-  },
 
   {
     id: "mobile-editor-fab",
+    enabled: false,
     name: "Mobile Editor FAB",
     entry: "src/userscripts/mobile-editor-fab/index.tsx",
     world: "sandbox",
@@ -86,9 +80,9 @@ export default [
     matches: ["http://*/*", "https://*/*"],
     grants: ["GM_getValue", "GM_setValue"],
   },
-
   {
     id: "instagram-saved",
+    enabled: true,
     name: "Instagram salvos → XTelegram",
     unified: false,
     world: "sandbox",
@@ -108,9 +102,9 @@ export default [
     ],
     connect: ["xtelegram-cf.migos.club"],
   },
-
   {
     id: "rodx-studio",
+    enabled: true,
     name: "RodX Studio — X/Twitter mobile-first",
     namespace: "https://rodx.local/userscripts",
     entry: "src/userscripts/rodx-studio/index.ts",
@@ -146,6 +140,7 @@ export default [
   },
   {
     id: "page-repl",
+    enabled: false,
     unified: false,
     name: "Page REPL — JavaScript execution laboratory",
     namespace: "https://rod.migos.club/page-repl",
@@ -166,6 +161,7 @@ export default [
   },
   {
     id: "gonewild",
+    enabled: true,
     unified: false,
     name: "GoneWildStudio · Reddit Audio & Tags",
     namespace: "https://local.gonewildstudio/",
@@ -204,3 +200,5 @@ export default [
     connect: ["*"],
   },
 ];
+
+export default userscripts.filter((script) => script.enabled);

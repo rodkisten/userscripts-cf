@@ -1,5 +1,23 @@
-// build/index.mjs
+/**
+ * @fileoverview Orquestrador principal do pipeline de build dos userscripts (`userscripts-cf`).
+ *
+ * Responsabilidades do pipeline:
+ * 1. **Validação (Step 1):** Verifica semver do `package.json`, URL HTTPS de distribuição,
+ *    padrões `@match`/`@exclude` e propriedade única de `ReactDOM.createRoot`.
+ * 2. **Análise de Grafo (Step 2):** Mapeia dependências estáticas/dinâmicas e features usadas
+ *    por cada módulo antes de empacotar.
+ * 3. **Compilação & Empacotamento (Step 3):** Gera bundles isolados por mundo (`sandbox` e `page`),
+ *    injeta metadados `==UserScript==`, gera arquivo legível (`.js`) e final (`.user.js`),
+ *    calcula métricas de compressão (Gzip/Brotli) e hashes SHA-256.
+ *    - Suporta builds seletivos (`--targets=id1,id2`) e builds distribuídos em matriz CI
+ *      (`--fragment` nos workers paralelos + `--merge` no job agregador).
+ * 4. **Auditorias Pós-Build (Step 4):** Gera `manifest.json`, `versions.json` e relatórios de
+ *    footprint de CSS, React roots e editores (CodeMirror/Lezer/Acorn).
+ * 5. **Integridade (Step 5):** Executa auditoria de eventos e gera o arquivo `SHA256SUMS`.
+ */
+
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -8,7 +26,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import { format } from "prettier";
-import { build as viteBuild } from "vite";
+import { Script } from "node:vm";
+import { AgentReporter } from "@rodkisten/uai/logger";
+import { fmt } from "./format.mjs";
 
 import { stripBuildComments } from "./strip-comments.mjs";
 import definitions from "../userscripts.config.js";
@@ -28,139 +48,41 @@ const execFileAsync = promisify(execFile);
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
 
+// Regexes pré-compiladas no escopo do módulo para evitar realocação em loops
+const SEMVER_RE = /^\d+\.\d+\.\d+$/;
+const TARGET_ID_RE = /^[a-z][a-z0-9-]*$/;
+const JS_EXT_RE = /\.jsx?$/;
+
+// Nível de Brotli configurável: qualidade 11 em CI/release (máxima compressão) e
+// qualidade 6 em builds locais (~10x mais rápido na thread pool libuv).
+const BROTLI_QUALITY = Number(process.env.ROD_BROTLI_QUALITY ?? (process.env.CI ? 11 : 6));
+const SKIP_DEBUG_FORMAT = process.env.ROD_SKIP_FORMAT === "1";
+
 // ============================================================================
 // // @TODO: Mover para build/vitest-reporter.mjs
 // ============================================================================
-export const isCI = Boolean(process.env.GITHUB_ACTIONS);
+export { isCI } from "@rodkisten/uai/logger";
+export { AgentReporter as BuildReporter } from "@rodkisten/uai/logger";
 
-const C = {
-  reset: "\x1b[0m",
-  bold: "\x1b[1m",
-  dim: "\x1b[2m",
-  cyan: "\x1b[36m",
-  green: "\x1b[32m",
-  yellow: "\x1b[33m",
-  red: "\x1b[31m",
-  magenta: "\x1b[35m",
-  gray: "\x1b[90m",
-  bgCyan: "\x1b[46m\x1b[30m",
-  bgGreen: "\x1b[42m\x1b[30m",
-  bgYellow: "\x1b[43m\x1b[30m",
-  bgRed: "\x1b[41m\x1b[37m",
-  bgMagenta: "\x1b[45m\x1b[37m",
-};
+export { fmt } from "./format.mjs";
 
-export const fmt = {
-  duration: (ms) => (ms < 1000 ? `${ms.toFixed(0)}ms` : `${(ms / 1000).toFixed(2)}s`),
-  bytes: (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} kB`),
-  badge: (label, bg = C.bgCyan) => `${bg}${C.bold} ${label} ${C.reset}`,
-  dim: (str) => `${C.dim}${str}${C.reset}`,
-  bold: (str) => `${C.bold}${str}${C.reset}`,
-  cyan: (str) => `${C.cyan}${str}${C.reset}`,
-  green: (str) => `${C.green}${str}${C.reset}`,
-  yellow: (str) => `${C.yellow}${str}${C.reset}`,
-  red: (str) => `${C.red}${str}${C.reset}`,
-};
-
-export class BuildReporter {
-  constructor(title, version) {
-    this.title = title;
-    this.version = version;
-    this.startTime = performance.now();
-    this.steps = [];
-  }
-
-  banner() {
-    console.log(
-      `\n ${fmt.badge("BUILD", C.bgCyan)} ${fmt.bold(this.title)} ${fmt.dim(`v${this.version}`)} ${isCI ? fmt.badge("CI", C.bgMagenta) : ""}\n`,
-    );
-  }
-
-  /**
-   * Executa um step isolado no estilo suite do Vitest com medição automática,
-   * tratamento de erro e ::group:: no GitHub Actions.
-   */
-  async step(name, fn) {
-    const stepIndex = this.steps.length + 1;
-    const stepStart = performance.now();
-    const header = `${fmt.cyan("❯")} ${fmt.bold(name)}`;
-
-    if (isCI) {
-      console.log(`::group::${header}`);
-    } else {
-      console.log(` ${header}`);
-    }
-
-    const ctx = {
-      pass: (label, meta = "") => {
-        const suffix = meta ? ` ${fmt.dim(meta)}` : "";
-        console.log(`   ${fmt.green("✓")} ${label}${suffix}`);
-      },
-      skip: (label, reason = "") => {
-        const suffix = reason ? ` ${fmt.dim(`(${reason})`)}` : "";
-        console.log(`   ${fmt.yellow("↓")} ${fmt.dim(label)}${suffix}`);
-      },
-      info: (label, value = "") => {
-        const val = value !== "" ? ` ${fmt.cyan(String(value))}` : "";
-        console.log(`   ${fmt.dim("·")} ${fmt.dim(label)}${val}`);
-      },
-      warn: (msg) => {
-        if (isCI) console.log(`::warning::${msg}`);
-        else console.log(`   ${fmt.yellow("⚠")} ${fmt.yellow(msg)}`);
-      },
-      table: (title, rows) => {
-        if (!rows.length) return;
-        console.log(`\n   ${fmt.dim("┌─")} ${fmt.bold(title)}`);
-        console.table(rows);
-      },
-    };
-
-    try {
-      const result = await fn(ctx);
-      const elapsed = performance.now() - stepStart;
-      this.steps.push({ index: stepIndex, name, status: "passed", elapsed });
-
-      console.log(` ${fmt.green("✓")} ${fmt.dim(name)} ${fmt.dim(`(${fmt.duration(elapsed)})`)}\n`);
-      if (isCI) console.log("::endgroup::");
-      return result;
-    } catch (err) {
-      const elapsed = performance.now() - stepStart;
-      this.steps.push({ index: stepIndex, name, status: "failed", elapsed });
-
-      if (isCI) {
-        console.error(`::error title=${name}::${err.message}`);
-        console.log("::endgroup::");
-      }
-      console.error(
-        `\n ${fmt.badge("FAIL", C.bgRed)} ${fmt.bold(name)} ${fmt.dim(`(${fmt.duration(elapsed)})`)}`,
-      );
-      console.error(`   ${fmt.red("×")} ${fmt.red(err.stack || err.message)}\n`);
-      throw err;
-    }
-  }
-
-  summary(metrics = {}) {
-    const totalMs = performance.now() - this.startTime;
-    const passed = this.steps.filter((s) => s.status === "passed").length;
-
-    console.log(fmt.dim(" ─────────────────────────────────────────────────────────────"));
-    console.log(
-      ` ${fmt.bold("Steps")}      ${fmt.green(`${passed} passed`)} ${fmt.dim(`(${this.steps.length})`)}`,
-    );
-    for (const [key, val] of Object.entries(metrics)) {
-      console.log(` ${fmt.bold(key.padEnd(10))} ${fmt.cyan(String(val))}`);
-    }
-    console.log(
-      ` ${fmt.bold("Duration")}   ${fmt.bold(fmt.duration(totalMs))} ${fmt.dim(`(at ${new Date().toTimeString().slice(0, 8)})`)}\n`,
-    );
-  }
+function reportTable(log, title, rows) {
+  if (!rows.length) return;
+  log.info(title);
+  log.table(rows.map((row, index) => [String(index + 1), JSON.stringify(row)]));
 }
 
 // ============================================================================
 // // @TODO: Mover para build/validate-config.mjs
 // ============================================================================
+/**
+ * Valida a configuração global e as definições de todos os userscripts antes de iniciar o build:
+ * - Versão do `package.json` no formato `x.y.z`.
+ * - URL base estritamente HTTPS, sem credenciais, querystring ou hash.
+ * - IDs únicos em kebab-case, padrões de URL válidos e existência real dos arquivos de entry.
+ */
 export async function validateConfiguration(root, defs, dist, pkgVersion) {
-  if (!/^\d+\.\d+\.\d+$/.test(pkgVersion)) {
+  if (!SEMVER_RE.test(pkgVersion)) {
     throw new Error("Use a stable x.y.z release version");
   }
 
@@ -181,7 +103,7 @@ export async function validateConfiguration(root, defs, dist, pkgVersion) {
 
   await Promise.all(
     defs.map(async (definition) => {
-      if (!/^[a-z][a-z0-9-]*$/.test(definition.id) || ids.has(definition.id)) {
+      if (!TARGET_ID_RE.test(definition.id) || ids.has(definition.id)) {
         throw new Error(`Invalid or duplicate userscript id: ${definition.id}`);
       }
       ids.add(definition.id);
@@ -201,8 +123,8 @@ export async function validateConfiguration(root, defs, dist, pkgVersion) {
       }
 
       const candidates = [entry];
-      if (/\.jsx?$/.test(entry)) {
-        const stem = entry.replace(/\.jsx?$/, "");
+      if (JS_EXT_RE.test(entry)) {
+        const stem = entry.replace(JS_EXT_RE, "");
         candidates.push(`${stem}.ts`, `${stem}.tsx`, `${stem}.jsx`);
       }
 
@@ -229,6 +151,10 @@ export async function validateConfiguration(root, defs, dist, pkgVersion) {
 // ============================================================================
 // // @TODO: Mover para build/metadata-generator.mjs
 // ============================================================================
+/**
+ * Gera o cabeçalho padrão `==UserScript==` unindo permissões (`@grant`), dependências
+ * externas (`@require`), domínios liberados (`@connect`) e rotas de todos os módulos do target.
+ */
 export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
   const grants = new Set([
     "GM_getValue",
@@ -279,6 +205,10 @@ export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
 // ============================================================================
 // // @TODO: Mover para build/icon-resolver.mjs
 // ============================================================================
+/**
+ * Carrega o ícone SVG do target em `assets/icons/<id>.svg` ou gera um automaticamente
+ * caso ainda não exista no repositório.
+ */
 export async function resolveTargetIcon(root, iconSourceDir, target, log) {
   const iconFile = path.join(iconSourceDir, `${target.id}.svg`);
   try {
@@ -302,10 +232,19 @@ export async function resolveTargetIcon(root, iconSourceDir, target, log) {
 // ============================================================================
 // // @TODO: Mover para build/target-bundler.mjs
 // ============================================================================
+/**
+ * Compila um target completo (individual, `standalone` ou `unified`):
+ * 1. Empacota separadamente os módulos de cada mundo de execução (`sandbox` vs `page`).
+ * 2. Envolve cada estágio em blocos `try/catch` isolados conectados ao diagnóstico global.
+ * 3. Gera a versão formatada de debug (`.js`), a versão IIFE final (`.user.js`), o arquivo
+ *    de metadados para auto-update (`.meta.js`) e o ícone `.svg`.
+ * 4. Calcula tamanhos comprimidos (Gzip/Brotli), referências de classes CSS e hashes SHA-256.
+ */
 export async function compileTarget(target, context) {
   const { root, out, iconSource, baseURL, registry, catalog, runtimeFeatureAudit, log } = context;
   const targetStart = performance.now();
 
+  // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
   const worldInstallers = await Promise.all(
     ["sandbox", "page"].map(async (world) => {
       const selected = target.definitions.filter((item) => (item.world || "page") === world);
@@ -330,7 +269,11 @@ export async function compileTarget(target, context) {
       if (world === "sandbox") {
         return `(${installSandbox.toString()})(function sandboxRuntime() { ${runtime}; return UserscriptsCF; }, ${JSON.stringify(target.id)});`;
       }
-      return `(${install.toString()})(function pageRuntime() { ${runtime}; return UserscriptsCF; }, ${pageBridge.toString()}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
+      const factorySource = `function pageRuntime() {\n${runtime}\n; return UserscriptsCF;\n}`;
+      // Validate the actual page payload, not only the outer userscript wrapper.
+      new Script(`(${factorySource})`, { filename: `${target.id}.page.js` });
+      new Script(`(${pageBridge.toString()})`, { filename: `${target.id}.bridge.js` });
+      return `(${install.toString()})(${JSON.stringify(factorySource)}, ${JSON.stringify(pageBridge.toString())}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
     }),
   );
 
@@ -338,60 +281,54 @@ export async function compileTarget(target, context) {
   const patterns = [...new Set(target.definitions.flatMap((item) => item.matches))];
   const exclusions = target.definitions.length === 1 ? target.definitions[0].exclude || [] : [];
 
+  // Isola o prelúdio de diagnóstico e cada instalador em seu próprio try/catch para que
+  // uma falha em um mundo não impeça a inicialização do outro.
   const diagnosticSource = `(${diagnosticPrelude.toString()})(${JSON.stringify(target.id)}, ${JSON.stringify(target.version)}, ${JSON.stringify(target.definitions.map(({ id }) => id))});`;
   const guarded = [diagnosticSource, ...installers].map((source, index) => {
     const stage = index === 0 ? "diagnostics" : `installer-${index}`;
     return `try { ${source} } catch (error) { try { window.__rodScriptDiagnosticsV1?.capture?.(error, ${JSON.stringify(stage)}, ${JSON.stringify(target.id)}); } catch {} try { console.error("[Userscripts CF]", ${JSON.stringify(stage)}, error); } catch {} }`;
   });
-  const rawCode = stripBuildComments(guarded.join("\n\n"));
+
+  const generatedCode = guarded.join("\n\n");
+  let rawCode;
+  try {
+    rawCode = stripBuildComments(generatedCode);
+  } catch (error) {
+    const line = error.loc?.line;
+    const context = line
+      ? generatedCode
+          .split("\n")
+          .slice(Math.max(0, line - 3), line + 2)
+          .map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`)
+          .join("\n")
+      : "";
+    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, {
+      cause: error,
+    });
+  }
+
+  // Envolve diretamente em IIFE sem subir uma instância completa do Vite/Rolldown apenas
+  // para encapsular a string (elimina overhead de configuração e bundling redundante).
+  const iifeBody = `var UserscriptsCFBundle = (function() {\n"use strict";\n${rawCode}\n})();`;
+
+  new Script(iifeBody, { filename: `${target.id}.user.js` });
+  log.pass("JavaScript syntax", target.id);
+
   const iconPromise = resolveTargetIcon(root, iconSource, target, log);
+
   const formatStart = performance.now();
-  const debugPromise = format(rawCode, { parser: "babel", printWidth: 110 }).then((body) => {
-    log.info("Debug formatting " + target.id, fmt.duration(performance.now() - formatStart));
-    return body;
-  });
+  const debugPromise = SKIP_DEBUG_FORMAT
+    ? Promise.resolve(rawCode)
+    : format(rawCode, { parser: "babel", printWidth: 110 }).then((body) => {
+        log.info("Debug formatting " + target.id, fmt.duration(performance.now() - formatStart));
+        return body;
+      });
 
   const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions);
   const debugFile = `${target.id}.js`;
 
-  // TODO(SOURCEMAP): REIMPLEMENT STANDALONE SOURCE MAPS.
-  const finalBuildStart = performance.now();
-  const [chunks, icon, formattedBody] = await Promise.all([
-    viteBuild({
-      configFile: false,
-      logLevel: "error",
-      plugins: [
-        {
-          name: "userscript-runtime-minify",
-          resolveId(id) {
-            if (id === "virtual:userscript-runtime") return "\0virtual:userscript-runtime";
-          },
-          load(id) {
-            if (id === "\0virtual:userscript-runtime") return rawCode;
-          },
-        },
-      ],
-      build: {
-        write: false,
-        minify: false,
-        sourcemap: false,
-        rolldownOptions: {
-          input: "virtual:userscript-runtime",
-          output: { format: "iife", name: "UserscriptsCFBundle" },
-        },
-      },
-    }),
-    iconPromise,
-    debugPromise,
-  ]);
-  log.info("Final build and debug " + target.id, fmt.duration(performance.now() - finalBuildStart));
+  const [icon, formattedBody] = await Promise.all([iconPromise, debugPromise]);
   const normalizedBody = formattedBody.endsWith("\n") ? formattedBody : `${formattedBody}\n`;
-
-  const output = (Array.isArray(chunks) ? chunks : [chunks]).flatMap((entry) => entry.output || []);
-  const result = output.find((entry) => entry.type === "chunk");
-  if (!result?.code) {
-    throw new Error(`Minification did not produce JavaScript for ${target.id}`);
-  }
 
   const inventory = bundleInventory(
     target,
@@ -399,21 +336,24 @@ export async function compileTarget(target, context) {
     process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA,
   );
   const postManifest = inventory ? `\n\n${inventory}` : "";
-  const finalSource = `${metadata}${postManifest}\n\n${result.code}\n`;
+  const finalSource = `${metadata}${postManifest}\n\n${iifeBody}\n`;
   const metaSource = `${metadata}${postManifest}\n`;
 
-  const bodyBuffer = Buffer.from(formattedBody, "utf8");
+  const bodyBuffer = Buffer.from(normalizedBody, "utf8");
   const sourceBuffer = Buffer.from(finalSource, "utf8");
   const metaBuffer = Buffer.from(metaSource, "utf8");
 
   const references = analyzeClassReferences(finalSource.slice(metadata.length));
   const compressionStart = performance.now();
   const [debugGzip, sourceGzip, sourceBrotli] = await Promise.all([
-    gzipAsync(bodyBuffer, { level: 9 }),
+    gzipAsync(bodyBuffer, { level: 6 }),
     gzipAsync(sourceBuffer, { level: 9 }),
-    brotliAsync(sourceBuffer, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 } }),
+    brotliAsync(sourceBuffer, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY },
+    }),
   ]);
   log.info("Compression metrics " + target.id, fmt.duration(performance.now() - compressionStart));
+
   const auditEntry = {
     debugBytes: bodyBuffer.byteLength,
     debugGzipBytes: debugGzip.byteLength,
@@ -428,8 +368,9 @@ export async function compileTarget(target, context) {
   const file = `${target.id}.user.js`;
   const metaFile = `${target.id}.meta.js`;
 
+  // Escreve todos os artefatos do target em disco concorrentemente
   await Promise.all([
-    fs.writeFile(path.join(out, debugFile), normalizedBody),
+    fs.writeFile(path.join(out, debugFile), bodyBuffer),
     fs.writeFile(path.join(out, file), sourceBuffer),
     fs.writeFile(path.join(out, "icons", `${target.id}.svg`), icon.svg),
     fs.writeFile(path.join(out, metaFile), metaBuffer),
@@ -474,6 +415,10 @@ export async function compileTarget(target, context) {
 // ============================================================================
 // // @TODO: Mover para build/audit-reporters.mjs
 // ============================================================================
+/**
+ * Consolida métricas estáticas do grafo de dependências (módulos compartilhados entre
+ * scripts, features ativas e elegibilidade a tree-shaking por target).
+ */
 export function buildRuntimeAndEditorAudits(targets, runtimeFeatureAudit) {
   const moduleConsumers = new Map();
 
@@ -523,6 +468,10 @@ export function buildRuntimeAndEditorAudits(targets, runtimeFeatureAudit) {
   }
 }
 
+/**
+ * Valida invariantes pós-build (como exatamente 1 React root por mundo quando React está ativo)
+ * e calcula o peso dos editores pesados (CodeMirror, Lezer, Acorn) nos bundles finais.
+ */
 export function finalizePostBuildAudits(runtimeFeatureAudit, classAudit) {
   for (const [target, measurements] of Object.entries(classAudit)) {
     const prefix = `${target}:`;
@@ -629,6 +578,10 @@ export function finalizePostBuildAudits(runtimeFeatureAudit, classAudit) {
 // ============================================================================
 // // @TODO: Mover para build/checksums.mjs
 // ============================================================================
+/**
+ * Percorre recursivamente o diretório de saída (`dist/`) e gera linhas no formato padrão
+ * `sha256sum` (`<hash>  <caminho/relativo>`), ordenadas deterministicamente.
+ */
 export async function generateDirectoryChecksums(directory) {
   async function collectFiles(dir, prefix = "") {
     const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -700,7 +653,7 @@ if (isListTargets) {
   process.exit(0);
 }
 
-const reporter = new BuildReporter("userscripts-cf", version);
+const reporter = new AgentReporter("BUILD", `userscripts-cf v${version}`);
 reporter.banner();
 
 // STEP 1: Validação & Ownership
@@ -788,16 +741,15 @@ if (!isMerge) {
       (requestedTargets
         ? "Explicit --targets selection"
         : "No target filter supplied; complete distribution requested");
-    console.log("\n " + fmt.badge(mode, requestedTargets ? C.bgCyan : C.bgMagenta));
-    console.log(" ┌─ " + fmt.bold("Build decision"));
-    console.log(" │ Reason    " + reason);
-    console.log(" │ Event     " + (process.env.GITHUB_EVENT_NAME || "local CLI"));
-    console.log(" │ Targets   " + activeTargets.length + "/" + targets.length);
-    console.log(" │ Skipped   " + (targets.length - activeTargets.length));
-    console.log(
-      " └─ " + fmt.dim("standalone = all modules; unified = opted-in modules; individual = one module"),
-    );
-    log.table(
+    log.info(mode, reason);
+    log.table({
+      Event: process.env.GITHUB_EVENT_NAME || "local CLI",
+      Targets: `${activeTargets.length}/${targets.length}`,
+      Skipped: targets.length - activeTargets.length,
+      Bundles: "standalone = all modules; unified = opted-in modules; individual = one module",
+    });
+    reportTable(
+      log,
       "Selected bundles",
       activeTargets.map((target) => ({
         target: target.id,
@@ -836,9 +788,10 @@ if (!isMerge) {
       includes,
     }));
 
-    const requestedConcurrency = Number(
-      process.env.ROD_BUILD_CONCURRENCY ?? Math.max(1, activeTargets.length),
-    );
+    // Limita a concorrência padrão ao número de CPUs disponíveis para evitar contenção
+    // no thread pool libuv (fs/zlib) e picos de memória durante os bundlings simultâneos.
+    const defaultConcurrency = Math.max(1, Math.min(activeTargets.length, os.availableParallelism?.() ?? 4));
+    const requestedConcurrency = Number(process.env.ROD_BUILD_CONCURRENCY ?? defaultConcurrency);
     if (!Number.isSafeInteger(requestedConcurrency) || requestedConcurrency < 1) {
       throw new Error("ROD_BUILD_CONCURRENCY must be a positive integer");
     }
@@ -847,6 +800,7 @@ if (!isMerge) {
     const timings = [];
     const startedAt = performance.now();
     let cursor = 0;
+
     await Promise.all(
       Array.from({ length: concurrency }, async () => {
         while (cursor < activeTargets.length) {
@@ -870,9 +824,10 @@ if (!isMerge) {
         }
       }),
     );
+
     timings.sort((a, b) => b.ms - a.ms);
     const wallMs = Math.round(performance.now() - startedAt);
-    log.table("Build duration by target", timings);
+    reportTable(log, "Build duration by target", timings);
     await fs.writeFile(
       path.join(out, "build-timings.json"),
       JSON.stringify({ concurrency, wallMs, targets: timings }, null, 2) + "\n",
@@ -970,7 +925,8 @@ if (isFragment) {
 await reporter.step("audit bundles, react roots & editor footprint", async (log) => {
   const editorAudit = finalizePostBuildAudits(runtimeFeatureAudit, classAudit);
 
-  log.table(
+  reportTable(
+    log,
     "React root ownership by target/world",
     Object.entries(runtimeFeatureAudit.bundles).map(([target, stats]) => ({
       target,
@@ -979,7 +935,8 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     })),
   );
 
-  log.table(
+  reportTable(
+    log,
     "Largest repeated dependencies (unminified rendered bytes)",
     runtimeFeatureAudit.repeatedRenderedModules
       .slice(0, 20)
@@ -991,7 +948,8 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
       })),
   );
 
-  log.table(
+  reportTable(
+    log,
     "Largest retained runtime modules by target/world",
     Object.entries(runtimeFeatureAudit.bundles).flatMap(([target, stats]) =>
       (stats.topModules || [])
@@ -1000,7 +958,8 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     ),
   );
 
-  log.table(
+  reportTable(
+    log,
     "Editor dependency footprint (pre-minification)",
     Object.entries(editorAudit.bundles).map(([target, report]) => ({
       target,
@@ -1010,7 +969,8 @@ await reporter.step("audit bundles, react roots & editor footprint", async (log)
     })),
   );
 
-  log.table(
+  reportTable(
+    log,
     "Bundle sizes & CSS class audit",
     Object.entries(classAudit).map(([target, audit]) => ({
       target,

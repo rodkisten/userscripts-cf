@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Individual releases");
+
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -81,5 +85,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const manifest = JSON.parse(await fs.readFile(path.join(root, "dist/manifest.json"), "utf8"));
   const plan = JSON.parse(await fs.readFile(path.join(root, "version-plan.json"), "utf8"));
   const published = publishIndividualReleases({ manifest, plan });
-  console.log(`Published ${published.length} independent userscript release(s).`);
+  log.summary({ "Published releases": published.length });
 }

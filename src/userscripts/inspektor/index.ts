@@ -1,6 +1,14 @@
-import { renderInspektor, inspektorStyles } from "./InspektorPanel.js";
-import { observePageConsole } from "../../runtime/console-observer.js";
-import { observePageFetch, observePageXHR } from "../../runtime/network-interceptors.js";
+import { RingBuffer } from "@/shared/inspector/ring-buffer";
+import { captureStructure, elementPath } from "@/shared/inspector/structure";
+import {
+  INSPECTOR_ORIGIN as ORIGIN,
+  INSPECTOR_URL as TARGET,
+  envelope,
+  readCommand,
+} from "@/shared/inspector/protocol";
+import { renderInspektor, inspektorStyles } from "@/userscripts/inspektor/InspektorPanel.js";
+import { observePageConsole } from "@/runtime/console-observer.js";
+import { observePageFetch, observePageXHR } from "@/runtime/network-interceptors.js";
 import type { ReactElement } from "react";
 
 // Inspektor uses the shared runtime Dock instead of mounting a second floating UI.
@@ -16,9 +24,8 @@ type InspectorContext = {
   };
 };
 
-const ORIGIN = "https://rod.migos.club";
-const TARGET = `${ORIGIN}/userscripts/inspector.html`;
 const LIMIT = 400;
+const BODY_LIMIT = 120000;
 const SECRET = /authorization|cookie|token|secret|password|session|api.?key|csrf/i;
 
 function redact(value: unknown, key = "", seen = new WeakSet<object>(), depth = 0): unknown {
@@ -79,13 +86,17 @@ function selectorFor(node: Element): string {
 
 export default {
   init(ctx: InspectorContext) {
-    if (location.origin === ORIGIN && location.pathname.startsWith("/userscripts/inspector")) {
+    if (
+      location.origin === ORIGIN &&
+      (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))
+    ) {
       return;
     }
 
     const session = crypto.randomUUID();
-    const logs: InspectorEvent[] = [];
-    const network: InspectorEvent[] = [];
+    const logs = new RingBuffer<InspectorEvent>(LIMIT);
+    const network = new RingBuffer<InspectorEvent>(LIMIT);
+    const runtimeEvents = new RingBuffer<InspectorEvent>(LIMIT);
 
     let popup: Window | null = null;
     let picking = false;
@@ -127,12 +138,12 @@ export default {
     const getRecords = (channel: "console" | "network"): readonly InspectorEvent[] => {
       if (channel === "console") {
         if (cachedConsole.rev !== revision) {
-          cachedConsole = { rev: revision, items: [...logs] };
+          cachedConsole = { rev: revision, items: logs.values() };
         }
         return cachedConsole.items;
       }
       if (cachedNetwork.rev !== revision) {
-        cachedNetwork = { rev: revision, items: [...network] };
+        cachedNetwork = { rev: revision, items: network.values() };
       }
       return cachedNetwork.items;
     };
@@ -184,18 +195,122 @@ export default {
 
     const send = (payload: InspectorEvent) => {
       if (popup && !popup.closed) {
-        popup.postMessage({ rodInspector: 1, payload }, ORIGIN);
+        popup.postMessage(envelope(payload), ORIGIN);
       }
+    };
+
+    const pending = {
+      network: new RingBuffer<InspectorEvent>(LIMIT),
+      console: new RingBuffer<InspectorEvent>(LIMIT),
+      events: new RingBuffer<InspectorEvent>(LIMIT),
+    };
+    let captured = 0,
+      sent = 0,
+      batches = 0,
+      flushMs = 0;
+    const publishMetrics = () => {
+      if (!popup || popup.closed) {
+        return;
+      }
+      send({
+        kind: "metrics",
+        session,
+        metrics: {
+          captured,
+          sent,
+          batches,
+          flushMs,
+          sentAt: Date.now(),
+          queued: Object.values(pending).reduce((sum, buffer) => sum + buffer.length, 0),
+          dropped: Object.values(pending).reduce((sum, buffer) => sum + buffer.dropped, 0),
+        },
+      });
+    };
+    const metricsTimer = setInterval(publishMetrics, 1000);
+    let batchTimer: ReturnType<typeof setTimeout> | undefined;
+    const flushBatch = () => {
+      batchTimer = undefined;
+      const started = performance.now();
+      for (const channel of ["network", "console", "events"] as const) {
+        const entries = pending[channel].drain(64);
+        if (entries.length && popup && !popup.closed) {
+          send({ kind: "batch", session, channel, data: entries });
+          sent += entries.length;
+          batches++;
+        }
+      }
+      flushMs = performance.now() - started;
+      if (Object.values(pending).some((buffer) => buffer.length)) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
+    };
+    const enqueue = (channel: keyof typeof pending, entry: InspectorEvent) => {
+      captured++;
+      if (!popup || popup.closed) {
+        return;
+      }
+      pending[channel].push(entry);
+      if (batchTimer === undefined) {
+        batchTimer = setTimeout(flushBatch, 100);
+      }
+    };
+    const resetPending = () => {
+      if (batchTimer !== undefined) {
+        clearTimeout(batchTimer);
+      }
+      batchTimer = undefined;
+      Object.values(pending).forEach((buffer) => buffer.clear());
     };
 
     const push = (channel: "console" | "network", entry: InspectorEvent) => {
       const records = channel === "console" ? logs : network;
       records.push(entry);
-      if (records.length > LIMIT) {
-        records.shift();
-      }
+
       scheduleNotify();
-      send({ kind: "event", session, channel, data: entry });
+      enqueue(channel, entry);
+    };
+
+    ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
+      const d = event.detail;
+      if (!d || typeof d.name !== "string") {
+        return;
+      }
+      const entry = {
+        kind: "runtime-event",
+        name: d.name.slice(0, 200),
+        scope: d.scope === "shared" ? "shared" : "local",
+        namespace: String(d.namespace || "").slice(0, 100),
+        transport: d.transport === "broadcast" ? "broadcast" : "document",
+        listeners: typeof d.listeners === "number" ? d.listeners : undefined,
+        time: new Date().toISOString(),
+      };
+      runtimeEvents.push(entry);
+
+      enqueue("events", entry);
+    }) as EventListener);
+
+    const captureSource = () => {
+      const root = document.documentElement.cloneNode(true) as Element;
+      root
+        .querySelectorAll(
+          "script, input, textarea, [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]",
+        )
+        .forEach((node) => node.remove());
+      for (const node of [root, ...Array.from(root.querySelectorAll("*"))]) {
+        for (const attr of Array.from(node.attributes)) {
+          if (
+            SECRET.test(attr.name) ||
+            /^on/i.test(attr.name) ||
+            /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)
+          ) {
+            node.removeAttribute(attr.name);
+          }
+        }
+      }
+      return (
+        (document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "") +
+        root.outerHTML
+      ).slice(0, 500000);
     };
 
     const snapshot = () =>
@@ -206,14 +321,65 @@ export default {
         title: document.title,
         time: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        html: "", // Raw DOM may contain passwords, tokens and personal information.
-        network: [...network],
-        console: [...logs],
+        html: captureSource(),
+        structure: captureStructure(document.documentElement),
+        network: network.values(),
+        console: logs.values(),
+        events: runtimeEvents.values(),
       });
 
+    let lastLiveHtml = "";
+    let structureTimer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new MutationObserver(() => {
+      if (!popup || popup.closed || structureTimer !== undefined) {
+        return;
+      }
+      structureTimer = setTimeout(() => {
+        structureTimer = undefined;
+        if (popup && !popup.closed) {
+          send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
+          const html = captureHtml();
+          send({
+            kind: "structure",
+            session,
+            structure: captureStructure(document.documentElement),
+            ...(html !== lastLiveHtml ? { html } : {}),
+          });
+          lastLiveHtml = html;
+        }
+      }, 750);
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
+
     const open = () => {
-      // Depende exclusivamente do evento "ready" enviado pelo popup ao montar
-      popup = window.open(TARGET, "_blank");
+      resetPending();
+      const target = new URL(TARGET);
+      try {
+        const html = captureHtml();
+        const bytes = new TextEncoder().encode(html);
+        // Keep the fragment bounded for mobile browser navigation.
+        if (bytes.length <= 96000) {
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 8192) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+          }
+          const code = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+          target.hash = new URLSearchParams({
+            code,
+            lang: "html",
+            name: "index.html",
+            inspector: "1",
+          }).toString();
+        }
+      } catch (error) {
+        console.warn("[Inspektor] Hash fallback unavailable", error);
+      }
+      popup = window.open(target.href, "_blank");
     };
 
     const recordNetwork = (
@@ -227,6 +393,8 @@ export default {
         requestBody?: string | null;
         requestContentType?: string | null;
         responseContentType?: string | null;
+        requestHeaders?: Record<string, string>;
+        responseHeaders?: Record<string, string>;
         requestTruncated?: boolean;
         error?: string;
         responseUrl?: string;
@@ -256,10 +424,12 @@ export default {
         status: event.status ?? 0,
         ms: event.durationMs,
         time: new Date().toISOString(),
-        requestBody: type === "fetch" ? redact(event.requestBody) : undefined,
-        responseBody: type === "fetch" ? redact(event.body) : "[XHR body not captured]",
+        requestBody: redact(event.requestBody),
+        responseBody: redact(event.body),
         requestContentType: event.requestContentType,
         responseContentType: event.responseContentType,
+        requestHeaders: redact(event.requestHeaders),
+        responseHeaders: redact(event.responseHeaders),
         requestTruncated: event.requestTruncated ?? false,
         error: event.error ? String(redact(event.error)) : undefined,
         truncated: event.truncated ?? false,
@@ -267,12 +437,12 @@ export default {
     };
 
     const stopFetch = observePageFetch((event) => recordNetwork("fetch", event), {
-      maxBodyCharacters: 120000,
+      maxBodyCharacters: BODY_LIMIT,
       signal: ctx.signal,
     });
 
     const stopXHR = observePageXHR((event) => recordNetwork("xhr", event), {
-      maxBodyCharacters: 0,
+      maxBodyCharacters: BODY_LIMIT,
       signal: ctx.signal,
     });
 
@@ -353,7 +523,9 @@ export default {
         kind: "selection",
         session,
         selector,
-        outerHTML: "", // Do not export raw selected element HTML.
+        path: elementPath(node, document.documentElement) ?? undefined,
+        tag: selection.tag,
+        attributes: selection.attributes,
       });
     }
 
@@ -365,23 +537,24 @@ export default {
     };
 
     ctx.listen(window, "message", ((event: MessageEvent) => {
-      if (event.origin !== ORIGIN || event.data?.rodInspector !== 1) {
+      if (event.origin !== ORIGIN || event.source !== popup || event.data?.rodInspector !== 1) {
         return;
       }
-      if (event.source && "closed" in event.source && !(event.source as Window).closed) {
-        popup = event.source as Window;
+      const command = readCommand(event.data);
+      if (!command) {
+        return;
       }
-      if (event.data.kind === "ready") {
+      if (command.kind === "ready") {
+        resetPending();
         snapshot();
+        publishMetrics();
       }
-      if (event.data.kind === "pick") {
+      if (command.kind === "pick") {
         pick();
       }
-      if (event.data.kind === "highlight" && typeof event.data.selector === "string") {
+      if (command.kind === "highlight") {
         try {
-          document
-            .querySelector(event.data.selector)
-            ?.scrollIntoView({ block: "center", behavior: "smooth" });
+          document.querySelector(command.selector)?.scrollIntoView({ block: "center", behavior: "smooth" });
         } catch {
           /* Invalid selector */
         }
@@ -389,34 +562,101 @@ export default {
     }) as EventListener);
 
     ctx.dock?.register([{ id: "inspektor", label: "Inspektor", run: show }]);
+    const host = document.createElement("div");
+    host.setAttribute("data-rod-inspektor-launcher", "");
+    host.style.cssText =
+      "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
+    const shadow = host.attachShadow({ mode: "open" });
     const launcher = document.createElement("button");
     launcher.type = "button";
     launcher.textContent = "⌘";
     launcher.setAttribute("aria-label", "Abrir Inspektor");
-    Object.assign(launcher.style, {
-      position: "fixed",
-      bottom: "calc(76px + env(safe-area-inset-bottom))",
-      right: "12px",
-      width: "32px",
-      height: "32px",
-      borderRadius: "50%",
-      background: "#18181b",
-      color: "#fff",
-      border: "1px solid #52525b",
-      zIndex: "2147483646",
-      fontSize: "16px",
-    });
+    launcher.style.cssText =
+      "all:initial;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#18181b;color:white;border:1px solid #52525b;font:20px system-ui;cursor:pointer;touch-action:none;pointer-events:auto;user-select:none;";
+    shadow.append(launcher);
+    const key = "rod-inspektor-launcher-position";
+    const place = (x: number, y: number) => {
+      host.style.left = Math.max(0, Math.min(innerWidth - 46, x)) + "px";
+      host.style.top = Math.max(0, Math.min(innerHeight - 46, y)) + "px";
+      host.style.right = "auto";
+      host.style.bottom = "auto";
+    };
     const attachLauncher = () => {
-      if (!ctx.signal.aborted && !launcher.isConnected) {
-        document.body?.append(launcher);
+      if (!ctx.signal.aborted && !host.isConnected) {
+        document.documentElement.append(host);
+      }
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+          place(saved.x, saved.y);
+        }
+      } catch {
+        /* Storage unavailable. */
       }
     };
-    ctx.listen(launcher, "click", () => {
-      if (visible) {
-        hide();
-      } else {
-        show();
+    let gesture: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null =
+      null;
+    let suppressClick = false;
+    launcher.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) {
+        return;
       }
+      event.stopPropagation();
+      const rect = host.getBoundingClientRect();
+      gesture = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: rect.left,
+        top: rect.top,
+        moved: false,
+      };
+      suppressClick = false;
+      launcher.setPointerCapture(event.pointerId);
+    });
+    launcher.addEventListener("pointermove", (event) => {
+      if (!gesture || gesture.id !== event.pointerId) {
+        return;
+      }
+      const dx = event.clientX - gesture.x,
+        dy = event.clientY - gesture.y;
+      if (Math.hypot(dx, dy) > 6) {
+        gesture.moved = true;
+      }
+      if (gesture.moved) {
+        place(gesture.left + dx, gesture.top + dy);
+      }
+    });
+    launcher.addEventListener("pointerup", (event) => {
+      if (!gesture || gesture.id !== event.pointerId) {
+        return;
+      }
+      event.stopPropagation();
+      suppressClick = gesture.moved;
+      if (gesture.moved) {
+        const rect = host.getBoundingClientRect();
+        try {
+          localStorage.setItem(key, JSON.stringify({ x: rect.left, y: rect.top }));
+        } catch {
+          /* Storage unavailable. */
+        }
+      }
+      gesture = null;
+    });
+    launcher.addEventListener("pointercancel", () => {
+      gesture = null;
+      suppressClick = true;
+    });
+    launcher.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!suppressClick || event.detail === 0) {
+        if (visible) {
+          hide();
+        } else {
+          show();
+        }
+      }
+      suppressClick = false;
     });
     if (document.body) {
       attachLauncher();
@@ -426,11 +666,17 @@ export default {
 
     ctx.onDispose(() => {
       cancelPick();
+      observer.disconnect();
+      clearInterval(metricsTimer);
+      resetPending();
+      if (structureTimer !== undefined) {
+        clearTimeout(structureTimer);
+      }
       stopFetch();
       stopXHR();
       stopConsole();
       hide();
-      launcher.remove();
+      host.remove();
       stylesOff();
       subscribers.clear();
     });

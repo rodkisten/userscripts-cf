@@ -1,3 +1,4 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,6 +6,7 @@ import { format } from "prettier";
 import { execFileSync } from "node:child_process";
 import { build as viteBuild } from "vite";
 import { materializeVersionedArtifacts } from "./versioned-artifacts.mjs";
+const log = new AgentReporter("Hosting");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const manifest = JSON.parse(await fs.readFile(path.join(dist, "manifest.json"), "utf8"));
@@ -19,7 +21,7 @@ if (reuseStudio) {
   if (!stats?.isFile() || stats.size === 0) {
     throw new Error("Design-system cache reported a hit without a valid bundle");
   }
-  console.log("⚡ Reusing cached design-system.js");
+  log.skip("Design system", "Using cached design-system.js");
 } else {
   execFileSync(process.execPath, [path.join(root, "build/design-system.mjs")], {
     cwd: root,
@@ -41,7 +43,8 @@ assets["playground/diagnostics.html"] = await fs.readFile(
   path.join(root, "playground/diagnostics.html"),
   "utf8",
 );
-assets["playground/inspector.html"] = await fs.readFile(path.join(root, "playground/inspector.html"), "utf8");
+assets["playground/inspector.html"] =
+  '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/design-system.html#dom-inspector"><script>const target=new URL("/design-system.html",location.href);target.search=location.search;target.hash=location.hash||"dom-inspector";location.replace(target.href);</script><title>DOM Inspector · Studio</title><a href="/design-system.html#dom-inspector">Abrir Inspector no Studio</a></html>';
 
 // Legacy Solid playgrounds are intentionally retired. Serve the React Studio instead.
 const redirectToStudio =
@@ -143,7 +146,7 @@ if (isPreview) {
   }
   await fs.writeFile(path.join(pages, "CNAME"), "userscripts-playground.migos.club\n");
   await fs.writeFile(path.join(pages, ".nojekyll"), "");
-  console.log("Prepared static GitHub Pages preview at dist/pages.");
+  log.pass("Prepared static GitHub Pages preview at dist/pages.");
 }
 if (!isPreview) {
   const code = `import {createHandler} from './handler.js';
@@ -154,5 +157,5 @@ export default createHandler(assets,info);`;
     path.join(root, "hosting/worker.mjs"),
     await format(code, { parser: "babel", printWidth: 110 }),
   );
-  console.log("Prepared Cloudflare Worker with installable bundles.");
+  log.pass("Prepared Cloudflare Worker with installable bundles.");
 }

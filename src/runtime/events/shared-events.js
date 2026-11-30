@@ -28,6 +28,7 @@ export function createSharedEvents({
       if (history.length > historyLimit) history.shift();
     }
     target.dispatchEvent(new host.CustomEvent("rod-events:diagnostic", { detail: entry }));
+    target.dispatchEvent(new host.CustomEvent("rod-events:inspector", { detail: { scope: "shared", namespace, name, transport, timestamp: entry.timestamp } }));
     for (const observer of [...observers]) {
       try {
         observer(entry);

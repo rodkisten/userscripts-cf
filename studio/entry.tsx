@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import RodCodeWorkspace from "./inspector/index";
 import { CodeEditor } from "../src/runtime/react-ui/uai/code-editor";
 import { RodMenu, RodMenuHost } from "../src/runtime/react-ui/index";
 import { ObjectInspector } from "../src/runtime/react-ui/src/ObjectInspector";
@@ -140,6 +141,7 @@ const MemoizedRodMenuHost = memo(RodMenuHost);
 
 function Studio() {
   const [query, setQuery] = useState("");
+  const [inspectorActive, setInspectorActive] = useState(() => Boolean(location.hash));
   const [selected, setSelected] = useState("account");
   const [surface, setSurface] = useState<SurfaceType>("bottom-sheet");
   const [device, setDevice] = useState<"phone" | "desktop">("phone");
@@ -300,6 +302,8 @@ function Studio() {
       .catch(() => setCopied(false));
   };
 
+  if (inspectorActive) return <RodCodeWorkspace onBack={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }} />;
+
   return (
     <div className="studio-shell">
       <aside className="studio-side">
@@ -338,6 +342,7 @@ function Studio() {
           );
         })}
         {filtered.length === 0 && <p className="studio-hint">Nenhum componente encontrado.</p>}
+        <button type="button" onClick={() => { setInspectorActive(true); location.hash = "dom-inspector"; }}>🔬 DOM Inspector</button>
         <div className="studio-side-note">React 19 · Radix · CodeMirror 6</div>
       </aside>
 

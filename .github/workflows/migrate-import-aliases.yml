@@ -1,0 +1,325 @@
+name: 🧩 US … Migrate Import Aliases
+
+run-name: Import aliases · ${{ github.event_name == 'pull_request' && 'pr-diff' || inputs.mode }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Migration mode
+        type: choice
+        options:
+          - dry-run
+          - migrate
+        default: dry-run
+
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'studio/**'
+      - 'scripts/**'
+      - '*.ts'
+      - '*.tsx'
+      - '*.js'
+      - '*.jsx'
+      - '*.mts'
+      - '*.cts'
+      - '*.mjs'
+      - '*.cjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-import-aliases-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ==========================================================================
+  # JOB 1: Modo Manual (workflow_dispatch) — Escaneia todo o repositório
+  # ==========================================================================
+  migrate:
+    name: Analyze, migrate and validate
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Preview migration
+        run: |
+          pnpm run imports:preview
+          cp .cache/import-migration.json .cache/import-preview.json
+
+      - name: Apply migration
+        if: inputs.mode == 'migrate'
+        run: |
+          pnpm run imports:migrate --quiet
+          cp .cache/import-migration.json .cache/import-applied.json
+
+      - name: Verify migration is idempotent
+        if: inputs.mode == 'migrate'
+        run: |
+          pnpm run imports:check
+          cp .cache/import-migration.json .cache/import-check.json
+
+      - name: Validate diff
+        run: git diff --check
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        run: pnpm exec vitest run
+
+      - name: Build userscripts
+        run: pnpm run build
+
+      - name: Generate report
+        if: always()
+        shell: bash
+        env:
+          MIGRATION_MODE: ${{ inputs.mode }}
+        run: |
+          mkdir -p .cache
+
+          {
+            echo "## ♻️ Import Alias Migration"
+            echo ""
+            echo "**Mode:** $MIGRATION_MODE"
+            echo ""
+            echo "### Changed files"
+            echo '```'
+            git diff --stat
+            echo '```'
+            echo ""
+            echo "### Migration report"
+            echo '```json'
+
+            if [[ -f .cache/import-applied.json ]]; then
+              jq '{
+                scanned,
+                changed,
+                migrated,
+                unresolved: (.unresolved | length)
+              }' .cache/import-applied.json
+            elif [[ -f .cache/import-preview.json ]]; then
+              jq '{
+                scanned,
+                changed,
+                migrated,
+                unresolved: (.unresolved | length)
+              }' .cache/import-preview.json
+            fi
+
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          git diff --binary HEAD > .cache/import-migration.patch
+
+      - name: Upload migration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: import-migration-${{ github.run_id }}
+          path: |
+            .cache/import-migration.json
+            .cache/import-preview.json
+            .cache/import-applied.json
+            .cache/import-check.json
+            .cache/import-migration.patch
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload validated patch
+        if: success() && inputs.mode == 'migrate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-migration-patch
+          path: .cache/import-migration.patch
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  pull-request:
+    name: Create migration pull request
+    needs: migrate
+
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      needs.migrate.result == 'success' &&
+      inputs.mode == 'migrate' &&
+      github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify base revision
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Main changed during migration. Run again."
+            exit 1
+          fi
+
+      - name: Download validated patch
+        uses: actions/download-artifact@v4
+        with:
+          name: validated-migration-patch
+          path: ${{ runner.temp }}/migration
+
+      - name: Apply validated patch
+        id: patch
+        shell: bash
+        run: |
+          PATCH="$RUNNER_TEMP/migration/import-migration.patch"
+
+          if [[ ! -s "$PATCH" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No imports to migrate."
+            exit 0
+          fi
+
+          git apply --check "$PATCH"
+          git apply "$PATCH"
+          git diff --check
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create migration pull request
+        if: steps.patch.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: refactor/import-aliases
+          delete-branch: true
+
+          commit-message: >-
+            refactor: migrate imports to root alias [deploy]
+
+          title: "♻️ Migrate source imports to @/ alias"
+
+          body: |
+            ## ♻️ Import alias migration
+
+            Migrates relative source imports to the
+            canonical `@/` alias.
+
+            ### Validation
+
+            - [x] AST-based migration
+            - [x] Static and dynamic imports
+            - [x] Type imports and reexports
+            - [x] Idempotency verified
+            - [x] Typecheck passed
+            - [x] Unit tests passed
+            - [x] Build passed
+            - [x] Git diff validated
+
+            ### Execution
+
+            [View workflow and migration artifacts](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+          add-paths: |
+            src/**
+            tests/**
+            studio/**
+            scripts/**
+            *.ts
+            *.tsx
+            *.js
+            *.jsx
+            *.mts
+            *.cts
+            *.mjs
+            *.cjs
+
+  # ==========================================================================
+  # JOB 2: Modo Automático (pull_request) — Analisa git diff e commita no PR
+  # ==========================================================================
+  pr-diff-autofix:
+    name: Auto-migrate PR imports (git diff)
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Migrate relative imports touched in git diff
+        id: migrate_diff
+        run: |
+          pnpm run imports:migrate --changed-only
+          CHANGED=$(jq -r '.changed' .cache/import-migration.json)
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+
+      - name: Validate diff & Typecheck
+        if: steps.migrate_diff.outputs.changed != '0'
+        run: |
+          git diff --check
+          pnpm run typecheck
+
+      - name: Commit migrated imports to PR
+        if: steps.migrate_diff.outputs.changed != '0'
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'refactor: migrate imports to root alias'
+          commit_user_name: 'github-actions[bot]'
+          commit_user_email: '41898282+github-actions[bot]@users.noreply.github.com'
+          file_pattern: '.'
+          add_options: '-u'

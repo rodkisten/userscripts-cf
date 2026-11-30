@@ -14,8 +14,8 @@ const scriptExtRegex = /\.(?:[cm]?[jt]sx?)$/i;
  * @param {string} specifier Especificador do import
  * @returns {Promise<string | null>}
  */
-async function resolveLocal(from, specifier) {
-  if (!specifier.startsWith(".")) return null;
+async function resolveLocal(from, specifier, root) {
+  if (!specifier.startsWith(".") && !specifier.startsWith("@/")) return null;
 
   const cleanSpecifier = specifier.split(/[?#]/, 1)[0];
   // Ignora assets estáticos (ex: .css, .png, .svg), mas permite extensões de script e .json
@@ -27,7 +27,9 @@ async function resolveLocal(from, specifier) {
     return null;
   }
 
-  const base = path.resolve(path.dirname(from), cleanSpecifier);
+  const base = cleanSpecifier.startsWith("@/")
+    ? path.resolve(root, "src", cleanSpecifier.slice(2))
+    : path.resolve(path.dirname(from), cleanSpecifier);
   const candidates = new Set([base]);
 
   if (scriptExtRegex.test(base)) {
@@ -64,11 +66,20 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
   if (/\.(?:ts|mts|cts|tsx)$/i.test(filename)) plugins.unshift("typescript");
   if (/\.(?:jsx|tsx)$/i.test(filename)) plugins.unshift("jsx");
 
-  const ast = parse(source, {
-    sourceType: "unambiguous",
-    plugins,
-    errorRecovery: false,
-  });
+  const options = { sourceType: "unambiguous", plugins, errorRecovery: false };
+  let ast;
+  try {
+    ast = parse(source, options);
+  } catch (error) {
+    if (error.reasonCode !== "MissingOneOfPlugins" || !error.missingPlugin?.includes("typescript") || plugins.includes("typescript")) {
+      throw new Error(`Cannot parse runtime graph source ${relPath}: ${error.message}`, { cause: error });
+    }
+    try {
+      ast = parse(source, { ...options, plugins: ["typescript", ...plugins] });
+    } catch (retryError) {
+      throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, { cause: retryError });
+    }
+  }
 
   const specifiers = new Set();
 
@@ -225,7 +236,7 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
     const specifiers = collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles);
 
     for (const specifier of specifiers) {
-      const dependency = await resolveLocal(filename, specifier);
+      const dependency = await resolveLocal(filename, specifier, rootPath);
       if (dependency && !visited.has(dependency)) {
         pending.push(dependency);
       }

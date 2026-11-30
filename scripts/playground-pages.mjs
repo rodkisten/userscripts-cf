@@ -17,7 +17,7 @@ import {
 const PLAYGROUND_URL = 'https://userscripts-playground.migos.club/';
 
 const RELEVANT_CHANGE_PATTERN =
-  /^(src\/|playground\/|studio\/|build\/|hosting\/|assets\/|package(-lock)?\.json$|userscripts\.config\.js$|distribution\.config\.js$|vite\.config\.js$|\.github\/workflows\/playground-pages\.yml$)/;
+  /^(src\/|playground\/|studio\/|build\/|hosting\/|assets\/|package(-lock)?\.json$|pnpm-lock\.yaml$|userscripts\.config\.js$|distribution\.config\.js$|vite\.config\.js$|\.github\/workflows\/(?:playground-pages|release)\.yml$)/;
 
 const REQUIRED_REACT_DEPS = ['vite', 'typescript', 'react', 'react-dom'];
 const FORBIDDEN_LEGACY_DEPS = ['solid-js', '@solidjs/vite-plugin', '@solidjs/compiler'];
@@ -61,7 +61,7 @@ function runOrThrow(cmd, args, { log, label, env } = {}) {
 }
 
 // ============================================================================
-// Modo 1: Sincronizar package-lock.json e exportar SHA final
+// Modo 1: Sincronizar pnpm-lock.yaml e exportar SHA final
 // ============================================================================
 async function runSyncLockfile({ log, args }) {
   const { branch } = resolveInputs({
@@ -70,24 +70,24 @@ async function runSyncLockfile({ log, args }) {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
 
-  await log.step('Sincronizar npm lockfile', async (step) => {
+  await log.step('Sincronizar pnpm lockfile', async (step) => {
     runOrThrow(
-      'npm',
-      ['install', '--package-lock-only', '--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund'],
-      { log, label: 'npm install --package-lock-only' },
+      'pnpm',
+      ['install', '--lockfile-only', '--ignore-scripts', '--no-frozen-lockfile'],
+      { log, label: 'pnpm install --lockfile-only' },
     );
 
     runOrThrow(
-      'npm',
-      ['ci', '--legacy-peer-deps', '--no-audit', '--no-fund'],
-      { log, label: 'npm ci' },
+      'pnpm',
+      ['install', '--frozen-lockfile'],
+      { log, label: 'pnpm install --frozen-lockfile' },
     );
 
     step.pass('Dependências e lockfile sincronizados');
   });
 
-  const finalSha = await log.step('Verificar alterações em package-lock.json', async (step) => {
-    const diff = runCmd('git', ['diff', '--quiet', '--', 'package-lock.json'], { silent: true });
+  const finalSha = await log.step('Verificar alterações em pnpm-lock.yaml', async (step) => {
+    const diff = runCmd('git', ['diff', '--quiet', '--', 'pnpm-lock.yaml'], { silent: true });
 
     if (!diff.ok) {
       if (branch !== 'main') {
@@ -97,7 +97,7 @@ async function runSyncLockfile({ log, args }) {
       const github = token ? createNativeGithubClient(token) : null;
       const identity = await configureGitBotUser(github, { logger: log, silent: true });
 
-      runOrThrow('git', ['add', 'package-lock.json'], { log, label: 'git add package-lock.json' });
+      runOrThrow('git', ['add', 'pnpm-lock.yaml'], { log, label: 'git add pnpm-lock.yaml' });
       runOrThrow('git', ['commit', '-m', 'fix(deps): synchronize lockfile [skip ci]'], {
         log,
         label: 'git commit lockfile',
@@ -113,7 +113,7 @@ async function runSyncLockfile({ log, args }) {
     }
 
     const sha = runCmd('git', ['rev-parse', 'HEAD'], { silent: true }).stdout;
-    step.pass('package-lock.json já está sincronizado', sha.slice(0, 7));
+    step.pass('pnpm-lock.yaml já está sincronizado', sha.slice(0, 7));
     return sha;
   });
 
@@ -150,7 +150,7 @@ async function runDetectChanges({ log, args, context }) {
 
     if (
       commitMessage.includes('[deploy]') ||
-      commitMessage.startsWith('fix(deps): regenerate npm lockfile')
+      commitMessage.startsWith('fix(deps): regenerate pnpm lockfile')
     ) {
       step.pass('Deploy habilitado', 'explicit commit marker');
       return { deploy: true, reason: 'explicit commit marker' };
@@ -275,6 +275,11 @@ async function runVerifyPages({ log, args }) {
     }
 
     const manifest = JSON.parse(fs.readFileSync(path.join(pagesDir, 'manifest.json'), 'utf8'));
+    const inspectorPage = fs.readFileSync(path.join(pagesDir, 'playground/inspector.html'), 'utf8');
+    if (!inspectorPage.includes('/design-system.html#dom-inspector') ||
+        !fs.existsSync(path.join(pagesDir, 'design-system.js'))) {
+      throw new Error('Studio Inspector entrypoint missing from Pages');
+    }
     if (manifest.channel !== 'preview' || !Array.isArray(manifest.scripts) || manifest.scripts.length === 0) {
       throw new Error('Catálogo de preview inválido ou vazio em dist/pages/manifest.json');
     }

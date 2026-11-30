@@ -4,7 +4,7 @@ import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { execFileSync } from "node:child_process";
 import { parse } from "@babel/parser";
-import { BuildReporter, isCI } from "./reporter.mjs";
+import { AgentReporter, ansi, isGitHubActions as isCI } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
 // ============================================================================
@@ -196,10 +196,16 @@ async function processSourceFile(filename, { fix }) {
     // innermost non-overlapping edits, then reparse before the next pass.
     for (let pass = 0; pending.length; pass++) {
       if (pass >= 100) throw new Error(`Style fix did not converge: ${filename}`);
-      const batch = pending.filter((edit) => !pending.some((other) =>
-        other !== edit && other.start >= edit.start && other.end <= edit.end &&
-        (other.start > edit.start || other.end < edit.end)
-      ));
+      const batch = pending.filter(
+        (edit) =>
+          !pending.some(
+            (other) =>
+              other !== edit &&
+              other.start >= edit.start &&
+              other.end <= edit.end &&
+              (other.start > edit.start || other.end < edit.end),
+          ),
+      );
       const next = applyEdits(updated, batch);
       if (next === updated) throw new Error(`Style fix stalled: ${filename}`);
       const nextAst = parse(next, { sourceType: "module", plugins: ["typescript", "jsx"] });
@@ -234,7 +240,7 @@ if (script && !/^[a-z0-9-]+$/.test(script)) {
 const root = path.resolve("src/userscripts");
 const selectedDir = script ? path.join(root, script) : root;
 
-const reporter = new BuildReporter(fix ? "userscripts style-fix" : "userscripts style-check", "AST");
+const reporter = new AgentReporter(fix ? "userscripts style-fix" : "userscripts style-check", "AST");
 reporter.banner();
 
 // STEP 1: Descoberta paralela dos arquivos alvo
@@ -292,10 +298,10 @@ reporter.summary({
   Files: `${targets.length} scanned`,
   Issues:
     totalIssues === 0
-      ? fmt.green("0 found")
+      ? ansi.green("0 found")
       : fix
-        ? fmt.green(`${totalIssues} fixed (${affectedFiles} files)`)
-        : fmt.red(`${totalIssues} errors (${affectedFiles} files)`),
+        ? ansi.green(`${totalIssues} fixed (${affectedFiles} files)`)
+        : ansi.red(`${totalIssues} errors (${affectedFiles} files)`),
 });
 
 if (totalIssues > 0 && !fix) {

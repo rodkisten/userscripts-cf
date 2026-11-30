@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Cloudflare deploy");
+
 // Multipart Workers API upload. Uses the token injected by Cloudflare Builds.
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -37,4 +41,4 @@ const response = await fetch(
 const result = await response.json();
 if (!response.ok || !result.success)
   throw Error(`Cloudflare deploy failed: HTTP ${response.status}; ${JSON.stringify(result.errors)}`);
-console.log("Published userscripts-cf: " + (result.result.deployment_id || result.result.id));
+log.pass("Published userscripts-cf", result.result.deployment_id || result.result.id);

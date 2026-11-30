@@ -50,7 +50,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
   useEffect(() => {
     let active = true;
     const update = () => {
-      if (active) setPath(location.pathname);
+      if (active) {
+        setPath(location.pathname);
+      }
     };
     const listeners = new AbortController();
     document.addEventListener("turbo:load", update, { signal: listeners.signal });
@@ -58,13 +60,17 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
     void ctx.storage
       .get(storageKey, "")
       .then((value) => {
-        if (!active || typeof value !== "string" || !value) return;
+        if (!active || typeof value !== "string" || !value) {
+          return;
+        }
         const saved = orbOrigin(value);
         setOrigin(saved);
         setDraft(saved);
       })
       .catch(() => {
-        if (active) setMessage("Não foi possível ler a configuração do Orb.");
+        if (active) {
+          setMessage("Não foi possível ler a configuração do Orb.");
+        }
       });
     return () => {
       active = false;
@@ -75,7 +81,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
   useEffect(() => {
     setFailure(null);
     setLogResult(undefined);
-    if (!endpoint) return;
+    if (!endpoint) {
+      return;
+    }
     const wantsLog = logRequest?.endpoint === endpoint && logRequest.refresh === refresh;
     setMessage(wantsLog ? "Carregando o trecho do log…" : "Consultando o CI no Orb…");
     const request = new AbortController();
@@ -98,7 +106,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
           failure: Failure | null;
           excerpt?: { text: string; truncated: boolean } | null;
         };
-        if (request.signal.aborted) return;
+        if (request.signal.aborted) {
+          return;
+        }
         const log = result.failure?.logUrl;
         setFailure(log?.startsWith("https://github.com/") ? result.failure : null);
         if (includeLog && log) {
@@ -129,7 +139,9 @@ export function GitHubCiPanel({ ctx }: { ctx: ScriptContext }) {
     };
   }, [ctx, endpoint, logRequest, refresh]);
 
-  if (!route) return null;
+  if (!route) {
+    return null;
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>

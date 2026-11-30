@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Preview installers");
+
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -43,4 +47,4 @@ for (const item of manifest.scripts) {
   });
 }
 await fs.writeFile(path.join(dist, "preview-manifest.json"), JSON.stringify(preview, null, 2) + "\n");
-console.log("Prepared " + preview.scripts.length + " isolated preview installers.");
+log.summary({ "Preview installers": preview.scripts.length });

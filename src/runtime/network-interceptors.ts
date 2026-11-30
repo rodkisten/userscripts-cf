@@ -129,6 +129,19 @@ export function createNetworkInterceptors(
   });
 }
 
+const INSPECTOR_SECRET_HEADER = /authorization|cookie|token|secret|password|api.?key|csrf|set-cookie/i;
+function inspectorHeaders(headers: Headers): Record<string, string> {
+  const result: Record<string, string> = {};
+  let count = 0;
+  headers.forEach((value, name) => {
+    if (count++ >= 100) return;
+    result[name] = INSPECTOR_SECRET_HEADER.test(name)
+      ? "[REDACTED]"
+      : value.slice(0, 4096).replace(/Bearer\s+[^\s"']+/gi, "Bearer [REDACTED]");
+  });
+  return result;
+}
+
 const TEXT_CONTENT_RE = /json|text|xml|javascript|graphql|html|x-www-form-urlencoded/i;
 
 /**
@@ -153,7 +166,7 @@ async function readBoundedText(
         if (text.length >= limit) {
           text = text.slice(0, limit);
           truncated = true;
-          await reader.cancel().catch(() => {});
+          void reader.cancel().catch(() => {});
           break;
         }
       }
@@ -176,14 +189,16 @@ async function extractRequestPayload(
   requestBody?: string | null;
   requestContentType?: string | null;
   requestTruncated?: boolean;
+  requestHeaders?: Record<string, string>;
 }> {
   const headers = new Headers(
     init?.headers ?? (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined),
   );
   const requestContentType = headers.get("content-type");
+  const requestHeaders = inspectorHeaders(headers);
 
   if (maxChars <= 0) {
-    return { requestContentType };
+    return { requestContentType, requestHeaders };
   }
 
   const rawBody = init?.body;
@@ -192,6 +207,7 @@ async function extractRequestPayload(
       return {
         requestBody: rawBody.slice(0, maxChars),
         requestContentType,
+        requestHeaders,
         requestTruncated: rawBody.length > maxChars,
       };
     }
@@ -199,6 +215,7 @@ async function extractRequestPayload(
       const serialized = rawBody.toString();
       return {
         requestBody: serialized.slice(0, maxChars),
+        requestHeaders,
         requestContentType: requestContentType || "application/x-www-form-urlencoded",
         requestTruncated: serialized.length > maxChars,
       };
@@ -211,24 +228,25 @@ async function extractRequestPayload(
       const serialized = parts.join("&");
       return {
         requestBody: serialized.slice(0, maxChars),
+        requestHeaders,
         requestContentType: requestContentType || "multipart/form-data",
         requestTruncated: serialized.length > maxChars,
       };
     }
-    return { requestBody: "[Binary or Stream Body]", requestContentType };
+    return { requestBody: "[Binary or Stream Body]", requestContentType, requestHeaders };
   }
 
   if (typeof Request !== "undefined" && input instanceof Request && input.body && !input.bodyUsed) {
     try {
       const cloned = input.clone();
       const { text, truncated } = await readBoundedText(cloned.body, maxChars);
-      return { requestBody: text, requestContentType, requestTruncated: truncated };
+      return { requestBody: text, requestContentType, requestHeaders, requestTruncated: truncated };
     } catch {
-      return { requestBody: "[Unreadable Request Body]", requestContentType };
+      return { requestBody: "[Unreadable Request Body]", requestContentType, requestHeaders };
     }
   }
 
-  return { requestContentType };
+  return { requestContentType, requestHeaders };
 }
 
 /**
@@ -246,6 +264,8 @@ export interface FetchObserverEvent {
   body?: string | null;
   requestContentType?: string | null;
   responseContentType?: string | null;
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
   requestTruncated?: boolean;
   truncated?: boolean;
   error?: string;
@@ -351,13 +371,14 @@ export function observePageFetch(
             responseUrl: result.url,
             body: null,
             responseContentType,
+            responseHeaders: inspectorHeaders(result.headers),
             ...reqInfo,
             truncated: false,
           };
 
           const currentLimit = getEffectiveLimit();
           try {
-            if (currentLimit > 0 && responseContentType && TEXT_CONTENT_RE.test(responseContentType)) {
+            if (currentLimit > 0 && (!responseContentType || TEXT_CONTENT_RE.test(responseContentType))) {
               const { text, truncated } = await readBoundedText(result.clone().body, currentLimit);
               event.body = text;
               event.truncated = truncated;
@@ -437,6 +458,8 @@ export interface XHRObserverEvent {
   method: string;
   requestBody?: string | null;
   requestContentType?: string | null;
+  requestHeaders?: Record<string, string>;
+  responseHeaders?: Record<string, string>;
   requestTruncated?: boolean;
   status?: number;
   durationMs: number;
@@ -462,6 +485,8 @@ interface XHRRegistryEntry {
   send: typeof XMLHttpRequest.prototype.send;
   patchedOpen: typeof XMLHttpRequest.prototype.open;
   patchedSend: typeof XMLHttpRequest.prototype.send;
+  setRequestHeader: typeof XMLHttpRequest.prototype.setRequestHeader;
+  patchedSetRequestHeader: typeof XMLHttpRequest.prototype.setRequestHeader;
   listeners: Set<XHRListenerEntry>;
 }
 
@@ -479,7 +504,8 @@ export function observePageXHR(
     const open = prototype.open;
     const send = prototype.send;
     const listeners = new Set<XHRListenerEntry>();
-    const metadata = new WeakMap<XMLHttpRequest, { method: string; url: string }>();
+    const metadata = new WeakMap<XMLHttpRequest, { method: string; url: string; requestHeaders: Record<string, string> }>();
+    const setRequestHeader = prototype.setRequestHeader;
 
     const getEffectiveLimit = () => {
       let limit = 0;
@@ -490,12 +516,18 @@ export function observePageXHR(
     };
 
     const patchedOpen = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: any[]) {
-      metadata.set(this, { method: String(method).toUpperCase(), url: String(url) });
+      metadata.set(this, { method: String(method).toUpperCase(), url: String(url), requestHeaders: {} });
       return open.call(this, method, url, ...(rest as [any, any]));
     };
 
+    const patchedSetRequestHeader = function (this: XMLHttpRequest, name: string, value: string) {
+      const info = metadata.get(this);
+      if (info) info.requestHeaders[name.toLowerCase()] = INSPECTOR_SECRET_HEADER.test(name) ? "[REDACTED]" : String(value).slice(0, 4096);
+      return setRequestHeader.call(this, name, value);
+    };
+
     const patchedSend = function (this: XMLHttpRequest, ...args: any[]) {
-      const info = metadata.get(this) || { method: "GET", url: "" };
+      const info = metadata.get(this) || { method: "GET", url: "", requestHeaders: {} };
       const start = performance.now();
       const bodyLimit = getEffectiveLimit();
       let requestBody: string | null = null;
@@ -522,10 +554,23 @@ export function observePageXHR(
         "loadend",
         () => {
           const responseContentType = this.getResponseHeader("content-type") || null;
+          const responseHeaders: Record<string, string> = {};
+          try {
+            const raw = this.getAllResponseHeaders();
+            for (const line of raw.split(/\r?\n/).slice(0, 100)) {
+              const colon = line.indexOf(":");
+              if (colon <= 0) continue;
+              const name = line.slice(0, colon).trim().toLowerCase();
+              const value = line.slice(colon + 1).trim();
+              responseHeaders[name] = INSPECTOR_SECRET_HEADER.test(name) ? "[REDACTED]" : value.slice(0, 4096);
+            }
+          } catch {}
           const event: XHRObserverEvent = {
             ...info,
             requestBody,
             requestTruncated,
+            requestHeaders: info.requestHeaders,
+            responseHeaders,
             status: this.status,
             durationMs: Math.round(performance.now() - start),
             responseContentType,
@@ -539,8 +584,7 @@ export function observePageXHR(
             if (
               limit > 0 &&
               (this.responseType === "" || this.responseType === "text") &&
-              responseContentType &&
-              TEXT_CONTENT_RE.test(responseContentType)
+              (!responseContentType || TEXT_CONTENT_RE.test(responseContentType))
             ) {
               const raw = String(this.responseText);
               event.body = raw.slice(0, limit);
@@ -557,11 +601,14 @@ export function observePageXHR(
           for (const listener of [...listeners]) {
             try {
               if (listener.maxBodyCharacters <= 0) {
-                listener.callback({ ...event, body: null, truncated: false });
+                listener.callback({ ...event, body: null, requestBody: undefined, truncated: false, requestTruncated: false });
               } else {
                 listener.callback({
                   ...event,
                   body: event.body ? event.body.slice(0, listener.maxBodyCharacters) : event.body,
+                  requestBody: event.requestBody?.slice(0, listener.maxBodyCharacters),
+                  requestTruncated: event.requestTruncated || (event.requestBody?.length ?? 0) > listener.maxBodyCharacters,
+                  truncated: event.truncated || (event.body?.length ?? 0) > listener.maxBodyCharacters,
                 });
               }
             } catch {}
@@ -575,7 +622,8 @@ export function observePageXHR(
 
     prototype.open = patchedOpen;
     prototype.send = patchedSend;
-    entry = { open, send, patchedOpen, patchedSend, listeners };
+    prototype.setRequestHeader = patchedSetRequestHeader;
+    entry = { open, send, setRequestHeader, patchedOpen, patchedSend, patchedSetRequestHeader, listeners };
     xhrObservers.set(prototype, entry);
   }
 
@@ -587,6 +635,7 @@ export function observePageXHR(
     if (!entry!.listeners.size) {
       if (prototype.open === entry!.patchedOpen) prototype.open = entry!.open;
       if (prototype.send === entry!.patchedSend) prototype.send = entry!.send;
+      if (prototype.setRequestHeader === entry!.patchedSetRequestHeader) prototype.setRequestHeader = entry!.setRequestHeader;
       xhrObservers.delete(prototype);
     }
     signal?.removeEventListener("abort", off);

@@ -1,7 +1,9 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
+const log = new AgentReporter("Runtime sync");
 const source = "https://raw.githubusercontent.com/rodkisten/rodkisten.github.io/master";
 const target = path.resolve("src/runtime/vendor");
 // Only menu and storage are synchronized; the sole toaster lives in rod-toaster-solid.
@@ -20,6 +22,7 @@ for (const [remote, local] of files) {
   const destination = path.resolve(target, local);
   if (path.dirname(destination) !== target) throw new Error(`Unsafe vendor path: ${local}`);
   await fs.writeFile(destination, await response.text());
+  log.pass("Synchronized", local);
 }
 for (const name of ["menu", "storage"]) {
   execFileSync(
@@ -41,4 +44,4 @@ for (const name of ["menu", "storage"]) {
     { stdio: "inherit" },
   );
 }
-console.log("RodMenu and RodStorage sources synchronized; Toast uses rod-toaster-solid.");
+log.summary({ Sources: files.length, Toast: "rod-toaster-solid" });

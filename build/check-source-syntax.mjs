@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { AgentReporter } from "@rodkisten/uai/logger";
 /** Scan every tracked JavaScript/TypeScript source file, safely repairing literal \n tokens. */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 
+const log = new AgentReporter("Source syntax");
 const fix = process.argv.includes("--fix");
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0")
@@ -44,19 +46,23 @@ for (const file of files) {
         writeFileSync(file, candidate);
         source = candidate;
         repaired++;
-        console.log("🔧", file);
+        log.pass("Repaired", file);
       }
     }
   }
   const parsed = parse(source);
   for (const diagnostic of parsed.parseDiagnostics) {
     const loc = parsed.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
-    console.error(
+    log.fail(
       file + ":" + (loc.line + 1) + ":" + (loc.character + 1),
       ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
     );
     errors++;
   }
 }
-console.log("🧬 Scanned:", files.length, "files; repaired:", repaired, "; errors:", errors);
+log.summary(errors ? "fail" : "success", {
+  Files: files.length,
+  Repaired: repaired,
+  Errors: errors,
+});
 process.exitCode = errors ? 1 : 0;

@@ -133,6 +133,12 @@ export {
 
 import * as BrotoApi from "./public-api.js";
 
+declare global {
+  interface Window {
+    Broto: typeof BrotoApi;
+  }
+}
+
 if (typeof window !== "undefined") {
   window.Broto = BrotoApi;
 }

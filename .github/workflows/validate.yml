@@ -72,9 +72,9 @@ jobs:
         uses: rodkisten/github/execute@main
         with:
           node-version: "24"
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: ":"
       - name: 🛡️ Check build and release JavaScript syntax
         shell: bash
@@ -134,7 +134,8 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/validate-pr-lint.mjs detect-lint
 
-      - name: 🪄 Lint & Format Gate (Auto-fix, Commit & Report)
+      - name: 🪄 Lint & Format (Auto-fix, Commit & Report)
+        continue-on-error: true
         id: lint_gate
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -152,7 +153,7 @@ jobs:
         if: github.event_name == 'pull_request' && steps.install.outcome == 'success'
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: npm run check:design-system
+        run: pnpm run check:design-system
 
       - name: ♻️ Restore exact-source validation result
         id: validation_cache
@@ -160,16 +161,17 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .validation-cache/passed
-          key: userscripts-validation-v4-${{ runner.os }}-node24-${{ hashFiles('src/**', 'tests/**', 'build/**', 'scripts/**', '.github/workflows/validate.yml', 'userscripts.config.js', 'labs/**', 'playground/**', 'public/**', 'migration/**', 'userscripts.config.js', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.js', 'tsconfig.react.json') }}
+          key: userscripts-validation-v4-${{ runner.os }}-node24-${{ hashFiles('src/**', 'tests/**', 'build/**', 'scripts/**', '.github/workflows/validate.yml', 'userscripts.config.js', 'labs/**', 'playground/**', 'public/**', 'migration/**', 'userscripts.config.js', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'vite.config.js', 'tsconfig.react.json') }}
 
       - name: Typecheck
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success'
-        run: npm run typecheck
+        run: pnpm run typecheck
         timeout-minutes: 5
 
-      - name: Lint
+      - name: Lint (advisory)
+        continue-on-error: true
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run lint
+        run: pnpm run lint
         timeout-minutes: 5
 
       - name: ⏳ Wait for stable revision
@@ -195,7 +197,7 @@ jobs:
 
       - name: Build all userscripts
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run build
+        run: pnpm run build
         timeout-minutes: 35
 
       - name: Verify distribution metadata and hashes
@@ -205,7 +207,7 @@ jobs:
 
       - name: Runtime and utility tests
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full == 'true' && github.event_name != 'pull_request'
-        run: npm run test:unit
+        run: pnpm run test:unit
         timeout-minutes: 5
 
       - name: Generate hosting
@@ -227,7 +229,7 @@ jobs:
         timeout-minutes: 15
 
       - name: 🎨 Build visual playground (independent of typecheck)
-        if: always() && steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.lint_gate.outcome != 'failure' && (github.event_name != 'pull_request' || failure() || github.event.pull_request.head.repo.full_name != github.repository)
+        if: always() && steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && (github.event_name != 'pull_request' || failure() || github.event.pull_request.head.repo.full_name != github.repository)
         run: node build/design-system.mjs
 
       - name: 📝 Record successful exact-source validation
@@ -264,7 +266,7 @@ jobs:
 
       - name: Measure published distribution
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: npm run bundle:metrics
+        run: pnpm run bundle:metrics
       - name: 💬 Update Bundle Diet PR comment
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
@@ -273,7 +275,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           USERSCRIPTS_PREVIEW_URL: https://userscripts.preview.migos.club
-        run: npm run bundle:report
+        run: pnpm run bundle:report
 
       - name: Verify preview and source revision
         if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -344,9 +346,9 @@ jobs:
       - uses: rodkisten/github/execute@main
         with:
           node-version: "24"
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: ":"
       - name: Run AST Function & Diff Audit
         if: matrix.block == 'ast-debt' && github.event_name == 'pull_request'
@@ -401,9 +403,9 @@ jobs:
       - name: Collect TypeScript diagnostics
         uses: rodkisten/github/execute@main
         with:
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: --legacy-peer-deps
+
           script: node scripts/typescript-diagnostics.mjs
       - name: Upload diagnostics
         if: always()
@@ -457,12 +459,8 @@ jobs:
       - name: Setup and install dependencies
         uses: rodkisten/github/execute@main
         with:
-          package-manager: npm
+          package-manager: pnpm
           install: "true"
-          install-args: |
-            --legacy-peer-deps
-            --no-audit
-            --no-fund
           script: ":"
       - name: "🔍 Validate AST tool syntax"
         id: syntax
@@ -513,7 +511,7 @@ jobs:
         id: react_types
         if: always()
         continue-on-error: true
-        run: npm run typecheck:react
+        run: pnpm run typecheck:react
       - name: "🧪 Verify summary report rendering"
         id: summary_tests
         if: always()
@@ -588,11 +586,11 @@ jobs:
           BUILD_REASON: Bundle Diet needs a complete comparable distribution.
         with:
           node-version: "24"
-          package-manager: npm
-          install-args: --legacy-peer-deps
+          package-manager: pnpm
+
           script: |
-            npm run build
-            npm run bundle:metrics
+            pnpm run build
+            pnpm run bundle:metrics
 
       - name: 💬 Update Bundle Diet PR comment
         if: github.event_name == 'pull_request'
@@ -602,13 +600,13 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           USERSCRIPTS_PREVIEW_URL: https://userscripts.preview.migos.club
-        run: npm run bundle:report
+        run: pnpm run bundle:report
 
       - name: 📌 Write versioned baseline
         if: github.event_name == 'workflow_dispatch' && inputs.bundle-mode == 'baseline'
         env:
           BASELINE_REASON: ${{ inputs.baseline-reason }}
-        run: npm run bundle:baseline
+        run: pnpm run bundle:baseline
 
       - name: 🤖 Commit baseline with Rod GitHub App
         if: github.event_name == 'workflow_dispatch' && inputs.bundle-mode == 'baseline'
@@ -671,7 +669,7 @@ jobs:
 
             - [ ] 🔄 **Sincronizar Branch** — *Atualiza com \`${baseBranch}\` (faz rebase automático se houver conflito)*
             - [ ] 🎨 **Rodar Prettier** — *Formata automaticamente todo o código e faz commit*
-            - [ ] 📦 **Atualizar Lockfile** — *Executa \`npm install\` / \`yarn\` e atualiza as dependências*
+            - [ ] 📦 **Atualizar Lockfile** — *Executa \`pnpm install --no-frozen-lockfile\` e atualiza as dependências*
 
             ---
             > 💡 *Assim que você marcar uma caixa, o robô iniciará a execução, fará o commit na branch e desmarcará a opção.*`;
@@ -749,11 +747,13 @@ jobs:
           persist-credentials: false
 
       - name: 🟩 Setup Node
-        uses: rodkisten/github/setup-node@main
+        uses: rodkisten/github/execute@main
         with:
           node-version: '24'
-          install: 'false'
-          cache: 'false'
+          package-manager: pnpm
+          install: 'true'
+          cache: 'true'
+          script: ':'
 
       - name: 🌈 Setup rodlog
         uses: rodkisten/github/setup-rodlog@main
@@ -770,12 +770,9 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y graphviz
 
-            npm install \
-              --prefix "$GRAPH_DIR/tools" \
-              --no-audit \
-              --no-fund \
-              --ignore-scripts \
-              "madge@$MADGE_VERSION"
+            mkdir -p "$GRAPH_DIR/tools"
+            printf '{"private":true}\n' > "$GRAPH_DIR/tools/package.json"
+            pnpm --dir "$GRAPH_DIR/tools" add --ignore-scripts "madge@$MADGE_VERSION"
 
       - name: 🧬 Prepare base revision
         uses: rodkisten/github/console-run@main

@@ -1,5 +1,4 @@
 import type {
-  DataEntry,
   EntrySource,
   InspectorEntry,
   NormalizedInspectorOptions,
@@ -8,16 +7,32 @@ import type {
   RodInspectorTheme,
 } from "./object-inspector-types";
 
+// TODO(extract): Extract `safeCall`, `isObjectLike`, `safeFunctionName`, and `safeGetConstructorName`
+// into a shared `lib/safe-reflection.ts` utility so the console formatter and network error
+// serializer reuse the same Proxy-safe reflection helpers (Rule 4 & Section 9).
+
+// TODO(extract): Add dedicated Vitest unit tests in `object-inspector-core.test.ts` covering
+// Proxy traps, sparse arrays, TypedArrays, Map/Set previews, circular objects, and hostile
+// getters (Rule 10).
+
 const MAX_SAFE_ITEMS = 100_000;
 const VALID_THEMES = new Set<RodInspectorTheme>(["auto", "dark", "light"]);
 
 const objectToString = Object.prototype.toString;
+const dateGetTime = Date.prototype.getTime;
+const regexpToString = RegExp.prototype.toString;
+const mapEntries = Map.prototype.entries;
+const setValues = Set.prototype.values;
+
 const mapSizeGetter = Object.getOwnPropertyDescriptor(Map.prototype, "size")?.get as
-  ((this: Map<unknown, unknown>) => number) | undefined;
+  | ((this: Map<unknown, unknown>) => number)
+  | undefined;
 const setSizeGetter = Object.getOwnPropertyDescriptor(Set.prototype, "size")?.get as
-  ((this: Set<unknown>) => number) | undefined;
+  | ((this: Set<unknown>) => number)
+  | undefined;
 const regexpSourceGetter = Object.getOwnPropertyDescriptor(RegExp.prototype, "source")?.get as
-  ((this: RegExp) => string) | undefined;
+  | ((this: RegExp) => string)
+  | undefined;
 
 export const DEFAULT_OPTIONS: NormalizedInspectorOptions = Object.freeze({
   inspectDepth: 80,
@@ -64,9 +79,20 @@ export function isArray(value: unknown): value is unknown[] {
   return safeCall(() => Array.isArray(value), false);
 }
 
-function toInteger(value: unknown, fallback: number, min: number, max = Number.MAX_SAFE_INTEGER): number {
+export function isTypedArray(value: unknown): value is ArrayBufferView & { readonly length: number; readonly [index: number]: number | bigint } {
+  return safeCall(() => ArrayBuffer.isView(value) && !(value instanceof DataView), false);
+}
+
+function toInteger(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): number {
   const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return fallback;
+  if (!Number.isFinite(numeric)) {
+    return fallback;
+  }
   return clamp(Math.trunc(numeric), min, max);
 }
 
@@ -75,8 +101,10 @@ function toBoolean(value: unknown, fallback: boolean): boolean {
 }
 
 export function truncateText(value: unknown, maxLength: number): string {
-  const text = String(value);
-  if (text.length <= maxLength) return text;
+  const text = safeCall(() => String(value), "[Unprintable]");
+  if (text.length <= maxLength) {
+    return text;
+  }
   return `${text.slice(0, Math.max(0, maxLength - 1))}…`;
 }
 
@@ -89,19 +117,49 @@ export function normalizeOptions(options: RodInspectorOptions = {}): NormalizedI
     inspectDepth: toInteger(options.inspectDepth, DEFAULT_OPTIONS.inspectDepth, 0, 1_000),
     inspectItems: toInteger(options.inspectItems, DEFAULT_OPTIONS.inspectItems, 0, MAX_SAFE_ITEMS),
     previewItems: toInteger(options.previewItems, DEFAULT_OPTIONS.previewItems, 0, 100),
-    previewMaxLength: toInteger(options.previewMaxLength, DEFAULT_OPTIONS.previewMaxLength, 24, 10_000),
+    previewMaxLength: toInteger(
+      options.previewMaxLength,
+      DEFAULT_OPTIONS.previewMaxLength,
+      24,
+      10_000,
+    ),
     expandDepth: toInteger(options.expandDepth, DEFAULT_OPTIONS.expandDepth, 0, 1_000),
     showPrototype: toBoolean(options.showPrototype, DEFAULT_OPTIONS.showPrototype),
     showNonEnumerable: toBoolean(options.showNonEnumerable, DEFAULT_OPTIONS.showNonEnumerable),
     showObjectLength: toBoolean(options.showObjectLength, DEFAULT_OPTIONS.showObjectLength),
     virtualize: toBoolean(options.virtualize, DEFAULT_OPTIONS.virtualize),
-    virtualizeAfter: toInteger(options.virtualizeAfter, DEFAULT_OPTIONS.virtualizeAfter, 1, MAX_SAFE_ITEMS),
-    virtualRowHeight: toInteger(options.virtualRowHeight, DEFAULT_OPTIONS.virtualRowHeight, 16, 1_000),
+    virtualizeAfter: toInteger(
+      options.virtualizeAfter,
+      DEFAULT_OPTIONS.virtualizeAfter,
+      1,
+      MAX_SAFE_ITEMS,
+    ),
+    virtualRowHeight: toInteger(
+      options.virtualRowHeight,
+      DEFAULT_OPTIONS.virtualRowHeight,
+      16,
+      1_000,
+    ),
     virtualOverscan: toInteger(options.virtualOverscan, DEFAULT_OPTIONS.virtualOverscan, 1, 1_000),
-    virtualMaxHeight: toInteger(options.virtualMaxHeight, DEFAULT_OPTIONS.virtualMaxHeight, 120, 100_000),
-    virtualRowCache: toInteger(options.virtualRowCache, DEFAULT_OPTIONS.virtualRowCache, 0, MAX_SAFE_ITEMS),
+    virtualMaxHeight: toInteger(
+      options.virtualMaxHeight,
+      DEFAULT_OPTIONS.virtualMaxHeight,
+      120,
+      100_000,
+    ),
+    virtualRowCache: toInteger(
+      options.virtualRowCache,
+      DEFAULT_OPTIONS.virtualRowCache,
+      0,
+      MAX_SAFE_ITEMS,
+    ),
     unmountOnCollapse: toBoolean(options.unmountOnCollapse, DEFAULT_OPTIONS.unmountOnCollapse),
-    highlightDuration: toInteger(options.highlightDuration, DEFAULT_OPTIONS.highlightDuration, 0, 60_000),
+    highlightDuration: toInteger(
+      options.highlightDuration,
+      DEFAULT_OPTIONS.highlightDuration,
+      0,
+      60_000,
+    ),
     theme,
     syntaxHighlighting: toBoolean(options.syntaxHighlighting, DEFAULT_OPTIONS.syntaxHighlighting),
   };
@@ -112,14 +170,16 @@ let nextObjectId = 1;
 
 export function getObjectId(value: object): number {
   const knownId = objectIds.get(value);
-  if (knownId !== undefined) return knownId;
+  if (knownId !== undefined) {
+    return knownId;
+  }
   const id = nextObjectId++;
   objectIds.set(value, id);
   return id;
 }
 
 export function safeObjectTag(value: unknown): string {
-  return safeCall(() => objectToString.call(value), "[object Unknown]");
+  return safeCall(() => Reflect.apply(objectToString, value, []), "[object Unknown]");
 }
 
 export function safeKeyText(key: RodInspectorPropertyKey): string {
@@ -138,24 +198,38 @@ export function safeFunctionName(value: Function): string {
 }
 
 export function safePrimitiveText(value: unknown, quoteStrings: boolean): string {
-  if (value === null) return "null";
-  if (value === undefined) return "undefined";
+  if (value === null) {
+    return "null";
+  }
+  if (value === undefined) {
+    return "undefined";
+  }
   if (typeof value === "string") {
     return quoteStrings ? JSON.stringify(value) : value;
   }
-  if (typeof value === "bigint") return `${value}n`;
-  if (typeof value === "symbol") return safeKeyText(value);
-  if (typeof value === "function") return `ƒ ${safeFunctionName(value)}()`;
+  if (typeof value === "bigint") {
+    return `${value}n`;
+  }
+  if (typeof value === "symbol") {
+    return safeKeyText(value);
+  }
+  if (typeof value === "function") {
+    return `ƒ ${safeFunctionName(value)}()`;
+  }
   return safeCall(() => String(value), "[Unprintable value]");
 }
 
 export function getMapSize(value: unknown): number | null {
-  if (!mapSizeGetter) return null;
+  if (!mapSizeGetter) {
+    return null;
+  }
   return safeCall(() => Reflect.apply(mapSizeGetter, value, []), null);
 }
 
 export function getSetSize(value: unknown): number | null {
-  if (!setSizeGetter) return null;
+  if (!setSizeGetter) {
+    return null;
+  }
   return safeCall(() => Reflect.apply(setSizeGetter, value, []), null);
 }
 
@@ -168,7 +242,7 @@ export function isSet(value: unknown): value is Set<unknown> {
 }
 
 export function getDateTime(value: unknown): number | null {
-  return safeCall(() => Reflect.apply(Date.prototype.getTime, value, []), null);
+  return safeCall(() => Reflect.apply(dateGetTime, value, []), null);
 }
 
 export function isDate(value: unknown): value is Date {
@@ -176,7 +250,9 @@ export function isDate(value: unknown): value is Date {
 }
 
 export function getRegExpSource(value: unknown): string | null {
-  if (!regexpSourceGetter) return null;
+  if (!regexpSourceGetter) {
+    return null;
+  }
   return safeCall(() => Reflect.apply(regexpSourceGetter, value, []), null);
 }
 
@@ -185,10 +261,18 @@ export function isRegExp(value: unknown): value is RegExp {
 }
 
 export function isError(value: unknown): value is Error {
-  if (!isObjectLike(value)) return false;
+  if (!isObjectLike(value)) {
+    return false;
+  }
+  if (safeCall(() => Object.prototype.isPrototypeOf.call(Error.prototype, value), false)) {
+    return true;
+  }
   const tag = safeObjectTag(value);
+  if (tag === "[object Error]" || tag === "[object DOMException]") {
+    return true;
+  }
   const constructorName = safeGetConstructorName(value);
-  return tag === "[object Error]" || /Error$/.test(constructorName);
+  return /(?:^|[a-z])Error$/.test(constructorName);
 }
 
 export function safeGetConstructorName(value: object): string {
@@ -196,10 +280,15 @@ export function safeGetConstructorName(value: object): string {
   let depth = 0;
 
   while (prototype && depth < 4) {
-    const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(prototype, "constructor"), undefined);
+    const descriptor = safeCall(
+      () => Object.getOwnPropertyDescriptor(prototype, "constructor"),
+      undefined,
+    );
     if (descriptor && typeof descriptor.value === "function") {
       const name = safeFunctionName(descriptor.value);
-      if (name && name !== "anonymous") return name;
+      if (name && name !== "anonymous") {
+        return name;
+      }
     }
     prototype = safeCall(() => Object.getPrototypeOf(prototype), null);
     depth += 1;
@@ -216,7 +305,9 @@ function getPreviewOwnEntries(value: object, maxItems: number) {
 
   for (const key of keys) {
     const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(value, key), undefined);
-    if (!descriptor?.enumerable) continue;
+    if (!descriptor?.enumerable) {
+      continue;
+    }
     if (items.length >= maxItems) {
       hasMore = true;
       break;
@@ -227,6 +318,26 @@ function getPreviewOwnEntries(value: object, maxItems: number) {
   return { items, hasMore };
 }
 
+function formatDateText(value: Date, time: number): string {
+  if (Number.isNaN(time)) {
+    return "Date(Invalid)";
+  }
+  return safeCall(() => Reflect.apply(Date.prototype.toISOString, value, []), "Date");
+}
+
+function formatErrorText(value: Error): string {
+  return safeCall(() => {
+    const nameDesc = Object.getOwnPropertyDescriptor(value, "name");
+    const msgDesc = Object.getOwnPropertyDescriptor(value, "message");
+    const name =
+      nameDesc && typeof nameDesc.value === "string"
+        ? nameDesc.value
+        : safeGetConstructorName(value);
+    const message = msgDesc && typeof msgDesc.value === "string" ? msgDesc.value : value.message;
+    return message ? `${name}: ${message}` : name;
+  }, "Error");
+}
+
 export function getInlinePreview(
   value: unknown,
   options: NormalizedInspectorOptions = DEFAULT_OPTIONS,
@@ -234,27 +345,35 @@ export function getInlinePreview(
   if (!isObjectLike(value)) {
     return truncateText(safePrimitiveText(value, true), options.previewMaxLength);
   }
-  if (typeof value === "function") return `ƒ ${safeFunctionName(value)}()`;
-  if (isArray(value)) return `Array(${safeCall(() => value.length, 0)})`;
+  if (typeof value === "function") {
+    return `ƒ ${safeFunctionName(value)}()`;
+  }
+  if (isArray(value)) {
+    return `Array(${safeCall(() => value.length, 0)})`;
+  }
+  if (isTypedArray(value)) {
+    return `${safeGetConstructorName(value)}(${safeCall(() => value.length, 0)})`;
+  }
 
   const mapSize = getMapSize(value);
-  if (mapSize !== null) return `Map(${mapSize})`;
+  if (mapSize !== null) {
+    return `Map(${mapSize})`;
+  }
 
   const setSize = getSetSize(value);
-  if (setSize !== null) return `Set(${setSize})`;
+  if (setSize !== null) {
+    return `Set(${setSize})`;
+  }
 
   if (isError(value)) {
-    return truncateText(
-      safeCall(() => `${value.name || "Error"}: ${value.message || ""}`, "Error"),
-      options.previewMaxLength,
-    );
+    return truncateText(formatErrorText(value), options.previewMaxLength);
   }
   if (isDate(value)) {
     const time = getDateTime(value);
-    return Number.isNaN(time) ? "Date(Invalid)" : "Date";
+    return time !== null && Number.isNaN(time) ? "Date(Invalid)" : "Date";
   }
   if (isRegExp(value)) {
-    return safeCall(() => Reflect.apply(RegExp.prototype.toString, value, []), "/?/");
+    return safeCall(() => Reflect.apply(regexpToString, value, []), "/?/");
   }
   return `${safeGetConstructorName(value)} {…}`;
 }
@@ -285,22 +404,81 @@ export function getObjectPreview(
     );
   }
 
-  if (isArray(value)) {
+  if (isDate(value)) {
+    const time = getDateTime(value) ?? Number.NaN;
+    return truncateText(`${formatDateText(value, time)}${idSuffix}`, options.previewMaxLength);
+  }
+
+  if (isRegExp(value)) {
+    const regexText = safeCall(() => Reflect.apply(regexpToString, value, []), "/?/");
+    return truncateText(`${regexText}${idSuffix}`, options.previewMaxLength);
+  }
+
+  if (isError(value)) {
+    return truncateText(`${formatErrorText(value)}${idSuffix}`, options.previewMaxLength);
+  }
+
+  const mapSize = getMapSize(value);
+  if (mapSize !== null) {
+    const parts: string[] = [];
+    safeCall(() => {
+      const iterator = Reflect.apply(mapEntries, value, []) as IterableIterator<[unknown, unknown]>;
+      for (const [k, v] of iterator) {
+        if (parts.length >= previewItems) {
+          break;
+        }
+        parts.push(`${getInlinePreview(k, options)} => ${getInlinePreview(v, options)}`);
+      }
+    }, undefined);
+    const suffix = mapSize > parts.length ? ", …" : "";
+    return truncateText(
+      `Map(${mapSize})${idSuffix} {${parts.join(", ")}${suffix}}`,
+      options.previewMaxLength,
+    );
+  }
+
+  const setSize = getSetSize(value);
+  if (setSize !== null) {
+    const parts: string[] = [];
+    safeCall(() => {
+      const iterator = Reflect.apply(setValues, value, []) as IterableIterator<unknown>;
+      for (const item of iterator) {
+        if (parts.length >= previewItems) {
+          break;
+        }
+        parts.push(getInlinePreview(item, options));
+      }
+    }, undefined);
+    const suffix = setSize > parts.length ? ", …" : "";
+    return truncateText(
+      `Set(${setSize})${idSuffix} {${parts.join(", ")}${suffix}}`,
+      options.previewMaxLength,
+    );
+  }
+
+  if (isArray(value) || isTypedArray(value)) {
     const length = safeCall(() => value.length, 0);
+    const label = isArray(value) ? "Array" : safeGetConstructorName(value);
     const parts: string[] = [];
     const count = Math.min(length, previewItems);
 
     for (let index = 0; index < count; index += 1) {
-      const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(value, String(index)), undefined);
-      if (!descriptor) parts.push("empty");
-      else if (hasOwn(descriptor, "value")) {
+      const descriptor = safeCall(
+        () => Object.getOwnPropertyDescriptor(value, String(index)),
+        undefined,
+      );
+      if (!descriptor) {
+        parts.push("empty");
+      } else if (hasOwn(descriptor, "value")) {
         parts.push(getInlinePreview(descriptor.value, options));
-      } else parts.push("(…)");
+      } else {
+        parts.push("(…)");
+      }
     }
 
     const suffix = length > count ? ", …" : "";
     return truncateText(
-      `Array(${length})${idSuffix} [${parts.join(", ")}${suffix}]`,
+      `${label}(${length})${idSuffix} [${parts.join(", ")}${suffix}]`,
       options.previewMaxLength,
     );
   }
@@ -309,7 +487,9 @@ export function getObjectPreview(
   const preview = getPreviewOwnEntries(value, previewItems);
   const parts = preview.items.map(({ key, descriptor }) => {
     const keyText = safeKeyText(key);
-    if (!hasOwn(descriptor, "value")) return `${keyText}: (…)`;
+    if (!hasOwn(descriptor, "value")) {
+      return `${keyText}: (…)`;
+    }
     return `${keyText}: ${getInlinePreview(descriptor.value, options)}`;
   });
   const suffix = preview.hasMore ? ", …" : "";
@@ -352,7 +532,10 @@ function createDataEntry(
   };
 }
 
-function createArraySource(value: unknown[], options: NormalizedInspectorOptions): EntrySource {
+function createIndexedSource(
+  value: unknown[] | (ArrayBufferView & { readonly length: number }),
+  options: NormalizedInspectorOptions,
+): EntrySource {
   const length = safeCall(() => value.length, 0);
   const numericCount = Math.min(length, options.inspectItems);
   const extraEntries: InspectorEntry[] = [];
@@ -363,14 +546,20 @@ function createArraySource(value: unknown[], options: NormalizedInspectorOptions
     const keys = safeCall(() => Reflect.ownKeys(value), [] as PropertyKey[]);
     for (const key of keys) {
       if (key === "length") {
-        if (!options.showNonEnumerable) continue;
+        if (!options.showNonEnumerable) {
+          continue;
+        }
       } else if (typeof key === "string" && /^(?:0|[1-9]\d*)$/.test(key) && Number(key) < length) {
         continue;
       }
 
       const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(value, key), undefined);
-      if (!descriptor) continue;
-      if (!options.showNonEnumerable && !descriptor.enumerable) continue;
+      if (!descriptor) {
+        continue;
+      }
+      if (!options.showNonEnumerable && !descriptor.enumerable) {
+        continue;
+      }
 
       extraTotal += 1;
       if (numericCount + extraEntries.length < options.inspectItems) {
@@ -388,7 +577,10 @@ function createArraySource(value: unknown[], options: NormalizedInspectorOptions
     hasMore: length > numericCount || extraTotal > extraEntries.length,
     get(index) {
       if (index < numericCount) {
-        const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(value, String(index)), undefined);
+        const descriptor = safeCall(
+          () => Object.getOwnPropertyDescriptor(value, String(index)),
+          undefined,
+        );
         return createDataEntry(index, descriptor, value);
       }
       return extraEntries[index - numericCount];
@@ -403,8 +595,12 @@ function createObjectSource(value: object, options: NormalizedInspectorOptions):
 
   for (const key of keys) {
     const descriptor = safeCall(() => Object.getOwnPropertyDescriptor(value, key), undefined);
-    if (!descriptor) continue;
-    if (!options.showNonEnumerable && !descriptor.enumerable) continue;
+    if (!descriptor) {
+      continue;
+    }
+    if (!options.showNonEnumerable && !descriptor.enumerable) {
+      continue;
+    }
 
     total += 1;
     if (entries.length < options.inspectItems) {
@@ -422,10 +618,18 @@ function createObjectSource(value: object, options: NormalizedInspectorOptions):
   };
 }
 
-function withPrototype(source: EntrySource, value: object, options: NormalizedInspectorOptions): EntrySource {
-  if (!options.showPrototype) return source;
+function withPrototype(
+  source: EntrySource,
+  value: object,
+  options: NormalizedInspectorOptions,
+): EntrySource {
+  if (!options.showPrototype) {
+    return source;
+  }
   const prototype = safeCall(() => Object.getPrototypeOf(value), null);
-  if (!prototype) return source;
+  if (!prototype) {
+    return source;
+  }
 
   const prototypeEntry: InspectorEntry = {
     kind: "prototype",
@@ -448,19 +652,30 @@ function withPrototype(source: EntrySource, value: object, options: NormalizedIn
 
 export function createEntrySource(value: object, options: NormalizedInspectorOptions): EntrySource {
   let source: EntrySource;
-  if (isArray(value)) source = createArraySource(value, options);
-  else if (isMap(value) || isSet(value)) {
+  if (isArray(value) || isTypedArray(value)) {
+    source = createIndexedSource(value, options);
+  } else if (isMap(value) || isSet(value)) {
     const map = isMap(value);
     const total = (map ? getMapSize(value) : getSetSize(value)) ?? 0;
     const entries: InspectorEntry[] = [];
     safeCall(() => {
-      const iterator = map ? Map.prototype.entries.call(value) : Set.prototype.values.call(value);
+      const iterator = map
+        ? (Reflect.apply(mapEntries, value, []) as IterableIterator<[unknown, unknown]>)
+        : (Reflect.apply(setValues, value, []) as IterableIterator<unknown>);
       for (const item of iterator) {
-        if (entries.length >= options.inspectItems) break;
+        if (entries.length >= options.inspectItems) {
+          break;
+        }
         const key = entries.length;
         entries.push(
           map
-            ? { kind: "map-entry", key, mapKey: item[0], value: item[1], enumerable: true }
+            ? {
+                kind: "map-entry",
+                key,
+                mapKey: (item as [unknown, unknown])[0],
+                value: (item as [unknown, unknown])[1],
+                enumerable: true,
+              }
             : { kind: "set-entry", key, value: item, enumerable: true },
         );
       }
@@ -471,7 +686,9 @@ export function createEntrySource(value: object, options: NormalizedInspectorOpt
       hasMore: total > entries.length,
       get: (index) => entries[index],
     };
-  } else source = createObjectSource(value, options);
+  } else {
+    source = createObjectSource(value, options);
+  }
 
   return withPrototype(source, value, options);
 }

@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("PR preview");
+
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -28,7 +32,7 @@ async function upload(name, optional = false, bodyOverride) {
       body = await fs.readFile(path.join(dir, name));
     } catch (error) {
       if (optional && error?.code === "ENOENT") {
-        console.warn("Optional preview asset was not generated", name, "— skipping");
+        log.skip(name, "Optional preview asset was not generated");
         return false;
       }
       throw error;
@@ -42,12 +46,12 @@ async function upload(name, optional = false, bodyOverride) {
   if (!response.ok) {
     const message = await response.text();
     if (optional && response.status === 400 && message.includes("Invalid publication path")) {
-      console.warn("Preview worker does not support optional asset", name, "— skipping");
+      log.skip(name, "Preview worker does not support optional asset");
       return false;
     }
     throw Error("Upload " + name + ": " + response.status + " " + message);
   }
-  console.log("Published", name);
+  log.pass("Published", name);
   return true;
 }
 
@@ -64,11 +68,7 @@ if (!designSystemPublished) {
 }
 await upload("index.html", false, index);
 
-console.log(
-  "Preview available at " +
-    origin +
-    "/" +
-    pr +
-    "/" +
-    (designSystemPublished ? " (Rod UI Studio enabled)" : " (installer catalog only)"),
+log.pass(
+  "Preview available",
+  `${origin}/${pr}/ ${designSystemPublished ? "(Rod UI Studio enabled)" : "(installer catalog only)"}`,
 );

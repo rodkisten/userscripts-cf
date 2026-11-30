@@ -1,3 +1,7 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("Design system");
+
 import { build, mergeConfig } from "vite";
 import baseConfig from "../vite.config.js";
 import path from "node:path";
@@ -21,4 +25,4 @@ await build(
     },
   }),
 );
-console.log("Built live Rod UI Design Studio");
+log.pass("Built live Rod UI Design Studio");

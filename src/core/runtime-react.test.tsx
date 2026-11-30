@@ -2,9 +2,9 @@
 /** @jsxImportSource react */
 import React, { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRuntime, type RuntimeBridge } from "../src/core/runtime-react.js";
-import { useContext, useRuntime, useRuntimeWorld } from "../src/core/runtime-context-react.js";
-import type { ScriptDefinition } from "../src/core/runtime.js";
+import { createRuntime, type RuntimeBridge } from "@/core/runtime-react.js";
+import { useContext, useRuntime, useRuntimeWorld } from "@/core/runtime-context-react.js";
+import type { ScriptDefinition } from "@/core/runtime.js";
 
 function createMockBridge(): RuntimeBridge {
   return {
@@ -182,16 +182,18 @@ describe("createRuntime (runtime-react)", () => {
       const scriptDef: ScriptDefinition = {
         id: "test-script-ctx",
         name: "Test Script Context",
-        match: () => true,
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              host: HTMLDivElement;
-              mountReact(el: React.ReactElement): () => void;
-            };
-          }).ui;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                host: HTMLDivElement;
+                mountReact(el: React.ReactElement): () => void;
+              };
+            }).ui;
 
-          disposePortal = ui.mountReact(<ContextReader />);
+            disposePortal = ui.mountReact(<ContextReader />);
+          },
         },
       };
 
@@ -224,15 +226,17 @@ describe("createRuntime (runtime-react)", () => {
       const scriptDef: ScriptDefinition = {
         id: "shadow-target-script",
         name: "Shadow Target Script",
-        match: () => true,
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              mountReact(el: React.ReactElement, target?: ShadowRoot): () => void;
-            };
-          }).ui;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                mountReact(el: React.ReactElement, target?: ShadowRoot): () => void;
+              };
+            }).ui;
 
-          disposePortal = ui.mountReact(<div className="inside-shadow">Shadow Content</div>, externalShadow);
+            disposePortal = ui.mountReact(<div className="inside-shadow">Shadow Content</div>, externalShadow);
+          },
         },
       };
 
@@ -259,37 +263,41 @@ describe("createRuntime (runtime-react)", () => {
       const scriptA: ScriptDefinition = {
         id: "style-script-a",
         name: "Style Script A",
-        match: () => true,
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              style(css: string): HTMLStyleElement;
-              pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
-              mount(node: Node): Node;
-            };
-          }).ui;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                style(css: string): HTMLStyleElement;
+                pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
+                mount(node: Node): Node;
+              };
+            }).ui;
 
-          createdShadowStyle = ui.style(".box { color: red; }");
-          createdPageStyle = ui.pageStyle("body { --accent: blue; }", { id: "shared-page-style" });
-          const span = document.createElement("span");
-          span.textContent = "raw-node";
-          ui.mount(span);
+            createdShadowStyle = ui.style(".box { color: red; }");
+            createdPageStyle = ui.pageStyle("body { --accent: blue; }", { id: "shared-page-style" });
+            const span = document.createElement("span");
+            span.textContent = "raw-node";
+            ui.mount(span);
+          },
         },
       };
 
       const scriptB: ScriptDefinition = {
         id: "style-script-b",
         name: "Style Script B",
-        match: () => true,
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
-            };
-          }).ui;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                pageStyle(css: string, opts?: { id?: string }): HTMLStyleElement;
+              };
+            }).ui;
 
-          // Atualiza o mesmo <style id="shared-page-style">
-          ui.pageStyle("body { --accent: green; }", { id: "shared-page-style" });
+            // Atualiza o mesmo <style id="shared-page-style">
+            ui.pageStyle("body { --accent: green; }", { id: "shared-page-style" });
+          },
         },
       };
 
@@ -316,17 +324,19 @@ describe("createRuntime (runtime-react)", () => {
       const scriptDef: ScriptDefinition = {
         id: "register-styles-script",
         name: "Register Styles Script",
-        match: () => true,
-        setup(ctx) {
-          const ui = (ctx as unknown as {
-            ui: {
-              root: ShadowRoot;
-              registerStyles(...styles: string[]): () => void;
-            };
-          }).ui;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            const ui = (ctx as unknown as {
+              ui: {
+                root: ShadowRoot;
+                registerStyles(...styles: string[]): () => void;
+              };
+            }).ui;
 
-          disposeStyles = ui.registerStyles(".btn { display: inline-flex; }");
-          expect(ui.root).toBeInstanceOf(ShadowRoot);
+            disposeStyles = ui.registerStyles(".btn { display: inline-flex; }");
+            expect(ui.root).toBeInstanceOf(ShadowRoot);
+          },
         },
       };
 
@@ -346,11 +356,13 @@ describe("createRuntime (runtime-react)", () => {
       const scriptDef: ScriptDefinition = {
         id: "aborted-script",
         name: "Aborted Script",
-        match: () => true,
-        setup(ctx) {
-          capturedMountReact = (ctx as unknown as {
-            ui: { mountReact(el: React.ReactElement): () => void };
-          }).ui.mountReact;
+        match: "*://*/*",
+        module: {
+          init(ctx) {
+            capturedMountReact = (ctx as unknown as {
+              ui: { mountReact(el: React.ReactElement): () => void };
+            }).ui.mountReact;
+          },
         },
       };
 

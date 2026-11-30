@@ -1,7 +1,7 @@
 import type { ScriptContext } from "../../core/runtime.js";
 import githubTools from "../github-tools/index.tsx";
-import githubColorStudio from "../github-color-studio/index.tsx";
 import { EditorDrafts } from "./editor/drafts.js";
+import { GitHubEditorReplacement } from "./editor/replacement.js";
 import focusZoomCss from "./focus-zoom.css?inline";
 import { disableEditorAutocapitalization } from "./editor/autocapitalization.js";
 import { GitHubCiPanel } from "./ci-panel.js";
@@ -19,8 +19,8 @@ export default {
       pageStyle.remove();
       shadowStyle.remove();
     });
+    ctx.onDispose(ctx.ui.mountReact(<GitHubEditorReplacement ctx={ctx} />));
     githubTools.init(ctx);
-    githubColorStudio.init(ctx);
     const mount = ctx.ui.mountReact(<EditorDrafts />);
     ctx.onDispose(mount);
     ctx.onDispose(ctx.ui.mountReact(<GitHubCiPanel ctx={ctx} />));

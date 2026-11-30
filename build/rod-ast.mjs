@@ -251,7 +251,7 @@ export function transformRodAst(code, id, options = {}) {
     const symbol = checker.getSymbolAtLocation(callback);
     if (!symbol) return false;
     return !state.removals.some(
-      (removal) => removal.target === target && removal.event === event.text && removal.symbol === symbol
+      (removal) => removal.target === target && removal.event === event.text && removal.symbol === symbol,
     );
   }
 
@@ -363,7 +363,11 @@ export function transformRodAst(code, id, options = {}) {
         return null;
       }
       const variable = stmt.declarationList.declarations[0];
-      if (!ts.isIdentifier(variable.name) || !variable.initializer || !ts.isCallExpression(variable.initializer)) {
+      if (
+        !ts.isIdentifier(variable.name) ||
+        !variable.initializer ||
+        !ts.isCallExpression(variable.initializer)
+      ) {
         return null;
       }
       const create = variable.initializer;
@@ -387,17 +391,17 @@ export function transformRodAst(code, id, options = {}) {
       const callee = append.expression;
       return Boolean(
         callee &&
-          ts.isPropertyAccessExpression(callee) &&
-          ts.isPropertyAccessExpression(callee.expression) &&
-          ts.isIdentifier(callee.expression.expression) &&
-          callee.expression.expression.text === "document" &&
-          callee.expression.name.text === "head" &&
-          allowedMethods.includes(callee.name.text) &&
-          !append.questionDotToken &&
-          !callee.questionDotToken &&
-          append.arguments.length === 1 &&
-          ts.isIdentifier(append.arguments[0]) &&
-          append.arguments[0].text === varName
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isPropertyAccessExpression(callee.expression) &&
+        ts.isIdentifier(callee.expression.expression) &&
+        callee.expression.expression.text === "document" &&
+        callee.expression.name.text === "head" &&
+        allowedMethods.includes(callee.name.text) &&
+        !append.questionDotToken &&
+        !callee.questionDotToken &&
+        append.arguments.length === 1 &&
+        ts.isIdentifier(append.arguments[0]) &&
+        append.arguments[0].text === varName,
       );
     };
 
@@ -475,7 +479,8 @@ export function transformRodAst(code, id, options = {}) {
       if (keep(declaration) || keep(assignment) || keep(insertion)) continue;
 
       const created = parseStyleCreate(declaration);
-      if (!created || !parseStyleAppend(insertion, created.name, ["append", "appendChild", "prepend"])) continue;
+      if (!created || !parseStyleAppend(insertion, created.name, ["append", "appendChild", "prepend"]))
+        continue;
 
       if (!ts.isExpressionStatement(assignment) || !ts.isBinaryExpression(assignment.expression)) continue;
       const write = assignment.expression;
@@ -549,7 +554,7 @@ export function transformRodAst(code, id, options = {}) {
     if (ctx && !blocked && !keep(node) && ts.isCallExpression(node)) {
       const callee = node.expression;
       const optional = Boolean(
-        node.questionDotToken || (ts.isPropertyAccessExpression(callee) && callee.questionDotToken)
+        node.questionDotToken || (ts.isPropertyAccessExpression(callee) && callee.questionDotToken),
       );
 
       let replacement;
@@ -569,7 +574,11 @@ export function transformRodAst(code, id, options = {}) {
             replacement = method === "addStyle" ? `${ctx}.ui.style` : `${ctx}.gm.legacy.${method}`;
           }
         }
-      } else if (!replacement && ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)) {
+      } else if (
+        !replacement &&
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression)
+      ) {
         const receiver = callee.expression.text;
         const method = callee.name.text;
         if (!shadowed.has(receiver) && (receiver === "document" || receiver === "window")) {
@@ -630,8 +639,8 @@ export function transformRodAst(code, id, options = {}) {
     (edit) =>
       !edits.some(
         (outer) =>
-          outer !== edit && outer.start <= edit.start && outer.end >= edit.end && outer.end > outer.start
-      )
+          outer !== edit && outer.start <= edit.start && outer.end >= edit.end && outer.end > outer.start,
+      ),
   );
 
   let output = code;
@@ -675,7 +684,13 @@ export function rodAstPlugin(options = {}) {
       let output = result.code;
 
       if (options.css !== false) {
-        const parsed = ts.createSourceFile(cleanId, output, ts.ScriptTarget.Latest, true, scriptKind(cleanId));
+        const parsed = ts.createSourceFile(
+          cleanId,
+          output,
+          ts.ScriptTarget.Latest,
+          true,
+          scriptKind(cleanId),
+        );
         const replacements = [];
 
         const visit = (node) => {
@@ -703,7 +718,7 @@ export function rodAstPlugin(options = {}) {
           try {
             const processed = await postcss(stylesPipeline({ scope: "shadow", includeBase: false })).process(
               entry.css,
-              { from: `${cleanId}.shadow.css` }
+              { from: `${cleanId}.shadow.css` },
             );
             const compiled = transformCSS({
               filename: `${cleanId}.shadow.css`,

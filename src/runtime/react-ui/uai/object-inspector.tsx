@@ -1,4 +1,12 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useLayoutEffect, createContext, useContext } from "react";
+import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from "@tanstack/virtual-core";
+const recordExpansions = new WeakMap<object, Map<string, boolean>>();
+function previewColor(data: unknown, enabled: boolean) {
+  if (!enabled) return undefined;
+  const token = data === null || data === undefined || typeof data === "boolean" ? "keyword" : typeof data === "string" ? "string" : typeof data === "number" || typeof data === "bigint" ? "number" : typeof data === "function" ? "function" : "comment";
+  return { color: "var(--inspector-syntax-" + token + ", var(--muted-foreground))" };
+}
+const ExpansionContext = createContext<Map<string, boolean> | null>(null);
 import { normalizeOptions, createEntrySource, getObjectPreview, safeKeyText } from "./object-inspector-core";
 import type {
   ObjectInspectorProps,
@@ -16,7 +24,15 @@ const styles = {
 };
 
 export function ObjectInspector(props: ObjectInspectorProps) {
-  return <InspectorNode {...props} ancestors={[]} />;
+  const local = useRef(new Map<string, boolean>());
+  const root = props.data;
+  let expansion = local.current;
+  if (root !== null && typeof root === "object") {
+    const existing = recordExpansions.get(root);
+    if (existing) expansion = existing;
+    else { expansion = new Map(); recordExpansions.set(root, expansion); }
+  }
+  return <ExpansionContext.Provider value={expansion}><InspectorNode {...props} ancestors={[]} path="root" /></ExpansionContext.Provider>;
 }
 
 function InspectorNode({
@@ -25,9 +41,12 @@ function InspectorNode({
   depth = 0,
   options,
   ancestors,
-}: ObjectInspectorProps & { ancestors: readonly object[] }) {
+  path,
+}: ObjectInspectorProps & { ancestors: readonly object[]; path: string }) {
   const normalizedOptions = useMemo(() => normalizeOptions(options), [options]);
-  const [expanded, setExpanded] = useState(depth < normalizedOptions.expandDepth);
+  const expansion = useContext(ExpansionContext);
+  const [expanded, updateExpanded] = useState(() => expansion?.get(path) ?? depth < normalizedOptions.expandDepth);
+  const setExpanded = (value: boolean | ((previous: boolean) => boolean)) => { const next = typeof value === "function" ? value(expanded) : value; expansion?.set(path, next); updateExpanded(next); };
 
   const circular = data !== null && typeof data === "object" && ancestors.includes(data);
   const isExpandable = useMemo(() => {
@@ -44,8 +63,8 @@ function InspectorNode({
   if (data === null || typeof data !== "object") {
     return (
       <div className={styles.row}>
-        {name !== undefined && <span className={styles.key}>{name}: </span>}
-        <span className={styles.preview}>
+        {name !== undefined && <span className={styles.key} style={normalizedOptions.syntaxHighlighting ? {color: "var(--inspector-syntax-property, var(--foreground))"} : undefined}>{name}: </span>}
+        <span className={styles.preview} style={previewColor(data, normalizedOptions.syntaxHighlighting)}>
           {circular ? "[Circular]" : getObjectPreview(data, normalizedOptions)}
         </span>
       </div>
@@ -69,8 +88,8 @@ function InspectorNode({
         style={{ cursor: isExpandable ? "pointer" : "default" }}
       >
         {isExpandable && <span className={styles.arrow}>{expanded ? "▼" : "▶"}</span>}
-        {name !== undefined && <span className={styles.key}>{name}: </span>}
-        <span className={styles.preview}>
+        {name !== undefined && <span className={styles.key} style={normalizedOptions.syntaxHighlighting ? {color: "var(--inspector-syntax-property, var(--foreground))"} : undefined}>{name}: </span>}
+        <span className={styles.preview} style={previewColor(data, normalizedOptions.syntaxHighlighting)}>
           {circular ? "[Circular]" : getObjectPreview(data, normalizedOptions)}
         </span>
       </div>
@@ -80,6 +99,7 @@ function InspectorNode({
           options={normalizedOptions}
           depth={depth + 1}
           ancestors={[...ancestors, data]}
+          path={path}
         />
       )}
     </div>
@@ -91,36 +111,40 @@ function ObjectInspectorList({
   options,
   depth,
   ancestors,
+  path,
 }: {
+  path: string;
   data: object;
   options: NormalizedInspectorOptions;
   depth: number;
   ancestors: readonly object[];
 }) {
   const source = useMemo(() => createEntrySource(data, options), [data, options]);
-  const items = useMemo(() => {
-    const list: InspectorEntry[] = [];
-    for (let i = 0; i < source.count; i++) {
-      const entry = source.get(i);
-      if (entry) list.push(entry);
-    }
-    return list;
-  }, [source]);
-
-  return (
-    <div className={styles.children}>
-      {items.map((entry, index) => (
-        <InspectorEntryRow
-          key={String(entry.key) + index}
-          entry={entry}
-          options={options}
-          depth={depth}
-          ancestors={ancestors}
-        />
-      ))}
-      {source.hasMore && <div className={styles.more}>…</div>}
-    </div>
-  );
+  const scroll = useRef<HTMLDivElement>(null);
+  const [, redraw] = useState(0);
+  const virtual = options.virtualize && source.count > options.virtualizeAfter;
+  const virtualizer = useMemo(() => new Virtualizer<HTMLDivElement, HTMLDivElement>({
+    count: 0, getScrollElement: () => scroll.current, estimateSize: () => options.virtualRowHeight,
+    overscan: options.virtualOverscan, observeElementRect, observeElementOffset, scrollToFn: elementScroll,
+    onChange: () => redraw(n => n + 1),
+  }), []);
+  virtualizer.setOptions({...virtualizer.options, count: virtual ? source.count : 0, estimateSize: () => options.virtualRowHeight, overscan: options.virtualOverscan});
+  useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);
+  useLayoutEffect(() => { virtualizer._willUpdate(); });
+  const renderEntry = (index: number) => {
+    const entry = source.get(index);
+    if (!entry) return null;
+    const entryPath = path + "/" + index + ":" + safeKeyText(entry.key);
+    return <InspectorEntryRow key={entryPath} entry={entry} options={options} depth={depth} ancestors={ancestors} path={entryPath} />;
+  };
+  return <div className={styles.children}>
+    {virtual ? <div ref={scroll} style={{height: Math.min(source.count * options.virtualRowHeight, options.virtualMaxHeight), overflow: "auto"}}>
+      <div style={{height: virtualizer.getTotalSize(), position: "relative"}}>
+        {virtualizer.getVirtualItems().map(item => <div key={item.key} data-index={item.index} ref={virtualizer.measureElement} style={{position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${item.start}px)`}}>{renderEntry(item.index)}</div>)}
+      </div>
+    </div> : Array.from({length: source.count}, (_, index) => renderEntry(index))}
+    {source.hasMore && <div className={styles.more}>…</div>}
+  </div>;
 }
 
 function InspectorEntryRow({
@@ -128,7 +152,9 @@ function InspectorEntryRow({
   options,
   depth,
   ancestors,
+  path,
 }: {
+  path: string;
   entry: InspectorEntry;
   options: NormalizedInspectorOptions;
   depth: number;
@@ -139,6 +165,7 @@ function InspectorEntryRow({
     return (
       <InspectorNode
         ancestors={ancestors}
+        path={path}
         data={entry.value}
         name={keyText}
         depth={depth}
@@ -165,6 +192,7 @@ function InspectorEntryRow({
     return (
       <InspectorNode
         ancestors={ancestors}
+        path={path}
         data={entry.value}
         name={getObjectPreview(entry.mapKey, options)}
         depth={depth}
@@ -176,6 +204,7 @@ function InspectorEntryRow({
     return (
       <InspectorNode
         ancestors={ancestors}
+        path={path}
         data={entry.value}
         name={String(entry.key)}
         depth={depth}

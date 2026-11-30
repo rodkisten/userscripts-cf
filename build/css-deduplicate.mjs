@@ -5,7 +5,8 @@ import postcss from "postcss";
 const UNSAFE_TO_MERGE_SELECTOR = /::?-(?:webkit|moz|ms|o)-|:host(?:-context)?\(|::slotted\(|::part\(/i;
 
 // At-rules cujos filhos não devem ser mesclados entre si
-const SKIP_ATRULE_CONTAINER = /^(?:keyframes|-webkit-keyframes|-moz-keyframes|font-face|property|counter-style|page)$/i;
+const SKIP_ATRULE_CONTAINER =
+  /^(?:keyframes|-webkit-keyframes|-moz-keyframes|font-face|property|counter-style|page)$/i;
 const UNSAFE_ATRULE_PARENT = /^(?:scope|starting-style)$/i;
 
 /**

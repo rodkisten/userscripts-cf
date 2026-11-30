@@ -1,13 +1,20 @@
 import { parse } from "@babel/parser";
 
-// Keep raw CSS/HTML imports readable in the delivered JavaScript as multiline templates.
-// Escaping preserves the exact cooked string, including literal backslashes and ${...}.
+// Only rewrite expression positions. Literal keys, module specifiers and
+// other grammar positions requiring strings must retain their original syntax.
 export function readableStrings(source) {
   const ast = parse(source, { sourceType: "unambiguous" });
   const replacements = [];
-  function visit(value) {
+
+  function visit(value, parent, field) {
     if (!value || typeof value !== "object") return;
-    if (value.type === "StringLiteral" && value.value.includes("\n")) {
+    const expression =
+      (parent?.type === "VariableDeclarator" && field === "init") ||
+      (parent?.type === "ObjectProperty" && field === "value" && !parent.shorthand) ||
+      (parent?.type === "AssignmentExpression" && field === "right") ||
+      (parent?.type === "CallExpression" && field === "arguments") ||
+      (parent?.type === "ArrayExpression" && field === "elements");
+    if (value.type === "StringLiteral" && expression && value.value.includes("\n")) {
       const escaped = value.value
         .replace(/\\/g, "\\\\")
         .replace(/`/g, "\\`")
@@ -18,12 +25,14 @@ export function readableStrings(source) {
     }
     for (const [key, item] of Object.entries(value)) {
       if (["loc", "start", "end", "extra", "comments", "tokens"].includes(key)) continue;
-      if (Array.isArray(item)) item.forEach(visit);
-      else visit(item);
+      if (Array.isArray(item)) item.forEach((child) => visit(child, value, key));
+      else visit(item, value, key);
     }
   }
+
   visit(ast);
-  for (const item of replacements.sort((a, b) => b.start - a.start))
+  for (const item of replacements.sort((a, b) => b.start - a.start)) {
     source = source.slice(0, item.start) + item.code + source.slice(item.end);
+  }
   return source;
 }

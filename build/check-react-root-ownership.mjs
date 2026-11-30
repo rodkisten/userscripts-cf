@@ -1,11 +1,15 @@
+import { AgentReporter } from "@rodkisten/uai/logger";
+
+const log = new AgentReporter("React root ownership");
+
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditReactRootOwnership } from "./react-root-audit.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const audit = await auditReactRootOwnership(root);
-console.log("React root ownership audit passed:");
-console.table([
-  { scope: "userscript runtime", owner: audit.runtime.owner, roots: audit.runtime.roots },
-  { scope: "standalone Studio", owner: audit.standalone.owner, roots: audit.standalone.roots },
-]);
+log.pass("React root ownership audit passed");
+log.kvTable({
+  "Userscript runtime": `${audit.runtime.owner} (${audit.runtime.roots} roots)`,
+  "Standalone Studio": `${audit.standalone.owner} (${audit.standalone.roots} roots)`,
+});

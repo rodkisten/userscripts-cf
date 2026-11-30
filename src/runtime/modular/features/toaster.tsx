@@ -22,7 +22,26 @@ export interface ToasterFeatureOptions {
 }
 
 function formatMessage(message: unknown): string {
-  if (message instanceof Error) return message.message;
+  if (message instanceof Error) {
+    return message.message || message.name;
+  }
+  if (message && typeof message === "object") {
+    try {
+      const fields = message as Record<string, unknown>;
+      for (const key of ["message", "title", "description", "reason", "error"]) {
+        const value = fields[key];
+        if (typeof value === "string" && value.trim()) {
+          return value;
+        }
+        if (value instanceof Error) {
+          return value.message || value.name;
+        }
+      }
+      return JSON.stringify(message) || "Notification details unavailable";
+    } catch {
+      return "Notification details unavailable";
+    }
+  }
   return String(message ?? "");
 }
 
