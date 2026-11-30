@@ -31,7 +31,7 @@ import { AgentReporter } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
 import { stripBuildComments } from "./strip-comments.mjs";
-import definitions from "../userscripts.config.js";
+import definitions from "./userscript-manifests.mjs";
 import distribution from "../distribution.config.js";
 import { matchURL } from "../src/core/match.ts";
 import { pageBridge, install } from "./bridge.js";

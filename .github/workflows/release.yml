@@ -540,7 +540,7 @@ jobs:
             dist/manifest.json
             dist/SHA256SUMS
             dist/icons/*.svg
-          key: pages-bundles-v2-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'assets/**') }}
+          key: pages-bundles-v2-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'assets/**') }}
 
       - name: Build userscripts (cache miss)
         if: steps.bundles.outputs.cache-hit != 'true'

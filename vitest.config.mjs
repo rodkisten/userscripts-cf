@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-import scripts from "./userscripts.config.js";
+import scripts from "./build/userscript-manifests.mjs";
 
 const runtime = [
   "react-runtime-context",

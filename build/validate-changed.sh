@@ -112,7 +112,7 @@ case "$mode" in
       if [[ -f changed-files.txt ]] && ! grep -Eq '^(build/(build\\.mjs|runtime-graph\\.mjs|run-runtime-utility-tests\\.mjs)|package(-lock)?\\.json$|userscripts\\.config\\.js$|vite\\.config\\.)' changed-files.txt; then
         node --input-type=module <<'NODE'
 import fs from "node:fs/promises";
-import definitions from "./userscripts.config.js";
+import definitions from "./build/userscript-manifests.mjs";
 import { analyzeRuntimeGraph } from "./build/runtime-graph.mjs";
 const changed = (await fs.readFile("changed-files.txt", "utf8")).trim().split("\\n").filter(f => f.startsWith("src/"));
 const affected = [];
@@ -175,7 +175,7 @@ NODE
     if [[ "$source_changed" == true ]]; then
       node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
-import definitions from './userscripts.config.js';
+import definitions from './build/userscript-manifests.mjs';
 import { analyzeRuntimeGraph } from './build/runtime-graph.mjs';
 const changed = (await fs.readFile('changed-files.txt', 'utf8')).trim().split('\n').filter(f => f.startsWith('src/'));
 const affected = [];

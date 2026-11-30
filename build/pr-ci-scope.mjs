@@ -3,7 +3,7 @@
 import { glob } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-import definitions from "../userscripts.config.js";
+import definitions from "./userscript-manifests.mjs";
 
 const validTargets = new Set(["standalone", "unified", ...definitions.map((item) => item.id)]);
 const allowedTestRoot = /^tests\/(?:[a-zA-Z0-9_./*-]+)\.test\.[cm]?[jt]sx?$/;
