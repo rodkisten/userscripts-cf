@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createStoreSlice, getRuntimeStore } from "@/runtime/broto/runtime-store.js";
+import {
+  createStoreFacade,
+  createStoreSlice,
+  getRuntimeStore,
+} from "@/runtime/broto/runtime-store.js";
 
 function createScope(id = "userscript") {
   const controller = new AbortController();
@@ -38,9 +42,27 @@ describe("Broto runtime namespace stores", () => {
     expect(slice.preferences.density()).toBe(0.8);
   });
 
+  it("supports direct property reads and writes through a Broto facade", () => {
+    const runtime = getRuntimeStore(createScope(), "rodx");
+    const slice = createStoreSlice(runtime, "deck", {
+      open: false,
+      preferences: { density: 1 },
+      searches: [],
+    });
+    const state = createStoreFacade(slice);
+
+    state.open = true;
+    state.preferences.density = 0.75;
+    state.searches = ["from:rod"];
+
+    expect(slice.open()).toBe(true);
+    expect(slice.preferences.density()).toBe(0.75);
+    expect(slice.searches()).toEqual(["from:rod"]);
+  });
+
   it("releases the namespace registry when the script aborts", () => {
     const scope = createScope();
-    const first = getRuntimeStore(scope, "rodx");
+    getRuntimeStore(scope, "rodx");
     scope.controller.abort();
 
     expect(() => getRuntimeStore(scope, "rodx")).toThrow(/disposed userscript runtime/);
