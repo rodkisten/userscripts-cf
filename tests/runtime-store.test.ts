@@ -43,6 +43,6 @@ describe("Broto runtime namespace stores", () => {
     const first = getRuntimeStore(scope, "rodx");
     scope.controller.abort();
 
-    expect(getRuntimeStore(scope, "rodx")).not.toBe(first);
+    expect(() => getRuntimeStore(scope, "rodx")).toThrow(/disposed userscript runtime/);
   });
 });

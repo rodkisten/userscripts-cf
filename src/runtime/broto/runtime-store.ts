@@ -14,6 +14,7 @@ const storesByScope = new WeakMap<object, Map<string, RuntimeStore>>();
 export function getRuntimeStore(scope: RuntimeScope, namespace: string): RuntimeStore {
   const key = namespace.trim();
   if (!key) throw new Error("Runtime store namespace cannot be empty");
+  if (scope.signal.aborted) throw new Error("Cannot access a disposed userscript runtime");
 
   let stores = storesByScope.get(scope as object);
   if (!stores) {
