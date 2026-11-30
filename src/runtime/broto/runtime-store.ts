@@ -10,6 +10,7 @@ type RuntimeScope = {
 
 const storesByScope = new WeakMap<object, Map<string, RuntimeStore>>();
 const facadeCache = new WeakMap<object, object>();
+const revisionsByStore = new WeakMap<object, { value: number }>();
 
 /** Returns the Broto store for a namespace, isolated to its script lifecycle. */
 export function getRuntimeStore(scope: RuntimeScope, namespace: string): RuntimeStore {
@@ -34,9 +35,19 @@ export function getRuntimeStore(scope: RuntimeScope, namespace: string): Runtime
   let current = stores.get(key);
   if (!current) {
     current = store<Record<string, unknown>>({}, { name: `${scope.id}:${key}` });
+    const revision = { value: 0 };
+    revisionsByStore.set(current as object, revision);
+    current.subscribe(() => {
+      revision.value += 1;
+    });
     stores.set(key, current);
   }
   return current;
+}
+
+/** Stable scalar snapshot consumed by React's external-store adapter. */
+export function getRuntimeStoreRevision(runtime: RuntimeStore): number {
+  return revisionsByStore.get(runtime as object)?.value ?? 0;
 }
 
 /** Creates a named slice once and returns its reactive branch for the caller. */
@@ -80,7 +91,10 @@ export function createStoreFacade<State extends Record<string, unknown>>(source:
     },
     set(target, property, nextValue) {
       const current = Reflect.get(target, property);
-      if (typeof current === "function" && typeof (current as { snapshot?: unknown }).snapshot === "function") {
+      if (
+        typeof current === "function" &&
+        typeof (current as { snapshot?: unknown }).snapshot === "function"
+      ) {
         (current as Store<Record<string, unknown>>).set(nextValue as Record<string, unknown>);
         return true;
       }
