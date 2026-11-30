@@ -7,7 +7,7 @@ feat: improve bookmarks (test: tests/runtime-helpers.test.js,tests/userscripts/r
 ```
 
 - `test:` accepts repository-relative `tests/**/*.test.js` paths or glob patterns. The parser expands globs and fails when a selector matches no test.
-- `build:` accepts `standalone`, `unified`, or a userscript ID from `userscripts.config.js`.
+- `build:` accepts `standalone`, `unified`, or an automatically discovered userscript ID from `src/userscripts/*/manifest.js`.
 - Either section can use `all` or `none` alone. Sections can be specified independently. Unspecified categories are skipped when a title scope is present.
 - Without a scope suffix, existing changed-file detection runs unchanged.
 - Editing the title triggers validation again. Invalid selectors fail rather than silently running the wrong jobs.

@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-import scripts from "./userscripts.config.js";
+import scripts from "./build/userscript-manifests.mjs";
 
 const runtime = [
   "react-runtime-context",
@@ -24,6 +24,7 @@ const tooling = [
   "runtime-react-only-guard",
   "runtime-react-root-audit",
   "version-registry",
+  "runtime-store",
 ];
 const resolve = { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } };
 const project = (name, names) => ({

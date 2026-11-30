@@ -8,7 +8,7 @@ const print = (node, source) =>
 /**
  * Converts a standalone, immediately invoked userscript into the native
  * export-default module contract. Unsafe or ambiguous inputs are not modified.
- * Metadata is returned separately so the caller can update userscripts.config.js.
+ * Metadata is returned separately so the caller can update the userscript-local manifest.js.
  */
 export function migrateUserscriptIife(code, id = "userscript.js") {
   const source = parse(code, id);

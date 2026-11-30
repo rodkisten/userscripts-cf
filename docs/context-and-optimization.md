@@ -83,8 +83,8 @@ Solid's provider only propagates through its owner tree, not arbitrary async cal
 ## 1. Arquitetura e fronteiras
 
 ```text
-userscripts.config.js
-    │ definições: id, entry, matches, exclude, world, grants, requires
+src/userscripts/*/manifest.js
+    │ descoberta automática: id, entry, matches, exclude, world, grants, requires
     ▼
 build/runtime-graph.mjs ──► build/runtime-usage.mjs
     │ imports transitivos         │ acessos ctx.* e casos dinâmicos

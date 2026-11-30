@@ -2,7 +2,7 @@
 // Unknown executable changes use the complete build for safety.
 import { execFileSync } from "node:child_process";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
-import definitions from "../userscripts.config.js";
+import definitions from "./userscript-manifests.mjs";
 
 const all = ["standalone", ...definitions.map(({ id }) => id), "unified"];
 const base = process.env.PR_BASE_SHA;

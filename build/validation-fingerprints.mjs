@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
-import definitions from "../userscripts.config.js";
+import definitions from "./userscript-manifests.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 
 const shared = [
@@ -10,7 +10,8 @@ const shared = [
   "pnpm-lock.yaml",
   "tsconfig.json",
   "vite.config.js",
-  "userscripts.config.js",
+  "build/userscript-manifests.mjs",
+  "src/userscripts",
   "build/build.mjs",
   "build/runtime-graph.mjs",
   "build/validate-changed.sh",

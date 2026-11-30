@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import definitions from "../userscripts.config.js";
+import definitions from "./userscript-manifests.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 import { loadVersionRegistry } from "./version-registry.mjs";
 

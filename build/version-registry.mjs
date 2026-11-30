@@ -16,7 +16,7 @@ export async function loadVersionRegistry(root, definitions) {
   const unknown = actualIds.filter((id) => !expectedIds.has(id));
   if (missing.length || unknown.length) {
     throw new Error(
-      `Version registry IDs do not match enabled userscripts.config.js entries (missing: ${missing.join(", ") || "none"}; unknown: ${unknown.join(", ") || "none"})`,
+      `Version registry IDs do not match discovered enabled userscript manifests (missing: ${missing.join(", ") || "none"}; unknown: ${unknown.join(", ") || "none"})`,
     );
   }
 
