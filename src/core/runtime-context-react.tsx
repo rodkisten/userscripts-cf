@@ -1,7 +1,14 @@
 /** @jsxImportSource react */
-import { createContext, useContext as useReactContext, type ReactElement, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext as useReactContext,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type { ReactScriptContext } from "@/core/react-context-contract.js";
-import { getRuntimeStore } from "@/runtime/broto/runtime-store.js";
+import { getRuntimeStore, getRuntimeStoreRevision } from "@/runtime/broto/runtime-store.js";
 
 // TODO(extract): Move to `@shared/types/guards.ts` if other modules need to extract optional contract properties.
 type SharedEventsOf<TEvents> = TEvents extends { readonly shared?: infer TShared } ? TShared : unknown;
@@ -42,7 +49,16 @@ export function useRuntime(): ReactScriptContext;
 export function useRuntime(namespace: string): ReturnType<typeof getRuntimeStore>;
 export function useRuntime(namespace?: string): ReactScriptContext | ReturnType<typeof getRuntimeStore> {
   const ctx = useContext();
-  return namespace ? getRuntimeStore(ctx, namespace) : ctx;
+  const runtime = namespace ? getRuntimeStore(ctx, namespace) : undefined;
+  const subscribe = useCallback(
+    (notify: () => void) => (runtime ? runtime.subscribe(notify) : () => undefined),
+    [runtime],
+  );
+  const snapshot = useCallback(() => (runtime ? getRuntimeStoreRevision(runtime) : 0), [runtime]);
+
+  useSyncExternalStore(subscribe, snapshot, () => 0);
+
+  return runtime ?? ctx;
 }
 
 // IMPROVEMENT: Replaced explicit `: unknown` return annotation with conditional type inference (`SharedEventsOf`).

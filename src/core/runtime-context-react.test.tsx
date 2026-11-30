@@ -11,6 +11,7 @@ import {
   useRuntimeWorld,
 } from "./runtime-context-react.js";
 import type { ReactScriptContext } from "./react-context-contract.js";
+import { getRuntimeStore } from "../runtime/broto/runtime-store.js";
 
 function createFakeScriptContext(
   id: string,
@@ -159,5 +160,37 @@ describe("runtime-context-react", () => {
     expect(() => bound.useContext()).toThrow("ScriptContext has been disposed");
     expect(() => bound.useRuntime()).toThrow("ScriptContext has been disposed");
     expect(() => bound.useRuntimeWorld()).toThrow("ScriptContext has been disposed");
+  });
+
+  it("renderiza novamente quando a store nomeada recebe uma mutação Broto", async () => {
+    const { ctx } = createFakeScriptContext("reactive-script");
+    const renders: number[] = [];
+
+    function Consumer() {
+      const runtime = useRuntime("rodx-studio");
+      renders.push((runtime.select("count") as number | undefined) ?? 0);
+      return null;
+    }
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <RuntimeProvider context={ctx}>
+          <Consumer />
+        </RuntimeProvider>,
+      );
+    });
+
+    await act(async () => {
+      getRuntimeStore(ctx, "rodx-studio").patch({ count: 1 });
+    });
+
+    expect(renders).toEqual([0, 1]);
+
+    await act(async () => {
+      root.unmount();
+    });
   });
 });
