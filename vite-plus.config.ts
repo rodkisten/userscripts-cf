@@ -6,7 +6,7 @@ import { rodAstPlugin } from "./build/rod-ast.mjs";
 import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
 import { stylesPipeline } from "./build/styles.mjs";
-import scripts from "./userscripts.config.js";
+import scripts from "./build/userscript-manifests.mjs";
 
 const resolve = {
   alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

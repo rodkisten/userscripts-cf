@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
-import definitions from "../userscripts.config.js";
+import definitions from "../build/userscript-manifests.mjs";
 import { analyzeRuntimeGraph } from "../build/runtime-graph.mjs";
 import { AgentReporter, ansi } from "./utils/ci-logger.mjs";
 import {
@@ -34,7 +34,7 @@ const SHARED_INFRA_RE =
   /^(build\/|src\/(runtime\/|core\/|config\/|styles\/|selectors\.|assets\/)|package\.json$|pnpm-lock\.yaml$|vite\.config\.|tsconfig|migration\/)/;
 
 const BUNDLER_OR_CONFIG_RE =
-  /^(build\/(build\.mjs|runtime-graph\.mjs|run-runtime-utility-tests\.mjs)|package\.json$|pnpm-lock\.yaml$|userscripts\.config\.js$|vite\.config\.)/;
+  /^(build\/(build\.mjs|runtime-graph\.mjs|run-runtime-utility-tests\.mjs)|package\.json$|pnpm-lock\.yaml$|build\/userscript-manifests\.mjs$|src\/userscripts\/[^/]+\/manifest\.js$|vite\.config\.)/;
 
 const TEST_FILE_RE = /^tests\/.*\.test\.[cm]?[jt]sx?$/;
 const INTEGRATION_TEST_RE = /(integration|integrated|boot|standalone|page-repl).*\.test\./;

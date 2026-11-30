@@ -34,7 +34,7 @@ import {
 } from "./editor";
 import { VirtualDomTree } from "./VirtualDomTree";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { EditorState, Compartment } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Transaction } from "@codemirror/state";
 import {
   EditorView,
   lineNumbers,
@@ -892,7 +892,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       resetProject(hashPayload.code, hashPayload);
       lastReceivedHashRef.current = window.location.hash;
       if (hashPayload.inspector) {
-        history.replaceState(history.state, "", "#dom-inspector");
+        window.history.replaceState(window.history.state, "", "#dom-inspector");
         lastReceivedHashRef.current = window.location.hash;
       }
     } else if (hashPayload?.url) {
@@ -914,7 +914,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             resetProject(payload.code, payload);
           }
           if (payload.inspector) {
-            history.replaceState(history.state, "", "#dom-inspector");
+            window.history.replaceState(window.history.state, "", "#dom-inspector");
             lastReceivedHashRef.current = window.location.hash;
           }
           showToast("Código recebido.");

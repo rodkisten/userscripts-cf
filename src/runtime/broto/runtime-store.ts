@@ -85,7 +85,7 @@ export function createStoreFacade<State extends Record<string, unknown>>(source:
         return true;
       }
       if (typeof current === "function" && typeof (current as { set?: unknown }).set === "function") {
-        (current as { set(value: unknown): void }).set(nextValue);
+        (current as unknown as { set(value: unknown): void }).set(nextValue);
         return true;
       }
       source.setPath([property], nextValue, { cause: "facade:set" });

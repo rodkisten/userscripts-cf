@@ -21,7 +21,7 @@ Use o cabeçalho padrão do Tampermonkey. A diretiva **`@tag`** existe oficialme
 
 ### Tags em todos os módulos
 
-As mesmas tags também são declaradas nos módulos de `userscripts.config.js` (campo `tags: ['github', 'productivity']`). Os bundles de categoria incluem tanto módulos normais quanto scripts desta pasta. Tags repetidas são normalizadas e um script pode pertencer a várias categorias.
+Nos módulos do runtime, as mesmas tags são declaradas no `manifest.js` local de cada pasta em `src/userscripts` (campo `tags: ['github', 'productivity']`). Os bundles de categoria incluem módulos normais e scripts desta pasta. Tags repetidas são normalizadas e um script pode pertencer a várias categorias.
 
 ### Execução única entre instalações
 
@@ -37,4 +37,4 @@ A identidade lógica do script é estável e independente do bundle. Um script p
 - Não executar duas vezes o mesmo script quando tags, bundles ou instalações individuais se sobrepõem.
 - Rejeitar metadados inválidos e incompatibilidades que não possam ser preservadas em um bundle.
 
-**Status:** esta documentação descreve o contrato solicitado; o pipeline de descoberta e bundles por categoria ainda precisa ser implementado e validado. O build atual só usa `userscripts.config.js`.
+**Status:** o build principal já descobre automaticamente os manifestos locais em `src/userscripts/*/manifest.js`. A descoberta dos arquivos independentes desta pasta e os bundles por categoria permanecem parte deste contrato e precisam de validação própria.
