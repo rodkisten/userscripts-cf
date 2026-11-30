@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { createStoreSlice, getRuntimeStore } from "../src/runtime/broto/runtime-store.js";
+
+function createScope(id = "userscript") {
+  const controller = new AbortController();
+  return { id, signal: controller.signal, controller };
+}
+
+describe("Broto runtime namespace stores", () => {
+  it("reuses a named namespace within one script lifetime", () => {
+    const scope = createScope();
+    const first = getRuntimeStore(scope, "rodx");
+    const second = getRuntimeStore(scope, "rodx");
+
+    expect(second).toBe(first);
+    expect(getRuntimeStore(scope, "instagram")).not.toBe(first);
+  });
+
+  it("isolates the same namespace between script instances", () => {
+    const first = getRuntimeStore(createScope("first"), "shared");
+    const second = getRuntimeStore(createScope("second"), "shared");
+
+    expect(first).not.toBe(second);
+  });
+
+  it("creates a slice once and supports Broto draft updates", () => {
+    const runtime = getRuntimeStore(createScope(), "rodx");
+    const initial = { open: false, preferences: { density: 1 } };
+    const slice = createStoreSlice(runtime, "deck", initial);
+
+    expect(createStoreSlice(runtime, "deck", initial)).toBe(slice);
+    slice.draft((draft) => {
+      draft.open = true;
+      draft.preferences.density = 0.8;
+    });
+
+    expect(slice.open()).toBe(true);
+    expect(slice.preferences.density()).toBe(0.8);
+  });
+
+  it("releases the namespace registry when the script aborts", () => {
+    const scope = createScope();
+    const first = getRuntimeStore(scope, "rodx");
+    scope.controller.abort();
+
+    expect(getRuntimeStore(scope, "rodx")).not.toBe(first);
+  });
+});
