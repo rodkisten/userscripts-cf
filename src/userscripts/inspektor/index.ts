@@ -349,7 +349,12 @@ export default {
         }
       }, 750);
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
 
     const open = () => {
       resetPending();
@@ -364,7 +369,12 @@ export default {
             binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
           }
           const code = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-          target.hash = new URLSearchParams({ code, lang: "html", name: "index.html", inspector: "1" }).toString();
+          target.hash = new URLSearchParams({
+            code,
+            lang: "html",
+            name: "index.html",
+            inspector: "1",
+          }).toString();
         }
       } catch (error) {
         console.warn("[Inspektor] Hash fallback unavailable", error);

@@ -295,8 +295,16 @@ export async function compileTarget(target, context) {
     rawCode = stripBuildComments(generatedCode);
   } catch (error) {
     const line = error.loc?.line;
-    const context = line ? generatedCode.split("\n").slice(Math.max(0, line - 3), line + 2).map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`).join("\n") : "";
-    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, { cause: error });
+    const context = line
+      ? generatedCode
+          .split("\n")
+          .slice(Math.max(0, line - 3), line + 2)
+          .map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`)
+          .join("\n")
+      : "";
+    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, {
+      cause: error,
+    });
   }
 
   // Envolve diretamente em IIFE sem subir uma instância completa do Vite/Rolldown apenas

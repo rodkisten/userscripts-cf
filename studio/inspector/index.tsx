@@ -68,7 +68,7 @@ import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } 
 // CONSTANTS & PURE HELPERS (Functional Core)
 // ============================================================================
 
-const ROOT_ID = '__root__';
+const ROOT_ID = "__root__";
 const remoteSourceUpdate = Annotation.define<boolean>();
 const LIMITS = { files: 80, depth: 3, bytes: 2500000, timeout: 16000, concurrent: 4 };
 const PRETTIER_BASE = "https://unpkg.com/prettier@3.6.2";
@@ -244,7 +244,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // Toast helper
   const showToast = useCallback((message) => {
     window.clearTimeout(toastTimerRef.current);
-    setToastMsg(typeof message === 'string' ? message : message?.message || message?.title || 'Inspector notification');
+    setToastMsg(
+      typeof message === "string" ? message : message?.message || message?.title || "Inspector notification",
+    );
     setToastVisible(true);
     toastTimerRef.current = window.setTimeout(() => {
       setToastVisible(false);
@@ -890,7 +892,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       resetProject(hashPayload.code, hashPayload);
       lastReceivedHashRef.current = window.location.hash;
       if (hashPayload.inspector) {
-        history.replaceState(history.state, '', '#dom-inspector');
+        history.replaceState(history.state, "", "#dom-inspector");
         lastReceivedHashRef.current = window.location.hash;
       }
     } else if (hashPayload?.url) {
@@ -912,10 +914,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             resetProject(payload.code, payload);
           }
           if (payload.inspector) {
-            history.replaceState(history.state, '', '#dom-inspector');
+            history.replaceState(history.state, "", "#dom-inspector");
             lastReceivedHashRef.current = window.location.hash;
           }
-          showToast('Código recebido.');
+          showToast("Código recebido.");
         } else if (payload.url) {
           void openHtmlUrl(payload.url);
         }
@@ -1012,8 +1014,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           : structureDocument(payload.structure);
         remoteDocRef.current = next;
         setDomDoc(next);
-        setDomRevision(value => value + 1);
-        if (typeof payload.html === 'string') {
+        setDomRevision((value) => value + 1);
+        if (typeof payload.html === "string") {
           const html = payload.html;
           const root = filesRef.current.get(ROOT_ID);
           if (root && !root.dirty && root.content !== html) {
@@ -1026,7 +1028,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             } else if (activeIdRef.current === ROOT_ID && fallbackTextareaRef.current) {
               fallbackTextareaRef.current.value = html;
             }
-            setFilesMap(previous => {
+            setFilesMap((previous) => {
               const current = previous.get(ROOT_ID);
               if (!current || current.dirty) return previous;
               const nextFiles = new Map(previous);
@@ -1035,11 +1037,16 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             });
           }
         }
-        setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
-        setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
-      } else if ((payload.kind === 'event' || payload.kind === 'batch') && payload.session === inspectorSessionRef.current) {
-        const entries = payload.kind === 'batch' ? payload.data : [payload.data];
-        if (payload.channel === 'network') {
+        setDomExpandedNodes(
+          (previous) => new Set([...previous].filter((node) => next.contains(node as Node))),
+        );
+        setDomSelectedNode((previous) => (previous && next.contains(previous) ? previous : null));
+      } else if (
+        (payload.kind === "event" || payload.kind === "batch") &&
+        payload.session === inspectorSessionRef.current
+      ) {
+        const entries = payload.kind === "batch" ? payload.data : [payload.data];
+        if (payload.channel === "network") {
           setNetworkEvents((prev) => [...prev, ...entries].slice(-600));
         } else if (payload.channel === "events") {
           if (!eventsPausedRef.current) setRuntimeEvents((prev) => [...prev, ...entries].slice(-600));
