@@ -337,12 +337,12 @@ export default {
       structureTimer = setTimeout(() => {
         structureTimer = undefined;
         if (popup && !popup.closed) {
-          send({ kind: "structure", session, structure: captureStructure(document.documentElement) });
-          const html = captureHtml();
+          const structure = captureStructure(document.documentElement);
+          const html = captureSource();
           send({
             kind: "structure",
             session,
-            structure: captureStructure(document.documentElement),
+            structure,
             ...(html !== lastLiveHtml ? { html } : {}),
           });
           lastLiveHtml = html;
@@ -360,7 +360,7 @@ export default {
       resetPending();
       const target = new URL(TARGET);
       try {
-        const html = captureHtml();
+        const html = captureSource();
         const bytes = new TextEncoder().encode(html);
         // Keep the fragment bounded for mobile browser navigation.
         if (bytes.length <= 96000) {

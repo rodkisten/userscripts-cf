@@ -321,9 +321,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: 📦 ━━ Setup pnpm ━━
+        uses: pnpm/action-setup@v4
+
+      - name: 🟢 ━━ Setup Node.js 24 ━━
+        uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: 📦 ━━ Install cleanup dependencies ━━
+        run: pnpm install --frozen-lockfile
 
       - name: Remove closed PR preview from Cloudflare
         env:
@@ -392,7 +401,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           node --experimental-strip-types scripts/workflow-audit-publish.ts
-
 
   diagnostics:
     if: github.event_name == 'workflow_dispatch' && (inputs.block == 'diagnostics' || inputs.block == 'all')
@@ -719,7 +727,7 @@ jobs:
       contents: read
     env:
       SOURCE_DIR: src
-      MADGE_VERSION: '8.0.0'
+      MADGE_VERSION: "8.0.0"
       ROD_COMMENT_KIT: ${{ github.workspace }}/.rod-shared/packages/comment-kit/index.mjs
     name: 🕸️ Architecture Intelligence
     runs-on: ubuntu-latest
@@ -749,11 +757,11 @@ jobs:
       - name: 🟩 Setup Node
         uses: rodkisten/github/execute@main
         with:
-          node-version: '24'
+          node-version: "24"
           package-manager: pnpm
-          install: 'true'
-          cache: 'true'
-          script: ':'
+          install: "true"
+          cache: "true"
+          script: ":"
 
       - name: 🌈 Setup rodlog
         uses: rodkisten/github/setup-rodlog@main
@@ -846,7 +854,7 @@ jobs:
         if: always()
         uses: rodkisten/github/ci-summary@main
         with:
-          title: '🕸️ Dependency Graph'
+          title: "🕸️ Dependency Graph"
           status: ${{ job.status }}
           details: |
             | Property | Value |

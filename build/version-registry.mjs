@@ -16,7 +16,7 @@ export async function loadVersionRegistry(root, definitions) {
   const unknown = actualIds.filter((id) => !expectedIds.has(id));
   if (missing.length || unknown.length) {
     throw new Error(
-      `Version registry IDs do not match userscripts.config.js (missing: ${missing.join(", ") || "none"}; unknown: ${unknown.join(", ") || "none"})`,
+      `Version registry IDs do not match enabled userscripts.config.js entries (missing: ${missing.join(", ") || "none"}; unknown: ${unknown.join(", ") || "none"})`,
     );
   }
 
@@ -24,6 +24,15 @@ export async function loadVersionRegistry(root, definitions) {
     const version = registry.scripts[id]?.version;
     if (!versionPattern.test(version || "")) {
       throw new Error(`Invalid version for ${id}: expected stable x.y.z`);
+    }
+  }
+
+  for (const [id, entry] of Object.entries(registry.disabledScripts ?? {})) {
+    if (expectedIds.has(id)) {
+      throw new Error(`Version registry script ${id} cannot be both enabled and disabled`);
+    }
+    if (!versionPattern.test(entry?.version || "")) {
+      throw new Error(`Invalid disabled version for ${id}: expected stable x.y.z`);
     }
   }
   return registry;
