@@ -185,7 +185,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [connection, setConnection] = useState("waiting");
 
   // DOM Inspector State
-  const [domDoc, setDomDoc] = useState(null);
+  const [domDoc, setDomDoc] = useState<Document | null>(null);
   const [domQuery, setDomQuery] = useState("");
   const [remoteSelection, setRemoteSelection] = useState(null);
   const openerOriginRef = useRef("");
@@ -193,8 +193,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [domRevision, setDomRevision] = useState(0);
   const domDocRef = useRef(domDoc);
   domDocRef.current = domDoc;
-  const [domSelectedNode, setDomSelectedNode] = useState(null);
-  const [domExpandedNodes, setDomExpandedNodes] = useState(() => new Set());
+  const [domSelectedNode, setDomSelectedNode] = useState<Node | null>(null);
+  const [domExpandedNodes, setDomExpandedNodes] = useState<Set<Node>>(() => new Set<Node>());
   const [domNodeCount, setDomNodeCount] = useState("0 nós");
 
   // Mutable Refs for Async / CodeMirror Sync
@@ -1877,7 +1877,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                             {domSelectedNode.nodeType === 1 && (
                               <>
                                 <dl className="dom-attributes">
-                                  {Array.from(domSelectedNode.attributes).map((a) => (
+                                  {Array.from((domSelectedNode as Element).attributes).map((a) => (
                                     <div key={a.name}>
                                       <dt>{a.name}</dt>
                                       <dd>{a.value}</dd>
@@ -1891,8 +1891,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                                     const raw = cmViewRef.current
                                       ? cmViewRef.current.state.doc.toString()
                                       : activeFile.content;
-                                    const serialized = domSelectedNode.outerHTML;
-                                    const marker = `<${domSelectedNode.localName}`;
+                                    const serialized = (domSelectedNode as Element).outerHTML;
+                                    const marker = `<${(domSelectedNode as Element).localName}`;
                                     let at =
                                       serialized && serialized.length < 100000 ? raw.indexOf(serialized) : -1;
                                     if (at < 0) at = raw.indexOf(marker);
@@ -2176,7 +2176,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       scheduleScan(activeId, val, false);
                     }}
                     onSelect={(e) => {
-                      const left = e.target.value.slice(0, e.target.selectionStart || 0).split("\n");
+                      const left = e.currentTarget.value
+                        .slice(0, e.currentTarget.selectionStart || 0)
+                        .split("\n");
                       setCursorPos({ line: left.length, col: left.at(-1).length + 1 });
                     }}
                   />
