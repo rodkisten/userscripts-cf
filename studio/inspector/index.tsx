@@ -68,7 +68,8 @@ import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } 
 // CONSTANTS & PURE HELPERS (Functional Core)
 // ============================================================================
 
-const ROOT_ID = "__root__";
+const ROOT_ID = '__root__';
+const remoteSourceUpdate = Annotation.define<boolean>();
 const LIMITS = { files: 80, depth: 3, bytes: 2500000, timeout: 16000, concurrent: 4 };
 const PRETTIER_BASE = "https://unpkg.com/prettier@3.6.2";
 const EXT_FOR = {
@@ -243,7 +244,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   // Toast helper
   const showToast = useCallback((message) => {
     window.clearTimeout(toastTimerRef.current);
-    setToastMsg(message);
+    setToastMsg(typeof message === 'string' ? message : message?.message || message?.title || 'Inspector notification');
     setToastVisible(true);
     toastTimerRef.current = window.setTimeout(() => {
       setToastVisible(false);
@@ -641,6 +642,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         const resolvedLang = resolveLanguage(rootFile, rootFile.lang);
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: code },
+          annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
           selection: { anchor: 0 },
           effects: [
             compartmentsRef.current.language.reconfigure(getLanguageExtension(resolvedLang)),
@@ -799,7 +801,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
             ...closeBracketsKeymap,
           ]),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
+            if (update.docChanged && !update.transactions.some((tr) => tr.annotation(remoteSourceUpdate))) {
               const newContent = update.state.doc.toString();
               const id = activeIdRef.current;
               setFilesMap((prev) => {
@@ -887,6 +889,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     if (hashPayload?.code !== null && hashPayload?.code !== undefined) {
       resetProject(hashPayload.code, hashPayload);
       lastReceivedHashRef.current = window.location.hash;
+      if (hashPayload.inspector) {
+        history.replaceState(history.state, '', '#dom-inspector');
+        lastReceivedHashRef.current = window.location.hash;
+      }
     } else if (hashPayload?.url) {
       resetProject(defaultHtml, { lang: "html", name: "index.html" });
       lastReceivedHashRef.current = window.location.hash;
@@ -902,8 +908,14 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         if (!payload) return;
         lastReceivedHashRef.current = window.location.hash;
         if (payload.code !== null) {
-          resetProject(payload.code, payload);
-          showToast("Código recebido.");
+          if (!payload.inspector || !filesRef.current.get(ROOT_ID)?.dirty) {
+            resetProject(payload.code, payload);
+          }
+          if (payload.inspector) {
+            history.replaceState(history.state, '', '#dom-inspector');
+            lastReceivedHashRef.current = window.location.hash;
+          }
+          showToast('Código recebido.');
         } else if (payload.url) {
           void openHtmlUrl(payload.url);
         }
@@ -1000,17 +1012,34 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           : structureDocument(payload.structure);
         remoteDocRef.current = next;
         setDomDoc(next);
-        setDomRevision((value) => value + 1);
-        setDomExpandedNodes(
-          (previous) => new Set([...previous].filter((node) => next.contains(node as Node))),
-        );
-        setDomSelectedNode((previous) => (previous && next.contains(previous) ? previous : null));
-      } else if (
-        (payload.kind === "event" || payload.kind === "batch") &&
-        payload.session === inspectorSessionRef.current
-      ) {
-        const entries = payload.kind === "batch" ? payload.data : [payload.data];
-        if (payload.channel === "network") {
+        setDomRevision(value => value + 1);
+        if (typeof payload.html === 'string') {
+          const html = payload.html;
+          const root = filesRef.current.get(ROOT_ID);
+          if (root && !root.dirty && root.content !== html) {
+            const view = cmViewRef.current;
+            if (activeIdRef.current === ROOT_ID && view) {
+              view.dispatch({
+                changes: { from: 0, to: view.state.doc.length, insert: html },
+                annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
+              });
+            } else if (activeIdRef.current === ROOT_ID && fallbackTextareaRef.current) {
+              fallbackTextareaRef.current.value = html;
+            }
+            setFilesMap(previous => {
+              const current = previous.get(ROOT_ID);
+              if (!current || current.dirty) return previous;
+              const nextFiles = new Map(previous);
+              nextFiles.set(ROOT_ID, { ...current, content: html });
+              return nextFiles;
+            });
+          }
+        }
+        setDomExpandedNodes(previous => new Set([...previous].filter(node => next.contains(node as Node))));
+        setDomSelectedNode(previous => previous && next.contains(previous) ? previous : null);
+      } else if ((payload.kind === 'event' || payload.kind === 'batch') && payload.session === inspectorSessionRef.current) {
+        const entries = payload.kind === 'batch' ? payload.data : [payload.data];
+        if (payload.channel === 'network') {
           setNetworkEvents((prev) => [...prev, ...entries].slice(-600));
         } else if (payload.channel === "events") {
           if (!eventsPausedRef.current) setRuntimeEvents((prev) => [...prev, ...entries].slice(-600));

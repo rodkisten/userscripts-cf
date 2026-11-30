@@ -17,7 +17,6 @@ import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
 import { build } from "vite";
 
-import { readableStrings } from "./readable-strings.mjs";
 import { instrumentErrorsPlugin } from "./instrument-errors.mjs";
 import { inspectReactRootCalls } from "./react-root-audit.mjs";
 import { ansi } from "@rodkisten/uai/logger";
@@ -480,7 +479,8 @@ export async function bundleRuntime(root, definitions, options = {}) {
 
   // compileTarget formata o userscript montado uma única vez por target.
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
-  const bundled = readableStrings(cssPrelude + chunk.code);
+  // Preserve the bundler's original string escapes across userscript manager injection.
+  const bundled = cssPrelude + chunk.code;
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;

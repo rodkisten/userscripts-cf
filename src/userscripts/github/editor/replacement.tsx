@@ -19,13 +19,27 @@ import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-st
 const external = Annotation.define<boolean>();
 
 function language(path: string) {
-  if (/\.tsx?$/i.test(path)) return javascript({ typescript: true, jsx: /\.tsx$/i.test(path) });
-  if (/\.[cm]?jsx?$/i.test(path)) return javascript({ jsx: true });
-  if (/\.json$/i.test(path)) return json();
-  if (/\.css$/i.test(path)) return css();
-  if (/\.html?$/i.test(path)) return html();
-  if (/\.md$/i.test(path)) return markdown();
-  if (/\.ya?ml$/i.test(path)) return yaml();
+  if (/\.tsx?$/i.test(path)) {
+    return javascript({ typescript: true, jsx: /\.tsx$/i.test(path) });
+  }
+  if (/\.[cm]?jsx?$/i.test(path)) {
+    return javascript({ jsx: true });
+  }
+  if (/\.json$/i.test(path)) {
+    return json();
+  }
+  if (/\.css$/i.test(path)) {
+    return css();
+  }
+  if (/\.html?$/i.test(path)) {
+    return html();
+  }
+  if (/\.md$/i.test(path)) {
+    return markdown();
+  }
+  if (/\.ya?ml$/i.test(path)) {
+    return yaml();
+  }
   return [];
 }
 
@@ -37,7 +51,9 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
   currentSize.current = fontSize;
 
   useEffect(() => {
-    if (!toolbar) return;
+    if (!toolbar) {
+      return;
+    }
     const root = toolbar.getRootNode();
     if (root instanceof ShadowRoot && root.host instanceof HTMLElement) {
       root.host.style.setProperty("--rod-editor-font-size", String(fontSize));
@@ -52,8 +68,11 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
 
     const refresh = () => {
       const path = location.pathname;
-      const native = /^\/[^/]+\/[^/]+\/edit\/.+/.test(path)
-        ? document.querySelector<HTMLElement>('.cm-editor:has(.cm-content[contenteditable="true"])')
+      const native = /^\/[^/]+\/[^/]+\/(?:edit|new)\/.+/.test(path)
+        ? Array.from(document.querySelectorAll<HTMLElement>(".cm-editor")).find((element) => {
+            const content = element.querySelector<HTMLElement>(".cm-content");
+            return Boolean(content && (content.isContentEditable || content.getAttribute("contenteditable") === "true"));
+          }) ?? null
         : null;
       if (native === active && route === path) {
         synchronize?.();
@@ -64,9 +83,15 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       synchronize = undefined;
       active = undefined;
       route = path;
-      if (!native || !anchor.current || !native.parentElement) return;
-      const original = findCodeMirror();
-      if (!original) return;
+      if (!native || !anchor.current || !native.parentElement) {
+        document.documentElement.dataset.rodGithubEditorStatus = native ? "waiting-anchor" : "waiting-native";
+        return;
+      }
+      const original = findCodeMirror(native);
+      if (!original) {
+        document.documentElement.dataset.rodGithubEditorStatus = "native-view-unavailable";
+        return;
+      }
 
       const host = document.createElement("div");
       host.dataset.rodGithubEditor = "true";
@@ -80,6 +105,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       const dark = getComputedStyle(native).colorScheme.includes("dark");
       let view: EditorView | undefined;
       try {
+        native.before(host);
         view = new EditorView({
           parent: editorHost,
           root: shadow,
@@ -123,10 +149,10 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           }),
         });
         const editor = view;
-        native.before(host);
         setToolbar(controls);
         native.style.display = "none";
         active = native;
+        document.documentElement.dataset.rodGithubEditorStatus = "mounted";
         synchronize = () => {
           const source = original.state.doc.toString();
           if (source !== editor.state.doc.toString()) {
@@ -142,7 +168,9 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
           host.remove();
           native.style.display = previousDisplay;
         };
-      } catch {
+      } catch (error) {
+        document.documentElement.dataset.rodGithubEditorStatus = "mount-failed";
+        console.warn("[GitHub editor] Replacement mount failed", error);
         view?.destroy();
         host.remove();
         native.style.display = previousDisplay;

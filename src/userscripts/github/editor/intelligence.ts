@@ -24,11 +24,17 @@ class SuggestionWidget extends WidgetType {
 
 function suggestion(state: EditorView["state"]): string {
   const selection = state.selection.main;
-  if (!selection.empty || state.selection.ranges.length !== 1) return "";
+  if (!selection.empty || state.selection.ranges.length !== 1) {
+    return "";
+  }
   const line = state.doc.lineAt(selection.head);
-  if (selection.head !== line.to) return "";
+  if (selection.head !== line.to) {
+    return "";
+  }
   const prefix = line.text.match(/[A-Za-z_$][\w$]{2,}$/)?.[0];
-  if (!prefix) return "";
+  if (!prefix) {
+    return "";
+  }
   const before = state.sliceDoc(Math.max(0, selection.head - 20000), selection.head - prefix.length);
   const words = before.match(/[A-Za-z_$][\w$]*/g) ?? [];
   const match = words.reverse().find((word) => word.startsWith(prefix) && word.length > prefix.length);
@@ -50,7 +56,9 @@ export function editorIntelligence() {
       const diagnostics: Diagnostic[] = [];
       syntaxTree(view.state).iterate({
         enter(node) {
-          if (!node.type.isError) return;
+          if (!node.type.isError) {
+            return;
+          }
           diagnostics.push({
             from: node.from,
             to: Math.min(view.state.doc.length, Math.max(node.to, node.from + 1)),
@@ -78,7 +86,9 @@ export function editorIntelligence() {
           key: "Alt-ArrowRight",
           run(view) {
             const suffix = view.state.field(ghost);
-            if (!suffix) return false;
+            if (!suffix) {
+              return false;
+            }
             view.dispatch(view.state.replaceSelection(suffix));
             return true;
           },

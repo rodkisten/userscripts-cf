@@ -1,8 +1,28 @@
+- [ ] **Release typecheck:** declare optional RodX network bridge, type member map and narrow queue response, fix generic TikTok record assignment. CI verification pending.
+
+- [ ] **TikTok cleaner build:** rename incorrectly labeled JavaScript entry containing TypeScript syntax and update config; release verification pending.
+
+- [ ] **AST version plan unblock:** retry typed syntax in graph-only parsing when Babel specifically requests TypeScript; report source path on parse errors; release verification pending.
+
+- [ ] **Inspektor hash bootstrap:** bounded UTF-8 base64url HTML fallback on explicit popup open, studio consumes and removes fragment, postMessage remains primary for large documents and live updates. Deployment and Safari verification pending.
+
+- [ ] **GitHub editor realm discovery:** unwrap supported DOM wrappers, inspect line carriers and expose mount status; native editor retained when view inaccessible. Safari may require a dedicated page-world bridge; validation pending.
+
+- [ ] **Inspektor Live Source:** bounded HTML on changed DOM updates, remote CodeMirror annotations, dirty-file protection and text mutation observation. Build and Safari verification pending.
+
+- [ ] **Inspektor DOM tree presentation:** hide internal node IDs, separate expand and select actions, add indentation guides. Build and Safari verification pending.
+
+- [ ] **Inspektor DOM attributes:** allowlisted bounded attributes in snapshots, protocol validation and incremental reconciliation; attribute mutations trigger updates. Source live refresh and Safari verification pending.
+
+- [ ] **GitHub editor mounting:** prioritize replacement mount, scope host view discovery to editable CodeMirror, support new-file routes, disable legacy Color Studio launcher; production injection and Safari verification pending.
+
 - [ ] **GitHub editor formatting foundation:** extend existing guarded native CodeMirror formatting actions to common Prettier languages. Experimental isolated CodeMirror replacement now mounts on edit routes and mirrors the native document; repository config resolution, visual parity, typecheck, build and Safari verification remain pending. No runtime/AST contract changes.
 
 - [ ] **GitHub editor intelligence:** local document word completion, inline ghost text (Alt+Right), and syntax-tree diagnostics added. Semantic TypeScript diagnostics, GitHub visual parity, build and Safari verification pending.
 
 - [ ] **GitHub editor typography:** compact 12px default, adjustable 10–20px, iOS editable root remains 16px with smaller visual lines. Manual Safari focus, caret alignment and build verification pending; no viewport zoom restriction.
+
+- [ ] **Release repair (2026-11-29):** run #46278428035 failed in AST Version Plan because the removed dom-inspector entry remained registered. Remove the obsolete registration; the existing inspektor entry remains active. Follow-up runs #46279045753 and #46279045623 exposed the obsolete version registry ID; remove it as well. Release verification pending.
 
 ## PR preview deployment
 

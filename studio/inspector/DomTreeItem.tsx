@@ -1,8 +1,21 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import React from "react";
-export function DomTreeItem({ node, selectedNode, expandedSet, onToggle, onSelect, depth = 0, hasChildren }) {
+
+export function DomTreeItem({
+  node,
+  selectedNode,
+  expandedSet,
+  onToggle,
+  onSelect,
+  depth = 0,
+  hasChildren,
+}) {
   const isExpanded = expandedSet.has(node);
   const isSelected = selectedNode === node;
+  const attributes =
+    node.nodeType === 1
+      ? Array.from((node as Element).attributes).filter((attr) => attr.name !== "data-rod-node-id")
+      : [];
 
   return (
     <div

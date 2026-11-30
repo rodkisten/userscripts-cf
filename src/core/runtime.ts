@@ -1,3 +1,4 @@
+import { createStyleRegistry } from "./style-registry.js";
 import { createUpdateChecker } from "./update-checker.js";
 import { QueryClient } from "@tanstack/query-core";
 import { captureDiagnostic, observeNetworkDiagnostics } from "../runtime/diagnostics.js";
@@ -623,6 +624,28 @@ export function createCoreRuntime(
     });
     const onDispose = cleanupScope.add;
 
+    let styleRegistry: ReturnType<typeof createStyleRegistry> | undefined;
+
+    function configureStyles(name: string) {
+      if (abort.signal.aborted) {
+        throw new Error("ScriptContext already disposed");
+      }
+
+      const normalized = name.trim();
+
+      if (!normalized || !/^[a-zA-Z0-9_-]+$/.test(normalized)) {
+        throw new Error("Invalid userscript style name");
+      }
+
+      if (styleRegistry) {
+        throw new Error("Style registry already configured");
+      }
+
+      styleRegistry = createStyleRegistry(host.document, normalized);
+
+      onDispose(() => styleRegistry?.dispose());
+    }
+
     let uiHost: HTMLDivElement | undefined;
     let uiRoot: ShadowRoot | undefined;
 
@@ -663,6 +686,10 @@ export function createCoreRuntime(
 
     function addStyle(cssContent: string, target: ParentNode): HTMLStyleElement {
       if (abort.signal.aborted) throw new Error("ScriptContext already disposed");
+
+      if (styleRegistry) {
+        return styleRegistry.add(cssContent, target);
+      }
       const node = host.document.createElement("style");
       node.textContent = String(cssContent);
       target.append(node);
@@ -690,6 +717,11 @@ export function createCoreRuntime(
           pageStyle(css: string, options?: { id?: string }) {
             const target = host.document.head || host.document.documentElement;
             const id = options?.id;
+
+            if (styleRegistry) {
+              return styleRegistry.add(css, target, id);
+            }
+
             const existing = id ? host.document.getElementById(id) : null;
             if (existing instanceof host.HTMLStyleElement) {
               existing.textContent = String(css);
@@ -1029,11 +1061,25 @@ export function createCoreRuntime(
         target.addEventListener(event, wrapped, listenerOptions);
         onDispose(() => target.removeEventListener(event, wrapped, listenerOptions));
       },
+      configureStyles,
+
+      styleIn(target: ParentNode, cssContent: string, key?: string) {
+        if (styleRegistry) {
+          return styleRegistry.add(cssContent, target, key);
+        }
+
+        return addStyle(cssContent, target);
+      },
+
       style(cssContent: string) {
         return addStyle(cssContent, ensureUIRoot());
       },
       pageStyle(cssContent: string, options?: { id?: string }) {
         const id = options?.id;
+
+        if (styleRegistry) {
+          return styleRegistry.add(cssContent, host.document.head || host.document.documentElement, id);
+        }
         const existing = id ? host.document.getElementById(id) : null;
         if (existing instanceof host.HTMLStyleElement) {
           existing.textContent = String(cssContent);

@@ -289,7 +289,15 @@ export async function compileTarget(target, context) {
     return `try { ${source} } catch (error) { try { window.__rodScriptDiagnosticsV1?.capture?.(error, ${JSON.stringify(stage)}, ${JSON.stringify(target.id)}); } catch {} try { console.error("[Userscripts CF]", ${JSON.stringify(stage)}, error); } catch {} }`;
   });
 
-  const rawCode = stripBuildComments(guarded.join("\n\n"));
+  const generatedCode = guarded.join("\n\n");
+  let rawCode;
+  try {
+    rawCode = stripBuildComments(generatedCode);
+  } catch (error) {
+    const line = error.loc?.line;
+    const context = line ? generatedCode.split("\n").slice(Math.max(0, line - 3), line + 2).map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`).join("\n") : "";
+    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, { cause: error });
+  }
 
   // Envolve diretamente em IIFE sem subir uma instância completa do Vite/Rolldown apenas
   // para encapsular a string (elimina overhead de configuração e bundling redundante).
