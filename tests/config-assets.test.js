@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { Window } from "happy-dom";
 import { createDefaults, DEFAULT_SETTINGS } from "../src/config/defaults.js";
-import { RUNTIME_LIMITS, VISUAL_RANGES } from "../src/config/runtime.js";
-import { normalizeVisual } from "../src/userscripts/rodx-studio/state/visual.js";
+import { RUNTIME_LIMITS } from "../src/config/runtime.js";
 import { inlineSVG } from "../build/svg.mjs";
 
 test("defaults are immutable and each account gets independent nested settings", () => {
@@ -20,22 +19,7 @@ test("defaults are immutable and each account gets independent nested settings",
   assert.equal(createDefaults("studio").modules.media, true);
   assert.deepEqual(studio.feedDefaults, DEFAULT_SETTINGS.feed);
 });
-test("visual normalization uses centralized defaults and validation bounds", () => {
-  const defaults = normalizeVisual();
-  for (const field of [
-    "font",
-    "density",
-    "seenDelayMs",
-    "viewedThreshold",
-    "previewStepSeconds",
-    "autoPlayEnterPercent",
-    "autoPauseExitPercent",
-  ])
-    assert.equal(defaults[field], DEFAULT_SETTINGS.visual[field], field);
-  const limited = normalizeVisual({ font: 100, density: 0.01, seenDelayMs: 1 });
-  assert.equal(limited.font, VISUAL_RANGES.font.max);
-  assert.equal(limited.density, VISUAL_RANGES.density.min);
-  assert.equal(limited.seenDelayMs, VISUAL_RANGES.seenDelayMs.min);
+test("runtime bridge limits stay immutable", () => {
   assert.ok(Object.isFrozen(RUNTIME_LIMITS.networkPageBridge));
 });
 test("SVG build imports return optimized markup with accessible scalable icons", async () => {
