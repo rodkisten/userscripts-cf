@@ -963,15 +963,15 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           const resolved =
             target || (Array.isArray(payload.path) ? domByPath(payload.path, domDoc.documentElement) : null);
           if (resolved) {
-            const chain = new Set();
-            let curr = resolved;
+            const chain = new Set<Node>();
+            let curr: Node | null = resolved as Node;
             while (curr && curr !== domDoc.documentElement) {
               chain.add(curr);
               curr = curr.parentNode;
             }
             chain.add(domDoc.documentElement);
             setDomExpandedNodes(chain);
-            setDomSelectedNode(resolved);
+            setDomSelectedNode(resolved as Node);
           }
         }
         return;
