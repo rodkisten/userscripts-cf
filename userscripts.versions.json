@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "scripts": {
     "inspektor": {
-      "version": "8.0.4"
+      "version": "8.0.5"
     },
     "rod-dock": {
-      "version": "8.0.0"
+      "version": "8.0.1"
     },
     "github": {
-      "version": "8.0.3"
+      "version": "8.0.4"
     },
     "instagram-saved": {
-      "version": "8.0.2"
-    },
-    "rodx-studio": {
       "version": "8.0.3"
     },
+    "rodx-studio": {
+      "version": "8.0.4"
+    },
     "gonewild": {
-      "version": "8.0.0"
+      "version": "8.0.1"
     }
   },
   "disabledScripts": {
