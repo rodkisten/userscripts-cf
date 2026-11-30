@@ -9,9 +9,9 @@ import {
   useContext,
   useRuntime,
   useRuntimeWorld,
-} from "./runtime-context-react.js";
-import type { ReactScriptContext } from "./react-context-contract.js";
-import { getRuntimeStore } from "../runtime/broto/runtime-store.js";
+} from "@/core/runtime-context-react.js";
+import type { ReactScriptContext } from "@/core/react-context-contract.js";
+import { getRuntimeStore } from "@/runtime/broto/runtime-store.js";
 
 function createFakeScriptContext(
   id: string,
