@@ -26,6 +26,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import { format } from "prettier";
+import { Script } from "node:vm";
 import { AgentReporter } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
@@ -268,7 +269,11 @@ export async function compileTarget(target, context) {
       if (world === "sandbox") {
         return `(${installSandbox.toString()})(function sandboxRuntime() { ${runtime}; return UserscriptsCF; }, ${JSON.stringify(target.id)});`;
       }
-      return `(${install.toString()})(function pageRuntime() { ${runtime}; return UserscriptsCF; }, ${pageBridge.toString()}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
+      const factorySource = `function pageRuntime() {\n${runtime}\n; return UserscriptsCF;\n}`;
+      // Validate the actual page payload, not only the outer userscript wrapper.
+      new Script(`(${factorySource})`, { filename: `${target.id}.page.js` });
+      new Script(`(${pageBridge.toString()})`, { filename: `${target.id}.bridge.js` });
+      return `(${install.toString()})(${JSON.stringify(factorySource)}, ${JSON.stringify(pageBridge.toString())}, ${JSON.stringify(selected.map((item) => item.id))}, ${JSON.stringify(target.id)});`;
     }),
   );
 
@@ -290,13 +295,24 @@ export async function compileTarget(target, context) {
     rawCode = stripBuildComments(generatedCode);
   } catch (error) {
     const line = error.loc?.line;
-    const context = line ? generatedCode.split("\n").slice(Math.max(0, line - 3), line + 2).map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`).join("\n") : "";
-    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, { cause: error });
+    const context = line
+      ? generatedCode
+          .split("\n")
+          .slice(Math.max(0, line - 3), line + 2)
+          .map((source, index) => `${Math.max(1, line - 2) + index}: ${source.slice(0, 240)}`)
+          .join("\n")
+      : "";
+    throw new Error(`Generated bundle parse failed for ${target.id}: ${error.message}\n${context}`, {
+      cause: error,
+    });
   }
 
   // Envolve diretamente em IIFE sem subir uma instância completa do Vite/Rolldown apenas
   // para encapsular a string (elimina overhead de configuração e bundling redundante).
   const iifeBody = `var UserscriptsCFBundle = (function() {\n"use strict";\n${rawCode}\n})();`;
+
+  new Script(iifeBody, { filename: `${target.id}.user.js` });
+  log.pass("JavaScript syntax", target.id);
 
   const iconPromise = resolveTargetIcon(root, iconSource, target, log);
 

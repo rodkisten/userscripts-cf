@@ -46,7 +46,7 @@ export function pageBridge(channel) {
 }
 
 // Serialized into the Tampermonkey sandbox, where GM APIs are available.
-export function install(factory, createBridge, allowedIDs, key) {
+export function install(factorySource, bridgeSource, allowedIDs, key) {
   const marker = "__userscripts_cf_" + key;
   if (window[marker]) return;
   window[marker] = true;
@@ -93,8 +93,8 @@ export function install(factory, createBridge, allowedIDs, key) {
     observer?.disconnect();
     const script = document.createElement("script");
     script.textContent = `(() => {
-      const bridge = (${createBridge.toString()})(${JSON.stringify(channel)});
-      const UserscriptsCF = (${factory.toString()})();
+      const bridge = (${bridgeSource})(${JSON.stringify(channel)});
+      const UserscriptsCF = (${factorySource})();
       const instances = window.__userscriptsCF ||= {};
       if (instances[${JSON.stringify(key)}]) { bridge.dispose(); return; }
       instances[${JSON.stringify(key)}] = UserscriptsCF.boot(bridge);

@@ -422,16 +422,6 @@ function main() {
   if (cli.changedOnly) {
     diffInfo = getFilesWithImportChangesFromGitDiff(rootRealPath);
 
-    if (diffInfo.files.length === 0) {
-      console.log("");
-      console.log(divider("IMPORT ALIAS MIGRATION (GIT DIFF)"));
-      console.log(
-        `\n  ${c.green}✔ No import changes detected in git diff${c.reset} ${c.gray}(${diffInfo.skippedReason || `base: ${diffInfo.baseRef}`})${c.reset}\n`,
-      );
-      console.log(divider());
-      process.exit(0);
-    }
-
     filesToScan = diffInfo.files;
   } else {
     filesToScan = walkSourceFiles(rootRealPath);

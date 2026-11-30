@@ -751,8 +751,8 @@ jobs:
         with:
           node-version: '24'
           package-manager: pnpm
-          install: 'false'
-          cache: 'false'
+          install: 'true'
+          cache: 'true'
           script: ':'
 
       - name: 🌈 Setup rodlog
