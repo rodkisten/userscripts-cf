@@ -16,7 +16,7 @@ const sanitizeTerm = (value: string) =>
     .trim();
 
 export function mountReddit(ctx: any, bridge: any) {
-  const store = createStudioStore();
+  const store = createStudioStore(ctx);
   const { setState, actions } = store;
   const state = () => store.state;
   let open = false,
@@ -55,7 +55,15 @@ export function mountReddit(ctx: any, bridge: any) {
         const term = sanitizeTerm(value);
         return term ? `(title:"${term}" OR selftext:"${term}")` : "";
       }),
-      ...state().search.exclude.map((value) => {
+      ...Array.from(
+        new Set([
+          ...state().search.exclude,
+          ...(store.catalog
+            ?.all()
+            .filter((entry) => entry.excluded)
+            .map((entry) => entry.label) ?? []),
+        ]),
+      ).map((value) => {
         const term = sanitizeTerm(value);
         return term ? `-(title:"${term}" OR selftext:"${term}")` : "";
       }),
@@ -160,9 +168,14 @@ export function mountReddit(ctx: any, bridge: any) {
   document.body.append(shellHost);
 
   const shadow = shellHost.attachShadow({ mode: "open" });
-  const sheet = document.createElement("style");
-  sheet.textContent = css;
-  shadow.append(sheet);
+  if (typeof ctx.styleIn === "function") {
+    ctx.styleIn(shadow, css, "reddit-shell");
+  } else {
+    const sheet = document.createElement("style");
+    sheet.setAttribute("data-rod-userscript", "gonewild");
+    sheet.textContent = css;
+    shadow.append(sheet);
+  }
 
   const shellNode = document.createElement("div");
   shellNode.style.pointerEvents = "none";

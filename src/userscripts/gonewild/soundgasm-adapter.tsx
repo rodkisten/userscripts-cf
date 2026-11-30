@@ -2,6 +2,7 @@ import { Component, useSyncExternalStore, type ErrorInfo, type ReactNode } from 
 import { SoundgasmApp, StudioFailure, type SoundgasmData } from "./components/SoundgasmApp.tsx";
 import { readNativeMedia, readRecordings } from "./services.ts";
 import { safeURL } from "./domain.ts";
+import type { MediaResolver } from "./media-resolver.ts";
 import styles, { css } from "./Soundgasm.module.css";
 
 // ✨ Constantes extraídas para evitar realocação de strings/arrays a cada ciclo de refresh
@@ -30,7 +31,8 @@ class SoundgasmBoundary extends Component<
   }
 }
 
-export async function mountSoundgasm(ctx: any, bridge: any) {
+export async function mountSoundgasm(ctx: any, bridge: any, media?: MediaResolver) {
+  const resolveMedia = () => readNativeMedia() || media?.readNative() || "";
   // External bridge data is optional. Never block the Soundgasm UI indefinitely.
   // Bound the wait and continue using native page metadata on failure.
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -94,10 +96,7 @@ export async function mountSoundgasm(ctx: any, bridge: any) {
   const author = decodeURIComponent(parts[1] || "");
   const storageKey = `gws:source:${author.toLowerCase()}`;
 
-  const title =
-    context?.title ||
-    text(TITLE_SELECTORS) ||
-    decodeURIComponent(parts.at(-1) || "");
+  const title = context?.title || text(TITLE_SELECTORS) || decodeURIComponent(parts.at(-1) || "");
   const description = context?.description || text(DESC_SELECTORS);
 
   let originalLink: { path: string; href: string; at: number } | null = null;
@@ -139,7 +138,7 @@ export async function mountSoundgasm(ctx: any, bridge: any) {
     subreddit: context?.subreddit || "",
     // ✨ Optional chaining seguro caso bridge não esteja definido ou incompleto
     permalink: typeof bridge?.safeReddit === "function" ? bridge.safeReddit(context?.permalink) : "",
-    source: readNativeMedia(),
+    source: resolveMedia(),
     profile: isProfile,
     recordings,
   };
@@ -212,7 +211,7 @@ export async function mountSoundgasm(ctx: any, bridge: any) {
 
     // ✨ Só consulta readNativeMedia() se ainda não temos a fonte de áudio
     if (!data.source) {
-      const source = readNativeMedia();
+      const source = resolveMedia();
       if (source) {
         patch.source = source;
       }

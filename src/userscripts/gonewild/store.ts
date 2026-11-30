@@ -1,3 +1,4 @@
+import { createTagCatalog } from "./tag-catalog.ts";
 import { DEFAULTS, KEYS, normalize, readJSON, writeJSON, type Post, type Settings } from "./domain.ts";
 
 // ✨ Constantes pré-alocadas para evitar recriação de regex e números mágicos
@@ -5,7 +6,11 @@ const SUBREDDIT_RE = /^[\w]{2,32}$/;
 const MAX_SUBREDDITS = 30;
 const MAX_SEEN_ENTRIES = 5000;
 
-export function createStudioStore() {
+export function createStudioStore(ctx?: any) {
+  const tagStorage = ctx?.db ? ctx.db("gonewild-tags") : ctx?.storage;
+
+  const catalog = tagStorage ? createTagCatalog(tagStorage) : undefined;
+
   const saved = { ...DEFAULTS, ...readJSON<Partial<Settings>>(KEYS.config, {}) };
   saved.subreddits = (Array.isArray(saved.subreddits) ? saved.subreddits : DEFAULTS.subreddits)
     .filter((name) => SUBREDDIT_RE.test(name))
@@ -145,6 +150,7 @@ export function createStudioStore() {
     get state() {
       return state;
     },
+    catalog,
     getSnapshot,
     subscribe,
     setState,

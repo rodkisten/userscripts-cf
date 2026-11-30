@@ -1,3 +1,7 @@
+import { RemoteAudio } from "./RemoteAudio.tsx";
+import { useTagCatalog } from "./useTagCatalog.ts";
+import { useEffect as useTagEffect } from "react";
+import { TagCatalogPanel } from "./TagCatalog.tsx";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { categoryTag, cleanTitle, normalize, type AudioItem, type Post, type Settings } from "../domain.ts";
@@ -19,6 +23,8 @@ function useStudio(store: StudioStore) {
 
 function TagButton({ tag, controller }: { tag: string; controller: FeedController }) {
   const state = useStudio(controller.store);
+  const catalog = useTagCatalog(controller.store.catalog);
+  const preference = catalog?.get(tag);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const held = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -33,6 +39,8 @@ function TagButton({ tag, controller }: { tag: string; controller: FeedControlle
       type="button"
       className={`${styles["gws-tag"]} ${categoryTag(tag) ? styles["gws-category"] || "" : ""}`}
       data-active={selected}
+      data-favorite={Boolean(preference?.favorite)}
+      data-excluded={Boolean(preference?.excluded)}
       aria-pressed={Boolean(selected)}
       onPointerDown={() => {
         held.current = false;
@@ -53,14 +61,14 @@ function TagButton({ tag, controller }: { tag: string; controller: FeedControlle
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!held.current) {
+        if (!held.current && !preference?.excluded) {
           controller.store.actions.tag(tag);
           void controller.search();
         }
         held.current = false;
       }}
     >
-      #{tag}
+      {preference?.favorite && "★ "}#{tag}
     </button>
   );
 }
@@ -76,6 +84,10 @@ export function PostCard({
   native?: boolean;
   onAudio?: (items: AudioItem[]) => void;
 }) {
+  useTagEffect(() => {
+    void controller.store.catalog?.discover(post.id, post.tags);
+  }, [controller.store.catalog, post.id, post.tags]);
+
   const state = useStudio(controller.store);
   const [audio, setAudio] = useState({ items: [] as AudioItem[], checked: false, loading: false, error: "" });
   const request = useRef<AbortController | undefined>(undefined);
@@ -83,8 +95,8 @@ export function PostCard({
   const checked = useRef(false);
   const load = async (force = false) => {
     if (loading.current || (!force && checked.current)) {
-return;
-}
+      return;
+    }
     request.current?.abort();
     const abort = new AbortController();
     request.current = abort;
@@ -93,8 +105,8 @@ return;
     try {
       const result = await resolvePostAudio(post, controller.bridge, abort.signal, force);
       if (abort.signal.aborted) {
-return;
-}
+        return;
+      }
       checked.current = true;
       setAudio({ items: result.items, checked: true, loading: false, error: "" });
       onAudio?.(result.items);
@@ -111,23 +123,31 @@ return;
         request.current = undefined;
         loading.current = false;
         if (!abort.signal.aborted) {
-setAudio((previous) => ({ ...previous, loading: false }));
-}
+          setAudio((previous) => ({ ...previous, loading: false }));
+        }
       }
     }
   };
   useEffect(() => {
     if (state.settings.audio) {
-void load();
-}
+      void load();
+    }
     return () => {
       request.current?.abort();
       request.current = undefined;
       loading.current = false;
     };
   }, [post.id, state.settings.audio]);
+  const catalog = useTagCatalog(controller.store.catalog);
   const title = normalize(post.title);
+  const persistentlyExcluded = catalog
+    ?.all()
+    .some(
+      (entry) =>
+        entry.excluded && (title.includes(entry.id) || post.tags.some((tag) => normalize(tag) === entry.id)),
+    );
   const hidden =
+    Boolean(persistentlyExcluded) ||
     (state.settings.hideSeen && !!state.seen[post.id]) ||
     (state.settings.onlyAudio && audio.checked && !audio.items.length) ||
     state.search.include.some((tag) => !title.includes(normalize(tag))) ||
@@ -181,9 +201,11 @@ void load();
         <div className={styles["gws-audio"]}>
           {audio.items.map((item) => (
             <div key={item.external}>
-              <a href={item.studioHref || item.external} target="_blank" rel="noopener noreferrer">
-                Abrir no Studio ↗
-              </a>
+              {item.playable && /^https?:\/\//i.test(item.playable) && (
+                <a href={item.studioHref || item.external} target="_blank" rel="noopener noreferrer">
+                  Abrir no Studio ↗
+                </a>
+              )}
               {item.playable ? (
                 <audio
                   src={item.playable}
@@ -192,8 +214,8 @@ void load();
                   onPlay={(event) =>
                     document.querySelectorAll<HTMLAudioElement>("audio").forEach((other) => {
                       if (other !== event.currentTarget) {
-other.pause();
-}
+                        other.pause();
+                      }
                     })
                   }
                   onError={() =>
@@ -203,6 +225,8 @@ other.pause();
                     }))
                   }
                 />
+              ) : /(^|\.)soundgasm\.net$/i.test(new URL(item.external).hostname) ? (
+                <RemoteAudio external={item.external} />
               ) : (
                 <p className={styles["gws-muted"]}>Sem URL direta. Abra no site original.</p>
               )}
@@ -251,6 +275,16 @@ export function FeedRoot({ controller }: { controller: FeedController }) {
             }
           }}
         />
+        {controller.store.catalog && (
+          <TagCatalogPanel
+            catalog={controller.store.catalog}
+            onSelect={(tag) => {
+              controller.store.actions.tag(tag, "include");
+              void controller.search();
+            }}
+          />
+        )}
+
         <button
           id="gws-search"
           type="button"
@@ -355,8 +389,8 @@ export function SettingsShell({
         open={open}
         onOpenChange={(next) => {
           if (!next) {
-close();
-}
+            close();
+          }
         }}
       >
         <Dialog.Portal container={portalContainer}>
@@ -422,8 +456,8 @@ close();
                 type="button"
                 onClick={() => {
                   if (confirm("Limpar todo o histórico local de posts vistos?")) {
-store.actions.clearSeen();
-}
+                    store.actions.clearSeen();
+                  }
                 }}
               >
                 Limpar vistos
