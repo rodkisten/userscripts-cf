@@ -38,6 +38,8 @@ export function useContext(): ReactScriptContext {
   return ctx;
 }
 
+export function useRuntime(): ReactScriptContext;
+export function useRuntime(namespace: string): ReturnType<typeof getRuntimeStore>;
 export function useRuntime(namespace?: string): ReactScriptContext | ReturnType<typeof getRuntimeStore> {
   const ctx = useContext();
   return namespace ? getRuntimeStore(ctx, namespace) : ctx;
