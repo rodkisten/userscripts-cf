@@ -18,7 +18,13 @@ const compiler = [
   "runtime-helpers",
   "runtime-modular",
 ];
-const tooling = ["config-assets", "pr-ci-scope", "runtime-react-only-guard", "runtime-react-root-audit"];
+const tooling = [
+  "config-assets",
+  "pr-ci-scope",
+  "runtime-react-only-guard",
+  "runtime-react-root-audit",
+  "version-registry",
+];
 const resolve = { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } };
 const project = (name, names) => ({
   resolve,
