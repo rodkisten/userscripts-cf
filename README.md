@@ -10,7 +10,7 @@ GitHub Actions workflow YAML must be validated after edits. In particular, each 
 
 [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/rodkisten/userscripts-cf?utm_source=readme&utm_medium=badge)
 
-Instale apenas **`standalone.user.js`** no Tampermonkey para receber todos os módulos. O build inclui RodX, Instagram, GitHub, Reddit/Soundgasm, Page REPL e o exemplo. Cada módulo conserva suas regras de `matches`, `exclude` e roteamento SPA definidas em `userscripts.config.js`. As permissões `@grant`, dependências `@require` e hosts `@connect` são a união das configurações de todos os módulos.
+Instale apenas **`standalone.user.js`** no Tampermonkey para receber todos os módulos. O build inclui RodX, Instagram, GitHub, Reddit/Soundgasm, Page REPL e o exemplo. Cada módulo conserva suas regras de `matches`, `exclude` e roteamento SPA descobertas automaticamente nos arquivos `manifest.js` de cada userscript. As permissões `@grant`, dependências `@require` e hosts `@connect` são a união das configurações de todos os módulos.
 
 > **Importante:** o cabeçalho do standalone contém a união dos `@match`, mas os `exclude` individuais são aplicados **dentro do roteador**. Um `@exclude` global bloquearia indevidamente outros módulos na mesma página. As dependências `@require` e permissões GM são globais à instalação, portanto serão carregadas mesmo quando apenas um módulo for ativado. Para permissões mínimas, instale scripts individuais.
 
@@ -76,7 +76,7 @@ Edite os arquivos em `src/userscripts/`. Os pacotes importados entram nos bundle
 
 ## Definir onde cada script executa
 
-Edite `userscripts.config.js`:
+Edite `src/userscripts/<id>/manifest.js`:
 
 ```js
 {
@@ -133,7 +133,7 @@ Módulos com `world: "sandbox"` executam diretamente no contexto da extensão; o
 
 O RodX original 3.8.1 está migrado para `src/userscripts/rodx-studio/`, separado em módulos de rede, listas, buscas, mídia, estado e interface. O build 3.9.0 gera `rodx-studio.user.js` e `unified.user.js` com as funcionalidades do script grande. O exemplo `example-site` continua individualmente instalável e está excluído do unificado (`unified: false`).
 
-O RodX usa `world: "sandbox"` na configuração para manter APIs GM diretas e os `@require` do Video.js/RodMenu. Os módulos sem essa opção continuam usando o contexto de página e a ponte restrita. Grants, requires, connect e identidade do instalável são definidos em `userscripts.config.js`; a identidade do unificado fica em `distribution.config.js`.
+O RodX usa `world: "sandbox"` na configuração para manter APIs GM diretas e os `@require` do Video.js/RodMenu. Os módulos sem essa opção continuam usando o contexto de página e a ponte restrita. Grants, requires, connect e identidade do instalável são definidos no `manifest.js` local de cada userscript; a identidade do unificado fica em `distribution.config.js`.
 
 Atualize a instalação existente usando uma das URLs do RodX; não a exclua antes de atualizar. Individual e unificado são alternativas com a mesma identidade do RodX. Consulte [a documentação da migração](migration/README.md) para estrutura, sequência de inicialização e verificação de preservação funcional.
 

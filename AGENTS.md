@@ -25,7 +25,7 @@ For **every** such change, agents MUST:
 fix: improve bookmarks (test: tests/pr-ci-scope.test.js | build: reddit,standalone)
 ```
 
-- Prefer exact `tests/**/*.test.js` paths and supported glob patterns; validate that each selector matches at least one test. `build:` accepts script IDs in `userscripts.config.js`, `standalone`, or `unified`.
+- Prefer exact `tests/**/*.test.js` paths and supported glob patterns; validate that each selector matches at least one test. `build:` accepts IDs discovered from each userscript's local `manifest.js`, `standalone`, or `unified`.
 - Use `test: none` or `build: none` **only when genuinely inapplicable**; never use them to conceal failures. For broad changes, use `all` where appropriate. No scope suffix means automatic changed-file detection, but agents must normally provide an explicit scope.
 - When the PR's changed files or intent change, **recompute and update its title**, keeping the scope at the end. Check `build/pr-ci-scope.mjs` and its tests before modifying the syntax or workflow.
 - The title suffix controls focused feedback only. Required checks, full release validation and branch protections must not be bypassed. Do not claim a scoped green run proves the entire repository is green.
