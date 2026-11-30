@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { createContext, useContext as useReactContext, type ReactElement, type ReactNode } from "react";
-import type { ReactScriptContext } from "./react-context-contract.js";
-import { getRuntimeStore } from "../runtime/broto/runtime-store.js";
+import type { ReactScriptContext } from "@/core/react-context-contract.js";
+import { getRuntimeStore } from "@/runtime/broto/runtime-store.js";
 
 // TODO(extract): Move to `@shared/types/guards.ts` if other modules need to extract optional contract properties.
 type SharedEventsOf<TEvents> = TEvents extends { readonly shared?: infer TShared } ? TShared : unknown;

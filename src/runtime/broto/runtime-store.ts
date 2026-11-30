@@ -1,4 +1,4 @@
-import { store, type Store } from "./store.js";
+import { store, type Store } from "@/runtime/broto/store.js";
 
 /** Namespace-scoped state shared by modules belonging to one userscript instance. */
 export type RuntimeStore = Store<Record<string, unknown>>;

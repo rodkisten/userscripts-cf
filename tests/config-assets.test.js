@@ -2,8 +2,8 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { Window } from "happy-dom";
-import { createDefaults, DEFAULT_SETTINGS } from "../src/config/defaults.js";
-import { RUNTIME_LIMITS } from "../src/config/runtime.js";
+import { createDefaults, DEFAULT_SETTINGS } from "@/config/defaults.js";
+import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { inlineSVG } from "../build/svg.mjs";
 
 test("defaults are immutable and each account gets independent nested settings", () => {

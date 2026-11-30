@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStoreSlice, getRuntimeStore } from "../src/runtime/broto/runtime-store.js";
+import { createStoreSlice, getRuntimeStore } from "@/runtime/broto/runtime-store.js";
 
 function createScope(id = "userscript") {
   const controller = new AbortController();
