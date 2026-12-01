@@ -192,7 +192,15 @@ export function createRuntime(
 
   const ensureReactHost = (): void => {
     if (runtimeDisposed) throw new Error("React bundle runtime already disposed");
-    if (reactRoot) return;
+    if (reactRoot) {
+      if (reactHost && !reactHost.isConnected) {
+        const parent = host.document.body || host.document.documentElement;
+        if (!parent) throw new Error("Document root is not available");
+        parent.append(reactHost);
+        emitMountStage(host, release?.id ?? "runtime", "react.reattach", "Shared React host reattached");
+      }
+      return;
+    }
 
     reactHost = host.document.createElement("div");
     reactHost.dataset.rodReactHost = "bundle";
