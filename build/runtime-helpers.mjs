@@ -241,8 +241,8 @@ export function runtimeHelpers() {
               ) {
                 replacement = contextName + ".dom.scope(" + receiver.text + ")." + method;
               }
-              if (!shadowed.has(receiver.text) && receiver.text === "document" && method === "querySelector")
-                replacement = contextName + ".dom.querySelector";
+              if (!shadowed.has(receiver.text) && receiver.text === "document" && ["querySelector", "getElementById"].includes(method))
+                replacement = contextName + ".dom." + method;
               if (
                 !shadowed.has(receiver.text) &&
                 receiver.text === "document" &&
