@@ -207,19 +207,34 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
 
   const [tab, setTab] = useState<"dom" | "network" | "console" | "runtime">("network");
   const [query, setQuery] = useState("");
+  const [runtimeScript, setRuntimeScript] = useState("");
+  const [runtimeKind, setRuntimeKind] = useState("");
+  const [runtimeStage, setRuntimeStage] = useState("");
   const [selectedEntry, setSelectedEntry] = useState<InspektorRecord | null>(null);
   const [copied, setCopied] = useState(false);
 
   const entries = tab === "dom" ? [] : store.records(tab);
   const selection = store.selection();
 
+  const runtimeOptions = useMemo(() => {
+    const diagnostics = entries.map((entry) => readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null))).filter((detail) => detail !== null);
+    return {
+      scripts: [...new Set(diagnostics.map((detail) => detail.script))].sort(),
+      stages: [...new Set(diagnostics.filter((detail) => !runtimeScript || detail.script === runtimeScript).map((detail) => detail.source))].sort(),
+    };
+  }, [entries, runtimeScript]);
+
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) {
-      return entries;
-    }
-    return entries.filter((entry) => getSearchableText(entry).includes(normalized));
-  }, [entries, query]);
+    return entries.filter((entry) => {
+      if (normalized && !getSearchableText(entry).includes(normalized)) return false;
+      if (tab !== "runtime") return true;
+      const detail = readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null));
+      return (!runtimeScript || detail?.script === runtimeScript) &&
+        (!runtimeKind || detail?.kind === runtimeKind) &&
+        (!runtimeStage || detail?.source === runtimeStage);
+    });
+  }, [entries, query, tab, runtimeScript, runtimeKind, runtimeStage]);
 
   const handleCopy = () => {
     if (!selectedEntry) {
@@ -302,6 +317,26 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+
+            {channel === "runtime" && (
+              <div className="ins-runtime-filters">
+                <select className="ins-input" aria-label="Userscript" value={runtimeScript} onChange={(event) => { setRuntimeScript(event.target.value); setRuntimeStage(""); setSelectedEntry(null); }}>
+                  <option value="">All userscripts</option>
+                  {runtimeOptions.scripts.map((script) => <option key={script} value={script}>{script}</option>)}
+                </select>
+                <select className="ins-input" aria-label="Diagnostic category" value={runtimeKind} onChange={(event) => { setRuntimeKind(event.target.value); setSelectedEntry(null); }}>
+                  <option value="">All categories</option>
+                  <option value="lifecycle">Lifecycle</option>
+                  <option value="dom-miss">DOM misses</option>
+                  <option value="error">Errors</option>
+                </select>
+                <select className="ins-input" aria-label="Runtime stage" value={runtimeStage} onChange={(event) => { setRuntimeStage(event.target.value); setSelectedEntry(null); }}>
+                  <option value="">All stages</option>
+                  {runtimeOptions.stages.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
+                </select>
+                <button type="button" className="ins-btn" onClick={() => { setRuntimeScript(""); setRuntimeKind(""); setRuntimeStage(""); setQuery(""); setSelectedEntry(null); }}>Reset</button>
+              </div>
+            )}
 
             <div className="ins-scroll-root">
               <div className="ins-scroll-viewport">
@@ -628,6 +663,8 @@ export const inspektorStyles = `
   &.tone-neutral { --_tone: var(--ins-tone-neutral); }
 }
 
+.ins-runtime-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.ins-runtime-filters select { min-width: 0; }
 .ins-runtime-summary { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .ins-runtime-summary strong { font-size: 11px; }
 .ins-runtime-summary > span { color: var(--ins-text-secondary); font: 11px var(--ins-font-mono); }
