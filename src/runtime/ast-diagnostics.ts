@@ -1,26 +1,53 @@
 import { emitRuntimeDiagnostic } from "./diagnostic-events.js";
 
-const recent = new Map<string, { at: number; count: number }>();
+type Group = { count: number; sent: number; timer?: ReturnType<typeof setTimeout>; script: string; source: string; message: string; stack?: string };
+const recent = new Map<string, Group>();
 const INTERVAL = 5000;
 const LIMIT = 256;
 
-// Never interfere with the original catch block, even for unusual thrown values.
+function publish(group: Group): void {
+  if (group.sent === group.count) return;
+  group.sent = group.count;
+  emitRuntimeDiagnostic(document, { kind: "error", script: group.script, source: group.source, message: group.message, stack: group.stack, count: group.count });
+}
+
+function schedule(key: string, group: Group): void {
+  group.timer = setTimeout(() => {
+    try {
+      if (recent.get(key) !== group) return;
+      group.timer = undefined;
+      publish(group);
+    } catch {
+      // Diagnostics must never cause an asynchronous application error.
+    }
+  }, INTERVAL);
+}
+
 export function reportCaught(error: unknown, script: string, source: string): void {
   try {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 4000);
     const stack = error instanceof Error ? error.stack : undefined;
     const key = JSON.stringify([script, source, message]);
-    const now = Date.now();
     const previous = recent.get(key);
-    const count = (previous?.count ?? 0) + 1;
-    if (previous && now - previous.at < INTERVAL) {
-      previous.count = count;
+    if (previous) {
+      previous.count++;
+      if (previous.timer === undefined) {
+        publish(previous);
+        schedule(key, previous);
+      }
       return;
     }
-    recent.delete(key);
-    recent.set(key, { at: now, count });
-    if (recent.size > LIMIT) recent.delete(recent.keys().next().value!);
-    emitRuntimeDiagnostic(document, { kind: "error", script, source, message, stack, count });
+    if (recent.size >= LIMIT) {
+      const oldest = recent.keys().next().value!;
+      const group = recent.get(oldest)!;
+      if (group.timer !== undefined) clearTimeout(group.timer);
+      recent.delete(oldest);
+      publish(group);
+    }
+    const group: Group = { count: 1, sent: 0, script, source, message, stack };
+    recent.set(key, group);
+    publish(group);
+    schedule(key, group);
   } catch {
     // Diagnostic failures must not change application control flow.
   }
