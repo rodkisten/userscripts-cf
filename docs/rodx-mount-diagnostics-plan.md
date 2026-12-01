@@ -1,6 +1,6 @@
 # RodX mount diagnostics plan and working log
 
-Status: active  
+Status: implementation complete; remote validation pending
 Started: 2026-12-01  
 Branch: `fix/runtime-dom-diagnostics`
 
@@ -74,3 +74,8 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
 - `pnpm exec tsc --noEmit -p tsconfig.react.json` — passed.
+- `pnpm exec vitest run --project runtime --project compiler tests/runtime-dom-http.test.js tests/runtime-diagnostics.test.js tests/runtime-helpers.test.js tests/rod-ast.test.mjs` — 205 passed.
+- `pnpm run typecheck` — all 4 checks passed (RodX tokens, React-only, React root ownership and TypeScript).
+- `node build/build.mjs --targets=rodx-studio,inspektor` — 2/2 targets built; RodX 2,728,815 bytes and Inspektor 742,346 bytes, one runtime-owned React root each.
+- Generated bundles contain `rod-diagnostics:event`, the `runtime.dom` reporter and RodX's semantic primary-column fallback.
+- Repository-wide `pnpm run format:check` remains red on 103 pre-existing files; every file changed by this work was formatted explicitly.

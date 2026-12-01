@@ -99,19 +99,19 @@ The code below is **pseudocode illustrating boundaries**, not a guaranteed copy-
 
 ## 7. Runtime APIs and boundaries
 
-| Capability | Expected approach | Availability |
-|---|---|---|
-| `ScriptContext` | Mandatory per-script context and ownership | Project rule; verify actual exports |
-| `useRuntime()` | Shared runtime services | Discussed; verify signature |
-| `useContext()` | Script context access | Discussed; verify signature and avoid confusion with React's hook |
-| `useRuntimeWorld()` | Execution-world abstraction | Discussed; verify signature |
-| Shared Dock/menu | Register features, don't create duplicate global menus | Migration in progress; verify script-by-script |
-| Central DOM helpers | Scoped queries, observers, mounting and cleanup | Intended; verify implementations |
-| Central network helpers | Fetch/GM bridge and request lifecycle | Intended; verify implementations |
-| Central storage | `RodStorage` fallback chain | Intended; verify implementations |
-| Error/log capture | Shared diagnostics for scripts and playground HTML | In progress; verify behavior |
-| Network request/response body capture | Fetch methods and inspector integration | Requested; do not assume complete |
-| Script installer/installed-script detection | Management page and installer | In progress; verify live behavior |
+| Capability                                  | Expected approach                                      | Availability                                                      |
+| ------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------- |
+| `ScriptContext`                             | Mandatory per-script context and ownership             | Project rule; verify actual exports                               |
+| `useRuntime()`                              | Shared runtime services                                | Discussed; verify signature                                       |
+| `useContext()`                              | Script context access                                  | Discussed; verify signature and avoid confusion with React's hook |
+| `useRuntimeWorld()`                         | Execution-world abstraction                            | Discussed; verify signature                                       |
+| Shared Dock/menu                            | Register features, don't create duplicate global menus | Migration in progress; verify script-by-script                    |
+| Central DOM helpers                         | Scoped queries, observers, mounting and cleanup        | Intended; verify implementations                                  |
+| Central network helpers                     | Fetch/GM bridge and request lifecycle                  | Intended; verify implementations                                  |
+| Central storage                             | `RodStorage` fallback chain                            | Intended; verify implementations                                  |
+| Error/log capture                           | Shared diagnostics for scripts and playground HTML     | In progress; verify behavior                                      |
+| Network request/response body capture       | Fetch methods and inspector integration                | Requested; do not assume complete                                 |
+| Script installer/installed-script detection | Management page and installer                          | In progress; verify live behavior                                 |
 
 Never call an unavailable hook speculatively. If runtime capabilities are missing, add the smallest compatible extension to the **existing** runtime, with unit tests for its pure logic.
 
@@ -119,12 +119,12 @@ Never call an unavailable hook speculatively. If runtime capabilities are missin
 
 Desired `RodStorage` preference: **IndexedDB → GM storage → localStorage → in-memory**. The exact decision tree must account for the execution world, browser policy and permissions; this order is a design preference, not evidence that each backend is shipped.
 
-| Backend | Use | Caveat |
-|---|---|---|
-| IndexedDB | Durable structured data, larger datasets | Can be blocked or unavailable in private/restricted contexts; asynchronous |
-| GM storage | Manager-scoped persistence when granted | API varies by manager and grants; may be unavailable with `@grant none` |
-| localStorage | Small synchronous fallback | Origin-scoped, quotas and privacy restrictions; avoid for secrets |
-| Memory | Last-resort nonpersistent state | Lost on reload; expose nonpersistent status if important |
+| Backend      | Use                                      | Caveat                                                                     |
+| ------------ | ---------------------------------------- | -------------------------------------------------------------------------- |
+| IndexedDB    | Durable structured data, larger datasets | Can be blocked or unavailable in private/restricted contexts; asynchronous |
+| GM storage   | Manager-scoped persistence when granted  | API varies by manager and grants; may be unavailable with `@grant none`    |
+| localStorage | Small synchronous fallback               | Origin-scoped, quotas and privacy restrictions; avoid for secrets          |
+| Memory       | Last-resort nonpersistent state          | Lost on reload; expose nonpersistent status if important                   |
 
 Provide consistent async methods (`get`, `set`, `delete`, `list` only if implemented), namespaced keys, serialization and schema migration. Distinguish **missing key** from **backend error**; do not silently discard stored data on a transient failure. For sensitive data, avoid page-visible storage and log redaction must be on by default.
 
@@ -136,6 +136,7 @@ Provide consistent async methods (`get`, `set`, `delete`, `list` only if impleme
 - Treat request and response capture as **best effort**, not a promise to capture all traffic: Service Workers, other frames/worlds, navigation requests, WebSocket and native browser networking may bypass hooks.
 - Apply size caps, content-type filtering, redaction (Authorization, Cookie, tokens, passwords), binary placeholders and explicit user opt-in for sensitive inspection.
 - Diagnostics should preserve error name, message, stack, cause and script/build context; stringify unknown thrown values safely. Avoid a generic `Script error` as the only useful output.
+- Missing `ctx.dom` queries and errors captured by the generated global wrapper emit the bounded `rod-diagnostics:event` CustomEvent. Inspektor validates this payload before showing it; use the existing event contract instead of creating a script-local diagnostic bus or patching native DOM prototypes.
 - Send errors to one shared diagnostic UI; never mount one console for every script or every playground bundle.
 
 ## 10. UI, Shadow DOM and mobile
@@ -176,20 +177,20 @@ Primary target: Safari on iPhone. Secondary targets: desktop Safari and Chromium
 
 This table is deliberately conservative. Update it from code/CI evidence in each PR.
 
-| Feature | Status in this guide | Required verification |
-|---|---|---|
-| React + TypeScript migration | Required architecture; migration ongoing | Every target script uses React entrypoint |
-| Tailwind v4 / shadcn / Radix | Required architecture | Styles work in Shadow DOM and portals |
-| Shared runtime and `ScriptContext` | Required architecture | Public exports and active script adoption |
-| Shared Dock/menu | In progress | Click opens, no frozen backdrop, no duplicates |
-| RodStorage fallback chain | Planned / verify | Backend implementations and failure tests |
-| AST codemods for legacy APIs | Planned / verify | Fixtures and Vitest coverage |
-| Inspector DOM/network/console | In progress | Full fetch body behavior, limits, cleanup |
-| Playground diagnostic injection | In progress | Useful stack/error messages, one UI |
-| Installed scripts listing | In progress | Accurate detection in supported managers |
-| Installer and `.preview.user.js` | In progress | Real install link and generated artifact |
-| SPA-safe lifecycle | Required behavior | Navigation and repeated injection smoke tests |
-| iOS Safari behavior | Required acceptance | Physical-device smoke test |
+| Feature                            | Status in this guide                     | Required verification                          |
+| ---------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| React + TypeScript migration       | Required architecture; migration ongoing | Every target script uses React entrypoint      |
+| Tailwind v4 / shadcn / Radix       | Required architecture                    | Styles work in Shadow DOM and portals          |
+| Shared runtime and `ScriptContext` | Required architecture                    | Public exports and active script adoption      |
+| Shared Dock/menu                   | In progress                              | Click opens, no frozen backdrop, no duplicates |
+| RodStorage fallback chain          | Planned / verify                         | Backend implementations and failure tests      |
+| AST codemods for legacy APIs       | Planned / verify                         | Fixtures and Vitest coverage                   |
+| Inspector DOM/network/console      | In progress                              | Full fetch body behavior, limits, cleanup      |
+| Playground diagnostic injection    | In progress                              | Useful stack/error messages, one UI            |
+| Installed scripts listing          | In progress                              | Accurate detection in supported managers       |
+| Installer and `.preview.user.js`   | In progress                              | Real install link and generated artifact       |
+| SPA-safe lifecycle                 | Required behavior                        | Navigation and repeated injection smoke tests  |
+| iOS Safari behavior                | Required acceptance                      | Physical-device smoke test                     |
 
 ## 16. Legacy migration checklist
 
