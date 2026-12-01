@@ -6,10 +6,7 @@ import path from "node:path";
  * @returns {import('vite').Plugin}
  */
 export function fileBanners(options = {}) {
-  const {
-    ignoreNodeModules = true,
-    extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"],
-  } = options;
+  const { ignoreNodeModules = true, extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"] } = options;
 
   let rootDir = process.cwd();
 

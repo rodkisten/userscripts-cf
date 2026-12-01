@@ -345,7 +345,9 @@ export async function compileTarget(target, context) {
 
   // Enforce the raw distribution budget, including metadata and escaped page payload.
   if (target.id === "rodx-studio" && sourceBuffer.byteLength >= 6_000_000) {
-    throw new Error(`[Bundle budget] ${target.id}: ${sourceBuffer.byteLength} bytes; expected less than 6000000`);
+    throw new Error(
+      `[Bundle budget] ${target.id}: ${sourceBuffer.byteLength} bytes; expected less than 6000000`,
+    );
   }
 
   const references = analyzeClassReferences(finalSource.slice(metadata.length));
