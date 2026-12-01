@@ -1161,7 +1161,11 @@ export function createCoreRuntime(
         if (permitted(instance.definition, url)) continue;
         active.delete(id);
         reportLifecycle(id, "module.dispose", "Module no longer matches route");
-        try { await instance.context.dispose(); } catch (error) { captureDiagnostic(error, "module.dispose", id, host); }
+        try {
+          await instance.context.dispose();
+        } catch (error) {
+          captureDiagnostic(error, "module.dispose", id, host);
+        }
       }
       for (const definition of definitions) {
         if (closed || desiredURL !== url) break;
@@ -1188,7 +1192,11 @@ export function createCoreRuntime(
         } catch (error: unknown) {
           captureDiagnostic(error, SOURCE_MODULE_INIT, definition.id, host);
           failures.set(definition.id, url);
-          try { await ctx?.dispose(); } catch (cleanupError) { captureDiagnostic(cleanupError, "module.cleanup", definition.id, host); }
+          try {
+            await ctx?.dispose();
+          } catch (cleanupError) {
+            captureDiagnostic(cleanupError, "module.cleanup", definition.id, host);
+          }
           console.error(`${LOG_TAG_SCRIPT_PREFIX}${definition.id}]`, error);
         }
       }
