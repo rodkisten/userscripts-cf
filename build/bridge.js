@@ -98,6 +98,7 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
             script: key,
             source: stage,
             message,
+            url: location.origin + location.pathname,
             time: new Date().toISOString(),
           },
         }),
