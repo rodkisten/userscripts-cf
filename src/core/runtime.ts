@@ -1161,19 +1161,22 @@ export function createCoreRuntime(
         if (permitted(instance.definition, url)) continue;
         active.delete(id);
         reportLifecycle(id, "module.dispose", "Module no longer matches route");
-        await instance.context.dispose();
+        try { await instance.context.dispose(); } catch (error) { captureDiagnostic(error, "module.dispose", id, host); }
       }
       for (const definition of definitions) {
         if (closed || desiredURL !== url) break;
         if (active.has(definition.id) || failures.get(definition.id) === url || !permitted(definition, url))
           continue;
         reportLifecycle(definition.id, "module.init", "Starting module initialization");
-        const ctx = createContext(definition);
-        const runtimeScope = createScriptRuntimeScope(ctx as unknown as ScriptContext);
-        ctx.onDispose(() => runtimeScope.dispose());
+        let ctx: ReturnType<typeof createContext> | undefined;
         try {
+          const context = createContext(definition);
+          ctx = context;
+          reportLifecycle(definition.id, "module.context", "Script context created");
+          const runtimeScope = createScriptRuntimeScope(context as unknown as ScriptContext);
+          context.onDispose(() => runtimeScope.dispose());
           const cleanup = await runtimeScope.run(() =>
-            definition.module.init(ctx as unknown as ScriptContext),
+            definition.module.init(context as unknown as ScriptContext),
           );
           if (typeof cleanup === "function") ctx.onDispose(cleanup);
           if (closed || desiredURL !== url) await ctx.dispose();
@@ -1184,8 +1187,8 @@ export function createCoreRuntime(
           }
         } catch (error: unknown) {
           captureDiagnostic(error, SOURCE_MODULE_INIT, definition.id, host);
-          await ctx.dispose();
           failures.set(definition.id, url);
+          try { await ctx?.dispose(); } catch (cleanupError) { captureDiagnostic(cleanupError, "module.cleanup", definition.id, host); }
           console.error(`${LOG_TAG_SCRIPT_PREFIX}${definition.id}]`, error);
         }
       }
