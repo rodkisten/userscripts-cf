@@ -19,12 +19,16 @@ describe("AST catch diagnostics", () => {
   it("captures bindingless catches and preserves fallback", () => {
     const code = transform("function run(value) { try { throw value; } catch { return 42; } }");
     const reports = [];
-    const run = new Function("__rodReportCaught", code.replace(/\nimport .*;\n$/, "") + "\nreturn run;")((...args) => reports.push(args));
+    const run = new Function("__rodReportCaught", code.replace(/\nimport .*;\n$/, "") + "\nreturn run;")(
+      (...args) => reports.push(args),
+    );
     expect(run("original")).toBe(42);
     expect(reports[0][0]).toBe("original");
   });
   it("avoids synthetic catch binding collisions", () => {
-    expect(transform("const __rodCaughtValue = 1; try { work(); } catch {}")).toContain("(__rodCaughtValue_)");
+    expect(transform("const __rodCaughtValue = 1; try { work(); } catch {}")).toContain(
+      "(__rodCaughtValue_)",
+    );
   });
   it("avoids helper identifier collisions", () => {
     expect(transform("const __rodReportCaught = 1; try { work(); } catch (e) {}")).toContain(
