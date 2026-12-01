@@ -1,4 +1,4 @@
-import { readRuntimeDiagnostic } from "../../src/runtime/diagnostic-events.js";
+import { readRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 export type RuntimeEvent = { name?: string; namespace?: string; scope?: string; time?: string; transport?: string; listeners?: number; kind?: string; diagnostic?: unknown; args?: unknown[] };
 

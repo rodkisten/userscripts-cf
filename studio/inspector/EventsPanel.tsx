@@ -1,8 +1,8 @@
 import { VirtualActivityList } from "./VirtualActivityList";
 import { useMemo, useState } from "react";
-import { Input } from "../../src/runtime/react-ui/uai/input";
-import { Button } from "../../src/runtime/react-ui/uai/button";
-import { ObjectInspector } from "../../src/runtime/react-ui/uai/object-inspector";
+import { Input } from "@/runtime/react-ui/uai/input";
+import { Button } from "@/runtime/react-ui/uai/button";
+import { ObjectInspector } from "@/runtime/react-ui/uai/object-inspector";
 import { filterEvents, getEventDiagnostic, type RuntimeEvent } from "./eventFilters";
 export function EventsPanel({ entries, paused, onToggle, onClear }: { entries: RuntimeEvent[]; paused: boolean; onToggle: () => void; onClear: () => void }) {
   const [query, setQuery] = useState("");
