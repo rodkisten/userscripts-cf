@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, transformWithOxc } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { runtimeHelpers } from "./build/runtime-helpers.mjs";
 import { rodAstPlugin } from "./build/rod-ast.mjs";
@@ -7,6 +7,24 @@ import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
 import { stylesPipeline } from "./build/styles.mjs";
 import { fileBanners } from "./build/file-banner.mjs";
+
+// Compact dependencies before linking; keep application modules readable.
+function minifyDependencies() {
+  return {
+    name: "rod-minify-dependencies",
+    enforce: "post",
+    async transform(code, id) {
+      const filename = id.split("?")[0];
+      if (id.startsWith("\0") || !/[/\\]node_modules[/\\]/.test(filename)) return null;
+      if (!/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/.test(filename)) return null;
+      return transformWithOxc(code, filename, {
+        target: "safari15",
+        minify: { compress: false, mangle: false, whitespace: true },
+        sourcemap: true,
+      });
+    },
+  };
+}
 
 // React-only: no Solid compiler, runtime detection, or compatibility layer.
 export default defineConfig({
@@ -20,6 +38,7 @@ export default defineConfig({
     inlineCSSModules(),
     inlineSVG(),
     // Roda por último no pipeline para envolver o código final de cada módulo
+    minifyDependencies(),
     fileBanners({ ignoreNodeModules: true }),
   ],
   css: {
