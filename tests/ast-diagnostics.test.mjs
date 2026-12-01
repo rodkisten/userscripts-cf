@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { instrumentCaught } from "../build/rod-diagnostics.mjs";
 
 const transform = (code) => instrumentCaught(code, "src/userscripts/rodx/test.js", "rodx");
@@ -37,5 +37,29 @@ describe("AST catch diagnostics", () => {
   });
   it("preserves directive prologues", () => {
     expect(transform('"use strict"; try { work(); } catch (e) {}')).toMatch(/^"use strict";/);
+  });
+});
+
+describe("AST diagnostic aggregation", () => {
+  it("flushes the final count without another exception", async () => {
+    vi.useFakeTimers();
+    const target = new EventTarget();
+    const received = [];
+    target.addEventListener("rod-diagnostics:event", event => received.push(event.detail));
+    vi.stubGlobal("document", target);
+    vi.stubGlobal("window", { CustomEvent, location: { origin: "https://x.com", pathname: "/" } });
+    try {
+      const { reportCaught } = await import("../src/runtime/ast-diagnostics.ts");
+      for (let i = 0; i < 10; i++) reportCaught("failure", "test-flush", "test:1");
+      expect(received.map(event => event.count)).toEqual([1]);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(received.map(event => event.count)).toEqual([1, 10]);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(received).toHaveLength(2);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });
