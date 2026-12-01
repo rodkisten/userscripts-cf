@@ -1,7 +1,11 @@
+import { emitRuntimeDiagnostic } from "./diagnostic-events.js";
+
 export interface DomEngineOptions {
   root?: ParentNode & EventTarget;
   signal?: AbortSignal;
   maxEntries?: number;
+  owner?: string;
+  host?: Window & typeof globalThis;
 }
 
 export interface DomEngineStats {
@@ -17,6 +21,7 @@ export interface ScopedQuery {
   querySelectorAll<K extends keyof HTMLElementTagNameMap>(selector: K): NodeListOf<HTMLElementTagNameMap[K]>;
   querySelectorAll<K extends keyof SVGElementTagNameMap>(selector: K): NodeListOf<SVGElementTagNameMap[K]>;
   querySelectorAll<E extends Element = Element>(selector: string): NodeListOf<E>;
+  closest<E extends Element = Element>(selector: string): E | null;
 }
 
 export interface WaitForOptions {
@@ -34,6 +39,7 @@ export interface DomEngine {
   querySelectorAll<K extends keyof HTMLElementTagNameMap>(selector: K): NodeListOf<HTMLElementTagNameMap[K]>;
   querySelectorAll<K extends keyof SVGElementTagNameMap>(selector: K): NodeListOf<SVGElementTagNameMap[K]>;
   querySelectorAll<E extends Element = Element>(selector: string): NodeListOf<E>;
+  closest<E extends Element = Element>(element: Element, selector: string): E | null;
   scope(element: ParentNode & EventTarget): ScopedQuery;
   waitFor(selector: string, options?: WaitForOptions): Promise<Element>;
   invalidate(): void;
@@ -46,11 +52,36 @@ export function createDomEngine({
   root = document,
   signal,
   maxEntries = 256,
+  owner = "unknown",
+  host,
 }: DomEngineOptions = {}): DomEngine {
   const cache = new Map<string, Element | Element[]>();
   let generation = 0;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
   const observer = typeof MutationObserver === "function" ? new MutationObserver(() => invalidate()) : null;
+  const reportedMisses = new Map<string, number>();
+  const eventHost = host || (root as Document).defaultView || undefined;
+
+  function reportMiss(operation: "querySelector" | "querySelectorAll" | "closest", selector: string): void {
+    const key = `${operation}:${selector}`;
+    const now = Date.now();
+    const previous = reportedMisses.get(key) || 0;
+    if (now - previous < 5_000) return;
+    reportedMisses.set(key, now);
+    if (reportedMisses.size > 256) reportedMisses.delete(reportedMisses.keys().next().value!);
+    if (!eventHost) return;
+    emitRuntimeDiagnostic(
+      root,
+      {
+        kind: "dom-miss",
+        script: owner,
+        source: "runtime.dom",
+        operation,
+        selector,
+      },
+      eventHost,
+    );
+  }
 
   observer?.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
 
@@ -69,7 +100,12 @@ export function createDomEngine({
   function lookup(selector: string, scopeNode: ParentNode, many: boolean): Element | Element[] | null {
     synchronize();
     if (scopeNode !== root || !observer) {
-      return many ? Array.from(scopeNode.querySelectorAll(selector)) : scopeNode.querySelector(selector);
+      const value = many
+        ? Array.from(scopeNode.querySelectorAll(selector))
+        : scopeNode.querySelector(selector);
+      if (Array.isArray(value) ? value.length === 0 : value === null)
+        reportMiss(many ? "querySelectorAll" : "querySelector", selector);
+      return value;
     }
     const key = (many ? "all:" : "one:") + selector;
     if (cache.has(key)) {
@@ -81,6 +117,8 @@ export function createDomEngine({
     }
     stats.misses++;
     const value = many ? Array.from(scopeNode.querySelectorAll(selector)) : scopeNode.querySelector(selector);
+    if (Array.isArray(value) ? value.length === 0 : value === null)
+      reportMiss(many ? "querySelectorAll" : "querySelector", selector);
     if (maxEntries > 0 && value !== null) {
       cache.set(key, value);
       while (cache.size > maxEntries) {
@@ -153,7 +191,9 @@ export function createDomEngine({
   function querySelector<K extends keyof SVGElementTagNameMap>(selector: K): SVGElementTagNameMap[K] | null;
   function querySelector<E extends Element = Element>(selector: string): E | null;
   function querySelector(selector: string): Element | null {
-    return root.querySelector(selector);
+    const value = root.querySelector(selector);
+    if (!value) reportMiss("querySelector", selector);
+    return value;
   }
 
   function querySelectorAll<K extends keyof HTMLElementTagNameMap>(
@@ -164,7 +204,15 @@ export function createDomEngine({
   ): NodeListOf<SVGElementTagNameMap[K]>;
   function querySelectorAll<E extends Element = Element>(selector: string): NodeListOf<E>;
   function querySelectorAll(selector: string): NodeListOf<Element> {
-    return root.querySelectorAll(selector);
+    const value = root.querySelectorAll(selector);
+    if (!value.length) reportMiss("querySelectorAll", selector);
+    return value;
+  }
+
+  function closest<E extends Element = Element>(element: Element, selector: string): E | null {
+    const value = element.closest<E>(selector);
+    if (!value) reportMiss("closest", selector);
+    return value;
   }
 
   // Scoped native signatures for Element/DocumentFragment calls.
@@ -182,8 +230,22 @@ export function createDomEngine({
     let helper = scoped.get(element);
     if (!helper) {
       helper = Object.freeze({
-        querySelector: element.querySelector.bind(element) as ScopedQuery["querySelector"],
-        querySelectorAll: element.querySelectorAll.bind(element) as ScopedQuery["querySelectorAll"],
+        querySelector: ((selector: string) => {
+          const value = element.querySelector(selector);
+          if (!value) reportMiss("querySelector", selector);
+          return value;
+        }) as ScopedQuery["querySelector"],
+        querySelectorAll: ((selector: string) => {
+          const value = element.querySelectorAll(selector);
+          if (!value.length) reportMiss("querySelectorAll", selector);
+          return value;
+        }) as ScopedQuery["querySelectorAll"],
+        closest: ((selector: string) => {
+          if (!eventHost || !(element instanceof eventHost.Element)) {
+            throw new TypeError("closest() requires an Element scope");
+          }
+          return closest(element as Element, selector);
+        }) as ScopedQuery["closest"],
       });
       scoped.set(element, helper);
     }
@@ -195,6 +257,7 @@ export function createDomEngine({
     all,
     querySelector,
     querySelectorAll,
+    closest,
     scope,
     waitFor,
     invalidate,

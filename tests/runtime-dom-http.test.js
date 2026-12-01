@@ -91,3 +91,40 @@ test("DOM engine queries and invalidates cache explicitly", () => {
   assert.equal(calls, 3); // Without MutationObserver there is no cache.
   dom.dispose();
 });
+
+test("DOM engine emits bounded, deduplicated diagnostics for missing selectors", () => {
+  const events = [];
+  class FakeCustomEvent extends Event {
+    constructor(type, init) {
+      super(type);
+      this.detail = init.detail;
+    }
+  }
+  const root = new EventTarget();
+  root.querySelector = () => null;
+  root.querySelectorAll = () => [];
+  root.addEventListener("rod-diagnostics:event", (event) => events.push(event.detail));
+  const host = {
+    CustomEvent: FakeCustomEvent,
+    location: { origin: "https://x.com", pathname: "/home" },
+  };
+
+  const dom = createDomEngine({ root, host, owner: "rodx-studio" });
+  assert.equal(dom.querySelector('[data-testid="primaryColumn"]'), null);
+  assert.equal(dom.querySelector('[data-testid="primaryColumn"]'), null);
+  assert.deepEqual(events, [
+    {
+      version: 1,
+      kind: "dom-miss",
+      script: "rodx-studio",
+      source: "runtime.dom",
+      operation: "querySelector",
+      selector: '[data-testid="primaryColumn"]',
+      message: undefined,
+      stack: undefined,
+      time: events[0].time,
+      url: "https://x.com/home",
+    },
+  ]);
+  dom.dispose();
+});

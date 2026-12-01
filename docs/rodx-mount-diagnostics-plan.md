@@ -35,6 +35,14 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - Browser navigation to the raw `.user.js` was blocked by the browser client, but direct HTTPS download succeeded; investigation uses the exact published bytes.
 - Current hypothesis: the owner-scoped runtime migration can throw before RodX registers a visible portal, while the outer generated wrapper captures the error remotely without exposing it to the page/Inspektor. A selector change remains a secondary hypothesis until bootstrap is traced.
 
+### 2026-12-01 · Shared DOM diagnostics
+
+- Traced RodX visibility to two gates: the workspace root renders nothing while closed, and the Dock only mounts on selected routes after finding `[data-testid="primaryColumn"]`.
+- Added the shared `rod-diagnostics:event` contract with bounded selector/message/stack fields and no page content.
+- Extended `ctx.dom` with diagnostic `querySelector`, `querySelectorAll`, scoped queries and `closest`, attributed to the active userscript id.
+- DOM misses are deduplicated for five seconds per operation/selector and capped at 256 retained keys.
+
 ## Verification log
 
-- Pending.
+- `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
+- `pnpm exec tsc --noEmit -p tsconfig.react.json` — passed.
