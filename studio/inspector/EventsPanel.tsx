@@ -74,6 +74,7 @@ export function EventsPanel({
           <option value="all">Todas as categorias</option>
           <option value="event">Eventos</option>
           <option value="lifecycle">Lifecycle</option>
+          <option value="warning">Warnings</option>
           <option value="dom-miss">DOM misses</option>
           <option value="error">Erros</option>
         </select>
@@ -138,7 +139,7 @@ export function EventsPanel({
                   data-tone={
                     d?.kind === "error"
                       ? "error"
-                      : d?.kind === "dom-miss" || d?.source === "page.unconfirmed"
+                      : d?.kind === "warning" || d?.kind === "dom-miss" || d?.source === "page.unconfirmed"
                         ? "warn"
                         : d
                           ? "success"
