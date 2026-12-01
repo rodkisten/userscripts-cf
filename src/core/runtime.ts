@@ -1,24 +1,24 @@
-import { createStyleRegistry } from "./style-registry.js";
-import { createUpdateChecker } from "./update-checker.js";
+import { createStyleRegistry } from "@/core/style-registry.js";
+import { createUpdateChecker } from "@/core/update-checker.js";
 import { QueryClient } from "@tanstack/query-core";
-import { captureDiagnostic, observeNetworkDiagnostics } from "../runtime/diagnostics.js";
-import type { createGMBridge } from "../runtime/gm-bridge.js";
-import { createGMFeature } from "../runtime/modular/features/gm.js";
-import type { GMBridge } from "../runtime/gm-bridge.js";
-import { createEventBus } from "../runtime/events/event-bus.js";
-import { createSharedEvents } from "../runtime/events/shared-events.js";
-import { matches, readScriptRules } from "./script-manager.js";
-import { createHttpFeature } from "../runtime/modular/features/http.js";
-import type { createClipboardManager } from "../runtime/clipboard-manager.js";
-import { createClipboardFeature } from "../runtime/modular/features/clipboard.js";
-import type { DomEngine } from "../runtime/dom-engine.js";
-import { createDomFeature } from "../runtime/modular/features/dom.js";
-import { createMenuFeature } from "../runtime/modular/features/menu.js";
-import { createToasterFeature } from "../runtime/modular/features/toaster.js";
-import { createStorageFeature } from "../runtime/modular/features/storage.js";
-import { createUIFeature } from "../runtime/modular/features/ui.js";
-import { createRuntimeCleanupScope } from "./disposal.js";
-import { bindRuntimeCallback, createScriptRuntimeScope } from "./runtime-scope.js";
+import { captureDiagnostic, observeNetworkDiagnostics } from "@/runtime/diagnostics.js";
+import type { createGMBridge } from "@/runtime/gm-bridge.js";
+import { createGMFeature } from "@/runtime/modular/features/gm.js";
+import type { GMBridge } from "@/runtime/gm-bridge.js";
+import { createEventBus } from "@/runtime/events/event-bus.js";
+import { createSharedEvents } from "@/runtime/events/shared-events.js";
+import { matches, readScriptRules } from "@/core/script-manager.js";
+import { createHttpFeature } from "@/runtime/modular/features/http.js";
+import type { createClipboardManager } from "@/runtime/clipboard-manager.js";
+import { createClipboardFeature } from "@/runtime/modular/features/clipboard.js";
+import type { DomEngine } from "@/runtime/dom-engine.js";
+import { createDomFeature } from "@/runtime/modular/features/dom.js";
+import { createMenuFeature } from "@/runtime/modular/features/menu.js";
+import { createToasterFeature } from "@/runtime/modular/features/toaster.js";
+import { createStorageFeature } from "@/runtime/modular/features/storage.js";
+import { createUIFeature } from "@/runtime/modular/features/ui.js";
+import { createRuntimeCleanupScope } from "@/core/disposal.js";
+import { bindRuntimeCallback, createScriptRuntimeScope } from "@/core/runtime-scope.js";
 
 declare const __ROD_FEATURE_MENU__: boolean;
 declare const __ROD_FEATURE_TOASTER__: boolean;
@@ -30,8 +30,8 @@ declare const __ROD_FEATURE_QUERY__: boolean;
 declare const __ROD_FEATURE_UI__: boolean;
 declare const __ROD_FEATURE_CSS__: boolean;
 
-import { installCoreStyles, applyComponentStyle, clearComponentStyle } from "./css.js";
-import { setCssProperty, setCssProperties } from "./css-properties.js";
+import { installCoreStyles, applyComponentStyle, clearComponentStyle } from "@/core/css.js";
+import { setCssProperty, setCssProperties } from "@/core/css-properties.js";
 
 export const STORAGE_NAMESPACE_PREFIX = "userscripts-cf/";
 export const DB_NAMESPACE_SEGMENT = "/db/";
@@ -158,7 +158,7 @@ export type RuntimeUIBase = {
   mount(node: Node): Node;
   style(css: string): HTMLStyleElement;
   pageStyle(css: string, options?: { id?: string }): HTMLStyleElement;
-  registerStyles(...styles: import("../runtime/react-ui/shadow-styles.js").ShadowStyle[]): () => void;
+  registerStyles(...styles: import("@/runtime/react-ui/shadow-styles.js").ShadowStyle[]): () => void;
 };
 
 export interface RuntimeAPI {
@@ -733,7 +733,7 @@ export function createCoreRuntime(
             if (id) node.id = id;
             return node;
           },
-          registerStyles(...styles: import("../runtime/react-ui/shadow-styles.js").ShadowStyle[]) {
+          registerStyles(...styles: import("@/runtime/react-ui/shadow-styles.js").ShadowStyle[]) {
             const dispose = uiFeature.registerShadowStyles(ensureUIRoot(), styles);
             onDispose(dispose);
             return dispose;
