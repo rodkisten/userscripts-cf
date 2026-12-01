@@ -52,6 +52,12 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - Inspektor validates every shared diagnostic payload before accepting it.
 - Valid errors and DOM misses appear in the Console tab and are also forwarded through the existing external `events` channel; malformed or oversized page events are discarded.
 
+### 2026-12-01 · RodX mount cause and fix
+
+- Root cause confirmed: the workspace root intentionally renders empty while closed, while `ensureDock()` unregistered every shared RodX action unless the route was Home/Search **and** X exposed the exact `[data-testid="primaryColumn"]` node.
+- RodX actions now stay registered in the shared Dock independently of route/DOM timing. The inline timeline Dock retains its route guard but resolves a semantic fallback (`primaryColumn`, `main[role="main"]`, `main`, `[role="main"]`).
+- Removed an owner-scope leak in the delayed identity retry by capturing the current Studio runtime before `setTimeout`, instead of calling imperative `useRuntime()` from the raw timer callback.
+
 ## Verification log
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
