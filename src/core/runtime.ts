@@ -677,6 +677,7 @@ export function createCoreRuntime(
 
       uiRoot = uiHost.attachShadow({ mode: "open" });
       parent.append(uiHost);
+      reportLifecycle(definition.id, "ui.shadow", "Shadow root attached; connected=" + uiRoot.isConnected);
 
       onDispose(() => {
         uiHost?.remove();
@@ -1128,18 +1129,36 @@ export function createCoreRuntime(
     return resolvedContext;
   }
 
+  function reportLifecycle(script: string, source: string, message: string): void {
+    try {
+      host.document.dispatchEvent(new host.CustomEvent("rod-diagnostics:event", {
+        detail: {
+          version: 1,
+          kind: "lifecycle",
+          script,
+          source,
+          message,
+          time: new Date().toISOString(),
+          url: host.location.origin + host.location.pathname,
+        },
+      }));
+    } catch {}
+  }
+
   async function reconcile(): Promise<void> {
     while (!closed) {
       const url = desiredURL;
       for (const [id, instance] of active) {
         if (permitted(instance.definition, url)) continue;
         active.delete(id);
+        reportLifecycle(id, "module.dispose", "Module no longer matches route");
         await instance.context.dispose();
       }
       for (const definition of definitions) {
         if (closed || desiredURL !== url) break;
         if (active.has(definition.id) || failures.get(definition.id) === url || !permitted(definition, url))
           continue;
+        reportLifecycle(definition.id, "module.init", "Starting module initialization");
         const ctx = createContext(definition);
         const runtimeScope = createScriptRuntimeScope(ctx as unknown as ScriptContext);
         ctx.onDispose(() => runtimeScope.dispose());
@@ -1152,6 +1171,7 @@ export function createCoreRuntime(
           else {
             active.set(definition.id, { definition, context: ctx });
             failures.delete(definition.id);
+            reportLifecycle(definition.id, "module.ready", "Module initialization completed");
           }
         } catch (error: unknown) {
           captureDiagnostic(error, SOURCE_MODULE_INIT, definition.id, host);
