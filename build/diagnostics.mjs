@@ -14,6 +14,7 @@ export function diagnosticPrelude(target, version, scripts) {
   const signalKey = storageKey + ":signal";
   const bridgeEvent = "rod-diagnostics:bridge:v1";
   const changeEvent = "rod-diagnostics:change";
+  const diagnosticEvent = "rod-diagnostics:event";
   const MAX_HISTORY = 250;
   const MAX_SEEN_IDS = 1000;
   const REMOTE_ENDPOINT = "https://manage.migos.club/error/capture";
@@ -546,6 +547,23 @@ export function diagnosticPrelude(target, version, scripts) {
         persist();
 
         const snapshotRecord = { ...record, writerCounts: { ...record.writerCounts } };
+        try {
+          root.document.dispatchEvent(
+            new root.CustomEvent(diagnosticEvent, {
+              detail: Object.freeze({
+                version: 1,
+                kind: "error",
+                script: record.script,
+                source: record.source,
+                message: String(record.message || "").slice(0, 4000),
+                stack: String(record.stack || "").slice(0, 12000),
+                count: record.count,
+                time: nowIso,
+                url: record.url || "",
+              }),
+            }),
+          );
+        } catch {}
         sendRemote(snapshotRecord);
         durableQueue.push({
           id: `${tabId}:${++sequence}:${nowMs}`,

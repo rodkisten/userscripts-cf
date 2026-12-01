@@ -7,6 +7,7 @@ const runtime = [
   "runtime-cleanup-scope",
   "runtime-clipboard",
   "runtime-dom-http",
+  "runtime-diagnostics",
   "runtime-gm-storage",
   "runtime-network-interceptors",
   "runtime-portal-registry",

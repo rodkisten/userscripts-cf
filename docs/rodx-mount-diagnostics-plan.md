@@ -42,6 +42,11 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - Extended `ctx.dom` with diagnostic `querySelector`, `querySelectorAll`, scoped queries and `closest`, attributed to the active userscript id.
 - DOM misses are deduplicated for five seconds per operation/selector and capped at 256 retained keys.
 
+### 2026-12-01 · Global error bridge
+
+- The generated userscript prelude now dispatches the same `rod-diagnostics:event` contract for every error captured by the global wrapper, `window.error` and `unhandledrejection`.
+- The local event is emitted after the existing redaction/deduplication step, so Inspektor receives the sanitized record while `/error/capture` keeps its current remote behavior.
+
 ## Verification log
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
