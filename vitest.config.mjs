@@ -10,6 +10,7 @@ const runtime = [
   "runtime-gm-storage",
   "runtime-network-interceptors",
   "runtime-portal-registry",
+  "runtime-scope",
 ];
 const compiler = [
   "rod-ast",

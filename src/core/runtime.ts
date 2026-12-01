@@ -18,6 +18,7 @@ import { createToasterFeature } from "../runtime/modular/features/toaster.js";
 import { createStorageFeature } from "../runtime/modular/features/storage.js";
 import { createUIFeature } from "../runtime/modular/features/ui.js";
 import { createRuntimeCleanupScope } from "./disposal.js";
+import { bindRuntimeCallback, createScriptRuntimeScope } from "./runtime-scope.js";
 
 declare const __ROD_FEATURE_MENU__: boolean;
 declare const __ROD_FEATURE_TOASTER__: boolean;
@@ -88,6 +89,7 @@ export interface ScriptDefinition {
 export type ScriptContext = Record<string, unknown> & {
   readonly id: string;
   readonly signal: AbortSignal;
+  readonly services: Record<string, unknown>;
   readonly events?: ReturnType<typeof createEventBus> & {
     readonly shared: ReturnType<typeof createSharedEvents>;
     readonly dom: DomEventsEngine;
@@ -944,6 +946,7 @@ export function createCoreRuntime(
 
     const baseContext = {
       id: definition.id,
+      services: {},
       diagnostics: Object.freeze({
         capture: (error: unknown, source = SOURCE_MANUAL) =>
           captureDiagnostic(error, source, definition.id, host),
@@ -1029,7 +1032,7 @@ export function createCoreRuntime(
       },
       interval(callback: () => void, milliseconds: number) {
         if (abort.signal.aborted) throw new Error("ScriptContext already disposed");
-        const timer = host.setInterval(callback, milliseconds);
+        const timer = host.setInterval(bindRuntimeCallback(callback, getContext()), milliseconds);
         onDispose(() => host.clearInterval(timer));
         return timer;
       },
@@ -1040,7 +1043,7 @@ export function createCoreRuntime(
         options: AddEventListenerOptions | boolean = {},
       ) {
         if (abort.signal.aborted) throw new Error("ScriptContext already disposed");
-        const wrapped: EventListener = function (this: EventTarget, value: Event) {
+        const invoke = bindRuntimeCallback(function (this: EventTarget, value: Event) {
           try {
             const result: unknown =
               typeof callback === "function" ? callback.call(this, value) : callback.handleEvent(value);
@@ -1054,6 +1057,9 @@ export function createCoreRuntime(
             captureDiagnostic(error, `${EVENT_PREFIX}${event}`, definition.id, host);
             throw error;
           }
+        }, getContext());
+        const wrapped: EventListener = function (this: EventTarget, value: Event) {
+          return invoke.call(this, value);
         };
         // Explicit cleanup avoids AbortSignal listener quirks in embedded DOMs and
         // preserves boolean capture options on Safari/Tampermonkey.
@@ -1135,8 +1141,12 @@ export function createCoreRuntime(
         if (active.has(definition.id) || failures.get(definition.id) === url || !permitted(definition, url))
           continue;
         const ctx = createContext(definition);
+        const runtimeScope = createScriptRuntimeScope(ctx as unknown as ScriptContext);
+        ctx.onDispose(() => runtimeScope.dispose());
         try {
-          const cleanup = await definition.module.init(ctx as unknown as ScriptContext);
+          const cleanup = await runtimeScope.run(() =>
+            definition.module.init(ctx as unknown as ScriptContext),
+          );
           if (typeof cleanup === "function") ctx.onDispose(cleanup);
           if (closed || desiredURL !== url) await ctx.dispose();
           else {
