@@ -31,6 +31,7 @@ export interface WaitForOptions {
 }
 
 export interface DomEngine {
+  getElementById(id: string): HTMLElement | null;
   one(selector: string, scope?: ParentNode & EventTarget): Element | null;
   all(selector: string, scope?: ParentNode & EventTarget): Element[];
   querySelector<K extends keyof HTMLElementTagNameMap>(selector: K): HTMLElementTagNameMap[K] | null;
@@ -62,7 +63,7 @@ export function createDomEngine({
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
 
-  function reportMiss(operation: "querySelector" | "querySelectorAll" | "closest", selector: string): void {
+  function reportMiss(operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById", selector: string): void {
     const key = `${operation}:${selector}`;
     const now = Date.now();
     const previous = reportedMisses.get(key);
@@ -88,7 +89,7 @@ export function createDomEngine({
     );
   }
 
-  function checked<T>(operation: "querySelector" | "querySelectorAll" | "closest", selector: string, run: () => T): T {
+  function checked<T>(operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById", selector: string, run: () => T): T {
     try {
       return run();
     } catch (error) {
@@ -270,7 +271,16 @@ export function createDomEngine({
     return helper;
   }
 
+  function getElementById(id: string): HTMLElement | null {
+    const doc = (root as Node).nodeType === 9 ? root as Document : (root as Node).ownerDocument;
+    if (!doc) throw new TypeError("getElementById requires a document");
+    const value = checked("getElementById", id, () => doc.getElementById(id));
+    if (!value) reportMiss("getElementById", id);
+    return value;
+  }
+
   return Object.freeze({
+    getElementById,
     one,
     all,
     querySelector,
