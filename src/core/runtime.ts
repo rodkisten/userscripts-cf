@@ -1131,17 +1131,19 @@ export function createCoreRuntime(
 
   function reportLifecycle(script: string, source: string, message: string): void {
     try {
-      host.document.dispatchEvent(new host.CustomEvent("rod-diagnostics:event", {
-        detail: {
-          version: 1,
-          kind: "lifecycle",
-          script,
-          source,
-          message,
-          time: new Date().toISOString(),
-          url: host.location.origin + host.location.pathname,
-        },
-      }));
+      host.document.dispatchEvent(
+        new host.CustomEvent("rod-diagnostics:event", {
+          detail: {
+            version: 1,
+            kind: "lifecycle",
+            script,
+            source,
+            message,
+            time: new Date().toISOString(),
+            url: host.location.origin + host.location.pathname,
+          },
+        }),
+      );
     } catch {}
   }
 
