@@ -137,7 +137,8 @@ export function createNetworkInterceptors(
 // 2. FULL PAYLOAD SERIALIZATION & STREAM READING HELPERS (NO TRUNCATION/REDACTION)
 // ============================================================================
 
-const TEXT_CONTENT_RE = /json|text|xml|javascript|graphql|html|x-www-form-urlencoded|yaml|csv|svg|event-stream/i;
+const TEXT_CONTENT_RE =
+  /json|text|xml|javascript|graphql|html|x-www-form-urlencoded|yaml|csv|svg|event-stream/i;
 
 function serializeHeaders(headers?: HeadersInit | Headers | null): Record<string, string> {
   const result: Record<string, string> = {};
@@ -157,7 +158,7 @@ function serializeHeaders(headers?: HeadersInit | Headers | null): Record<string
   return result;
 }
 
-function bufferToTextOrDataUrl(buffer: ArrayBuffer, contentType?: string | null): string {
+function bufferToTextOrDataUrl(buffer: ArrayBufferLike, contentType?: string | null): string {
   const bytes = new Uint8Array(buffer);
   if (bytes.byteLength === 0) return "";
 
@@ -255,7 +256,9 @@ async function serializeAnyBody(
       } else {
         const buf = await value.arrayBuffer();
         const encoded = bufferToTextOrDataUrl(buf, value.type);
-        parts.push(`${key}=[File name="${value.name}" type="${value.type}" size=${value.size} content="${encoded}"]`);
+        parts.push(
+          `${key}=[File name="${value.name}" type="${value.type}" size=${value.size} content="${encoded}"]`,
+        );
       }
     }
     const serialized = parts.join("&");
@@ -455,9 +458,11 @@ export function observePageFetch(
           requestBodyPromise = serializeAnyBody(init.body, requestContentType, effectiveLimit);
         }
       } else if (clonedRequestForBody?.body) {
-        requestBodyPromise = readFullStream(clonedRequestForBody.body, requestContentType, effectiveLimit).then(
-          (r) => ({ body: r.text, truncated: r.truncated }),
-        );
+        requestBodyPromise = readFullStream(
+          clonedRequestForBody.body,
+          requestContentType,
+          effectiveLimit,
+        ).then((r) => ({ body: r.text, truncated: r.truncated }));
       } else {
         requestBodyPromise = Promise.resolve({ body: null, truncated: false });
       }
@@ -600,7 +605,9 @@ export function observePageXHR(
       const info = metadata.get(this);
       if (info) {
         const key = name.toLowerCase();
-        info.requestHeaders[key] = info.requestHeaders[key] ? `${info.requestHeaders[key]}, ${value}` : String(value);
+        info.requestHeaders[key] = info.requestHeaders[key]
+          ? `${info.requestHeaders[key]}, ${value}`
+          : String(value);
       }
       return setRequestHeader.call(this, name, value);
     };

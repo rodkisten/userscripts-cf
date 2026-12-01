@@ -3,6 +3,7 @@ import {
   createStoreFacade,
   createStoreSlice,
   getRuntimeStore,
+  getRuntimeStoreRevision,
 } from "@/runtime/broto/runtime-store.js";
 
 function createScope(id = "userscript") {
@@ -40,6 +41,7 @@ describe("Broto runtime namespace stores", () => {
 
     expect(slice.open()).toBe(true);
     expect(slice.preferences.density()).toBe(0.8);
+    expect(getRuntimeStoreRevision(runtime)).toBe(2);
   });
 
   it("supports direct property reads and writes through a Broto facade", () => {

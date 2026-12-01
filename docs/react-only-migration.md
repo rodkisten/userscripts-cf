@@ -38,7 +38,9 @@ Every migrated vertical must pass TypeScript, applicable runtime/utility tests o
 flowchart TD
   A["createRuntime(definitions, bridge, host)"] --> B["reconcile()"]
   B --> C["Create instance-owned ctx and AbortController"]
-  C --> D["definition.module.init(ctx)"]
+  C --> O["Provide ctx through Broto owner scope"]
+  O --> D["definition.module.init(ctx)"]
+  O --> U["Imperative useRuntime()"]
   D --> E["ctx.ui.mountReact(Component)"]
   E --> F["PortalRegistry + ReactDOM.createPortal into ShadowRoot"]
   F --> G["RuntimeProvider(context = ctx)"]

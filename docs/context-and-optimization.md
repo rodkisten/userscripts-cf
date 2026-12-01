@@ -10,7 +10,8 @@ The **userscript instance** owns its context. No module, page, or mutable global
 flowchart TD
     A["createRuntime(definitions, bridge, host)"] --> B["reconcile(): identify eligible scripts"]
     B --> C["context(definition): create abort signal, cleanups and ScriptContext"]
-    C --> D["definition.module.init(ctx)"]
+    C --> P["Broto owner scope provides ScriptContext"]
+    P --> D["definition.module.init(ctx)"]
     D --> E["Rod AST: context-bound helpers resolve to local ctx"]
     D --> F["ctx.ui.mountReact(component)"]
     D --> M["ctx.menu.open/dropdown"]
@@ -21,6 +22,7 @@ flowchart TD
     F --> G["RuntimeProvider receives the owning ScriptContext"]
     G --> H["React useContext(ScriptScope)"]
     D --> I["ctx.signal / ctx.onDispose / ctx.listen"]
+    P --> Q["imperative useRuntime() / useRuntime(namespace)"]
     E --> J["ctx.dispose(): abort + cleanup + remove script-owned state"]
     H --> J
     I --> J
@@ -32,10 +34,12 @@ flowchart TD
 
 1. `src/core/runtime.ts`: `createRuntime(...)` initializes the runtime and its definitions.
 2. `reconcile()` calls `context(definition)` for **each eligible script instance**. This creates a fresh `AbortController`, cleanup list and the actual `const scriptContext: ScriptContext = { ... }`.
-3. The context factory returns that object, then `reconcile()` calls `await definition.module.init(ctx)`. This is the explicit ownership boundary.
+3. The context factory returns that object, then `reconcile()` creates one persistent Broto owner scope, provides the same `ScriptContext`, and invokes `definition.module.init(ctx)` inside it. `ctx.listen`, `ctx.interval` and bound Studio jobs capture that owner and re-enter it for deferred callbacks. Disposal removes the owner and its contexts.
 4. **Compile-time path:** `build/runtime-helpers.mjs` rewrites unshadowed, zero-argument `useContext()` and `useRuntime()` calls inside lexically bound `init(ctx)` scopes to the local `ctx`; `useRuntimeWorld()` becomes `ctx.events.shared`. Destructuring, aliases and nested callbacks can close over that same local binding.
-5. **React path:** `ctx.ui.mountReact` and `ctx.menu.open/dropdown` delegate to the bundle-owned portal registry. Menus require the shared runtime mount adapter; they never create a fallback `createRoot()`. Each menu handle is registered with the owning context cleanup list, so leaving the matching route removes only that context's menu portal. The `RuntimeProvider` is attached inside each owned script portal and receives the same completed `ScriptContext`. Sonner, Rod Dock, Page REPL, GitHub directory tree and RodX social icons also use this registry. A runtime that has no React mount adapter does not expose menu/toaster rather than creating independent roots.
-6. When the script stops matching or the runtime closes, `ctx.dispose()` aborts the signal, runs registered cleanup callbacks, and removes instance-owned state. A later activation receives a **new** context.
+5. **Imperative Broto path:** explicitly imported `useRuntime()` reads the `ScriptContext` provided by the active owner; `useRuntime("namespace")` returns its isolated Broto store. This is not a mutable “last runtime” pointer: reads without an active/captured owner throw, independent instances resolve independent services/stores, and disposed owners reject re-entry. Initializers can therefore infer their runtime without threading `Studio` parameters.
+6. **React path:** `ctx.ui.mountReact` and `ctx.menu.open/dropdown` delegate to the bundle-owned portal registry. Menus require the shared runtime mount adapter; they never create a fallback `createRoot()`. Each menu handle is registered with the owning context cleanup list, so leaving the matching route removes only that context's menu portal. The `RuntimeProvider` is attached inside each owned script portal and receives the same completed `ScriptContext`. Sonner, Rod Dock, Page REPL, GitHub directory tree and RodX social icons also use this registry. A runtime that has no React mount adapter does not expose menu/toaster rather than creating independent roots.
+   A component calling the React hook `useRuntime("namespace")` subscribes to that context's Broto namespace through `useSyncExternalStore`. The hook reads a stable numeric revision and returns the store itself, so `patch`, `draft`, `set` and nested-slice mutations schedule React rendering. The imperative and React adapters share the same context-keyed store registry.
+7. When the script stops matching or the runtime closes, `ctx.dispose()` aborts the signal, runs registered cleanup callbacks, disposes the Broto owner and removes instance-owned state. A later activation receives a **new** context.
 
 ```ts
 export default {
@@ -59,7 +63,7 @@ The earlier Solid provider used an uninitialized `specificContextRef`; commit `8
 
 ### Important limits and safe shared modules
 
-The AST **does not automatically inject context into arbitrary imported modules**. However, a shared factory with an explicit first `ctx` parameter can use import-free helpers in nested methods and async callbacks: the AST resolves them to that factory's lexical `ctx`. Explicitly imported helper names are preserved, not rewritten. Module-top-level `useContext()` is ambiguous when two scripts import the same module. Do not create a mutable `currentContext` global or silently bind to the last initialized script. Pass the context explicitly to a shared factory:
+The AST **does not automatically inject context into arbitrary imported modules**. A shared factory with an explicit first `ctx` parameter can use import-free helpers in nested methods and async callbacks: the AST resolves them to that factory's lexical `ctx`. Explicitly imported helpers are preserved and can resolve through the active Broto owner. Never call an imperative helper at module evaluation time; call it during initialization or from a callback captured with `ctx.listen`, `ctx.interval` or `bindRuntimeCallback`. There is no mutable “last context” fallback.
 
 ```ts
 // shared/bookmarks.ts
@@ -74,11 +78,11 @@ init(ctx: ScriptContext) {
 }
 ```
 
-Solid's provider only propagates through its owner tree, not arbitrary async callbacks; `bindRuntime(ctx)` explicitly binds helpers where needed. `useRuntimeWorld()` currently refers to **cross-script shared events**, not page/sandbox execution-world selection. Shared events must never expose other scripts' private stores.
+Promise continuations do not implicitly carry a browser execution context. Resolve the runtime synchronously before `await`, or wrap a deferred callback with `bindRuntimeCallback`. `bindRuntime(ctx)` remains the explicit React/non-owner adapter. `useRuntimeWorld()` currently refers to **cross-script shared events**, not page/sandbox execution-world selection. Shared events must never expose other scripts' private stores.
 
 ### Documentation and verification contract
 
-**Every future change** to `ScriptContext`, `context(definition)`, `reconcile()`, AST helper resolution, `RuntimeProvider`, UI mounting or disposal must update **this guide and its diagram in the same work block**. Update real examples, limitations, tests (`tests/runtime-helpers.test.js` and lifecycle tests), and interactive Playground demos for new user-visible behavior. Run relevant tests, typecheck and build; report CI failures accurately. Register stores, styles, listeners and observers inside the owning context, never in a shared global singleton.
+**Every future change** to `ScriptContext`, owner scoping, `context(definition)`, `reconcile()`, AST helper resolution, `RuntimeProvider`, UI mounting or disposal must update **this guide and its diagram in the same work block**. Update real examples, limitations, tests (`tests/runtime-helpers.test.js`, `tests/runtime-scope.test.ts` and lifecycle tests), and interactive Playground demos for new user-visible behavior. Run relevant tests, typecheck and build; report CI failures accurately. Register stores, styles, listeners and observers inside the owning context, never in a shared global singleton. The Rod AST entry points (`rod-ast.mjs`, `rod-ast-iife.mjs`, `rod-ast-cli.mjs`) need no transform change for explicitly imported owner-scoped helpers: imports are deliberately preserved. The compile-time rewrite remains limited to unimported zero-argument helpers in a lexical `ctx` scope.
 
 ## 1. Arquitetura e fronteiras
 
