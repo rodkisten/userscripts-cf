@@ -1,0 +1,40 @@
+# RodX mount diagnostics plan and working log
+
+Status: active  
+Started: 2026-12-01  
+Branch: `fix/runtime-dom-diagnostics`
+
+## Goal
+
+Restore visible RodX mounting on X/Twitter and make silent runtime failures observable across every userscript without leaking page data.
+
+## Plan
+
+1. Compare the published `rodx-studio.user.js` with the current source and trace the bootstrap from manifest matching through `module.init`, Broto owner resolution and React portal mounting.
+2. Reproduce the silent failure in a runtime-level fixture and identify the first failed invariant.
+3. Extend the shared DOM helper so failed `querySelector`, `querySelectorAll`, `closest` and equivalent context-owned lookups emit one bounded, deduplicated diagnostic event.
+4. Extend the global diagnostic capture path so caught errors also emit a sanitized custom event readable by Inspektor.
+5. Teach Inspektor to consume and present the shared diagnostic events without introducing a second event bus.
+6. Add runtime/utility regression coverage, review Rod AST compatibility, typecheck and build RodX/Inspektor.
+7. Update the workboard, push each cohesive commit with `[skip ci]`, then finish with one verified `[deploy]` commit and monitor CI.
+
+## Safety and payload limits
+
+- Never include cookies, tokens, element text, HTML, request bodies or arbitrary object serialization.
+- Selector diagnostics contain only operation, bounded selector, script id, route pathname and occurrence count.
+- Repeated misses are deduplicated and rate-limited to avoid flooding mutation-heavy pages.
+- Native DOM prototypes are not monkey-patched. Feature source is routed through the existing `ctx.dom`/Rod AST boundary.
+
+## Working log
+
+### 2026-12-01 · Investigation started
+
+- Downloaded the published installer: version `8.0.5`, 2,723,964 bytes.
+- Confirmed the installer contains the global diagnostic prelude and `/error/capture` integration.
+- Confirmed the repository already has `src/runtime/dom-engine.ts`, which is the correct shared abstraction to extend.
+- Browser navigation to the raw `.user.js` was blocked by the browser client, but direct HTTPS download succeeded; investigation uses the exact published bytes.
+- Current hypothesis: the owner-scoped runtime migration can throw before RodX registers a visible portal, while the outer generated wrapper captures the error remotely without exposing it to the page/Inspektor. A selector change remains a secondary hypothesis until bootstrap is traced.
+
+## Verification log
+
+- Pending.
