@@ -252,14 +252,34 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
 
   const bootstrap = useMemo(() => {
     if (tab !== "runtime" || !runtimeScript) return [];
-    const stages = ["page.inject", "page.enter", "page.boot", "module.init", "ui.shadow", "react.host", "react.root", "react.portal", "react.commit", "module.ready"];
-    const observed = entries.map((entry) => readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null)))
+    const stages = [
+      "page.inject",
+      "page.enter",
+      "page.boot",
+      "module.init",
+      "ui.shadow",
+      "react.host",
+      "react.root",
+      "react.portal",
+      "react.commit",
+      "module.ready",
+    ];
+    const observed = entries
+      .map((entry) =>
+        readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null)),
+      )
       .filter((detail) => detail !== null && detail.script === runtimeScript && detail.kind === "lifecycle");
-    const ordered = observed.filter((detail) => Number.isFinite(Date.parse(detail.time))).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+    const ordered = observed
+      .filter((detail) => Number.isFinite(Date.parse(detail.time)))
+      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
     const start = ordered[0] ? Date.parse(ordered[0].time) : undefined;
     return stages.map((stage) => {
       const event = ordered.find((detail) => detail.source === stage);
-      return { stage, observed: Boolean(event), elapsed: event && start !== undefined ? Date.parse(event.time) - start : undefined };
+      return {
+        stage,
+        observed: Boolean(event),
+        elapsed: event && start !== undefined ? Date.parse(event.time) - start : undefined,
+      };
     });
   }, [entries, tab, runtimeScript]);
 
@@ -414,17 +434,25 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
 
             {channel === "runtime" && bootstrap.length > 0 && (
               <details className="ins-bootstrap">
-                <summary>Bootstrap · {bootstrap.filter((step) => step.observed).length}/{bootstrap.length} observed</summary>
+                <summary>
+                  Bootstrap · {bootstrap.filter((step) => step.observed).length}/{bootstrap.length} observed
+                </summary>
                 <div className="ins-bootstrap-steps">
                   {bootstrap.map((step) => (
                     <div key={step.stage} className="ins-bootstrap-step">
-                      <span className={`ins-badge tone-${step.observed ? "ok" : "neutral"}`}>{step.observed ? "Seen" : "Not seen"}</span>
+                      <span className={`ins-badge tone-${step.observed ? "ok" : "neutral"}`}>
+                        {step.observed ? "Seen" : "Not seen"}
+                      </span>
                       <code>{step.stage}</code>
-                      <span className="ins-ms">{step.elapsed === undefined ? "—" : `+${step.elapsed}ms`}</span>
+                      <span className="ins-ms">
+                        {step.elapsed === undefined ? "—" : `+${step.elapsed}ms`}
+                      </span>
                     </div>
                   ))}
                 </div>
-                <p className="inspektor-muted">Optional stages may be absent. Timing is relative to the first retained lifecycle event.</p>
+                <p className="inspektor-muted">
+                  Optional stages may be absent. Timing is relative to the first retained lifecycle event.
+                </p>
               </details>
             )}
 
