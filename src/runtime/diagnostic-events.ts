@@ -5,7 +5,7 @@ export type RuntimeDiagnosticDetail = {
   readonly kind: "dom-miss" | "error" | "lifecycle";
   readonly script: string;
   readonly source: string;
-  readonly operation?: "querySelector" | "querySelectorAll" | "closest";
+  readonly operation?: "querySelector" | "querySelectorAll" | "closest" | "getElementById";
   readonly selector?: string;
   readonly message?: string;
   readonly stack?: string;
@@ -41,7 +41,8 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
     detail.operation !== undefined &&
     detail.operation !== "querySelector" &&
     detail.operation !== "querySelectorAll" &&
-    detail.operation !== "closest"
+    detail.operation !== "closest" &&
+    detail.operation !== "getElementById"
   ) {
     return null;
   }
