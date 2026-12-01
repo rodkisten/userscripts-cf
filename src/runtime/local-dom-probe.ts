@@ -10,8 +10,27 @@ export function probeLocalDom<T>(
   script: string,
   source: string,
 ): T {
+  let result: T;
   try {
-    const result = run();
+    result = run();
+  } catch (error) {
+    // Diagnostics must never replace the original native exception.
+    try {
+      emitRuntimeDiagnostic(document, {
+        kind: "error",
+        script,
+        source,
+        operation,
+        selector,
+        message: String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+    } catch {}
+    throw error;
+  }
+
+  // A failed diagnostic must not change a successful DOM operation.
+  try {
     if (result === null || (operation === "querySelectorAll" && (result as NodeList).length === 0)) {
       const key = JSON.stringify([script, source, operation, selector]);
       const previous = misses.get(key);
@@ -24,16 +43,6 @@ export function probeLocalDom<T>(
         emitRuntimeDiagnostic(document, { kind: "dom-miss", script, source, operation, selector, count });
       }
     }
-    return result;
-  } catch (error) {
-    emitRuntimeDiagnostic(document, {
-      kind: "error",
-      script,
-      source,
-      operation,
-      selector,
-      message: String(error),
-    });
-    throw error;
-  }
+  } catch {}
+  return result;
 }
