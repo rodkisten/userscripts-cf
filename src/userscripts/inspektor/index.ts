@@ -112,6 +112,7 @@ export default {
     let cachedConsole: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
     let cachedNetwork: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
 
+    let cachedRuntime: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
     const subscribers = new Set<() => void>();
     const subscribe = (listener: () => void) => {
       subscribers.add(listener);
@@ -138,7 +139,11 @@ export default {
       }
     };
 
-    const getRecords = (channel: "console" | "network"): readonly InspectorEvent[] => {
+    const getRecords = (channel: "console" | "network" | "runtime"): readonly InspectorEvent[] => {
+      if (channel === "runtime") {
+        if (cachedRuntime.rev !== revision) cachedRuntime = { rev: revision, items: runtimeEvents.values() };
+        return cachedRuntime.items;
+      }
       if (channel === "console") {
         if (cachedConsole.rev !== revision) {
           cachedConsole = { rev: revision, items: logs.values() };
@@ -278,7 +283,9 @@ export default {
       if (!detail) return;
       const entry = {
         kind: "runtime-diagnostic",
-        level: detail.kind === "error" ? "error" : "warn",
+        level: detail.kind === "error" ? "error" : detail.kind === "dom-miss" ? "warn" : "info",
+        name: detail.source,
+        diagnostic: detail,
         time: detail.time,
         args: [detail],
       };
@@ -302,7 +309,7 @@ export default {
         time: new Date().toISOString(),
       };
       runtimeEvents.push(entry);
-
+      scheduleNotify();
       enqueue("events", entry);
     }) as EventListener);
 
