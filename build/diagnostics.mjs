@@ -52,6 +52,26 @@ export function diagnosticPrelude(target, version, scripts) {
 
     state = { scripts: {}, history: initialHistory, capture: null };
 
+    // Keep a bounded, document-lifetime journal for inspectors that mount later.
+    const runtimeJournal = [];
+    root.document.addEventListener(diagnosticEvent, (event) => {
+      try {
+        const detail = event.detail;
+        if (!detail || detail.version !== 1 || !["error", "dom-miss", "lifecycle"].includes(detail.kind)) return;
+        const serialized = JSON.stringify(detail);
+        if (serialized.length > 24000) return;
+        runtimeJournal.push(serialized);
+        if (runtimeJournal.length > 400) runtimeJournal.shift();
+      } catch {}
+    });
+    root.document.addEventListener("rod-diagnostics:replay-request", () => {
+      try {
+        root.document.dispatchEvent(new CustomEvent("rod-diagnostics:replay", {
+          detail: JSON.stringify(runtimeJournal),
+        }));
+      } catch {}
+    });
+
     // Índice O(1) sincronizado com state.history para evitar .find() lineares
     const historyIndex = new Map();
     for (let i = 0; i < state.history.length; i++) {
