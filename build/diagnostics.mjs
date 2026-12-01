@@ -57,7 +57,8 @@ export function diagnosticPrelude(target, version, scripts) {
     root.document.addEventListener(diagnosticEvent, (event) => {
       try {
         const detail = event.detail;
-        if (!detail || detail.version !== 1 || !["error", "dom-miss", "lifecycle"].includes(detail.kind)) return;
+        if (!detail || detail.version !== 1 || !["error", "dom-miss", "lifecycle"].includes(detail.kind))
+          return;
         const serialized = JSON.stringify(detail);
         if (serialized.length > 24000) return;
         runtimeJournal.push(serialized);
@@ -66,9 +67,11 @@ export function diagnosticPrelude(target, version, scripts) {
     });
     root.document.addEventListener("rod-diagnostics:replay-request", () => {
       try {
-        root.document.dispatchEvent(new CustomEvent("rod-diagnostics:replay", {
-          detail: JSON.stringify(runtimeJournal),
-        }));
+        root.document.dispatchEvent(
+          new CustomEvent("rod-diagnostics:replay", {
+            detail: JSON.stringify(runtimeJournal),
+          }),
+        );
       } catch {}
     });
 

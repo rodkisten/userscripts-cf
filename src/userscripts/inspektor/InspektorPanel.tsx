@@ -217,10 +217,20 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
   const selection = store.selection();
 
   const runtimeOptions = useMemo(() => {
-    const diagnostics = entries.map((entry) => readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null))).filter((detail) => detail !== null);
+    const diagnostics = entries
+      .map((entry) =>
+        readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null)),
+      )
+      .filter((detail) => detail !== null);
     return {
       scripts: [...new Set(diagnostics.map((detail) => detail.script))].sort(),
-      stages: [...new Set(diagnostics.filter((detail) => !runtimeScript || detail.script === runtimeScript).map((detail) => detail.source))].sort(),
+      stages: [
+        ...new Set(
+          diagnostics
+            .filter((detail) => !runtimeScript || detail.script === runtimeScript)
+            .map((detail) => detail.source),
+        ),
+      ].sort(),
     };
   }, [entries, runtimeScript]);
 
@@ -229,10 +239,14 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
     return entries.filter((entry) => {
       if (normalized && !getSearchableText(entry).includes(normalized)) return false;
       if (tab !== "runtime") return true;
-      const detail = readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null));
-      return (!runtimeScript || detail?.script === runtimeScript) &&
+      const detail = readRuntimeDiagnostic(
+        entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null),
+      );
+      return (
+        (!runtimeScript || detail?.script === runtimeScript) &&
         (!runtimeKind || detail?.kind === runtimeKind) &&
-        (!runtimeStage || detail?.source === runtimeStage);
+        (!runtimeStage || detail?.source === runtimeStage)
+      );
     });
   }, [entries, query, tab, runtimeScript, runtimeKind, runtimeStage]);
 
@@ -281,7 +295,9 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
           <Tabs.Trigger value="console" className="ins-tab-trigger">
             CONSOLE
           </Tabs.Trigger>
-          <Tabs.Trigger value="runtime" className="ins-tab-trigger">RUNTIME</Tabs.Trigger>
+          <Tabs.Trigger value="runtime" className="ins-tab-trigger">
+            RUNTIME
+          </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="dom" className="inspektor-content">
@@ -320,21 +336,66 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
 
             {channel === "runtime" && (
               <div className="ins-runtime-filters">
-                <select className="ins-input" aria-label="Userscript" value={runtimeScript} onChange={(event) => { setRuntimeScript(event.target.value); setRuntimeStage(""); setSelectedEntry(null); }}>
+                <select
+                  className="ins-input"
+                  aria-label="Userscript"
+                  value={runtimeScript}
+                  onChange={(event) => {
+                    setRuntimeScript(event.target.value);
+                    setRuntimeStage("");
+                    setSelectedEntry(null);
+                  }}
+                >
                   <option value="">All userscripts</option>
-                  {runtimeOptions.scripts.map((script) => <option key={script} value={script}>{script}</option>)}
+                  {runtimeOptions.scripts.map((script) => (
+                    <option key={script} value={script}>
+                      {script}
+                    </option>
+                  ))}
                 </select>
-                <select className="ins-input" aria-label="Diagnostic category" value={runtimeKind} onChange={(event) => { setRuntimeKind(event.target.value); setSelectedEntry(null); }}>
+                <select
+                  className="ins-input"
+                  aria-label="Diagnostic category"
+                  value={runtimeKind}
+                  onChange={(event) => {
+                    setRuntimeKind(event.target.value);
+                    setSelectedEntry(null);
+                  }}
+                >
                   <option value="">All categories</option>
                   <option value="lifecycle">Lifecycle</option>
                   <option value="dom-miss">DOM misses</option>
                   <option value="error">Errors</option>
                 </select>
-                <select className="ins-input" aria-label="Runtime stage" value={runtimeStage} onChange={(event) => { setRuntimeStage(event.target.value); setSelectedEntry(null); }}>
+                <select
+                  className="ins-input"
+                  aria-label="Runtime stage"
+                  value={runtimeStage}
+                  onChange={(event) => {
+                    setRuntimeStage(event.target.value);
+                    setSelectedEntry(null);
+                  }}
+                >
                   <option value="">All stages</option>
-                  {runtimeOptions.stages.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
+                  {runtimeOptions.stages.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage}
+                    </option>
+                  ))}
                 </select>
-                <button type="button" className="ins-btn" onClick={() => { setRuntimeScript(""); setRuntimeKind(""); setRuntimeStage(""); setQuery(""); setSelectedEntry(null); }}>Reset</button>
+                <button
+                  type="button"
+                  className="ins-btn"
+                  onClick={() => {
+                    setRuntimeScript("");
+                    setRuntimeKind("");
+                    setRuntimeStage("");
+                    setQuery("");
+                    setSelectedEntry(null);
+                  }}
+                >
+                  Reset
+                </button>
               </div>
             )}
 
@@ -365,19 +426,47 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
                         );
                       }
 
-                      const diagnostic = readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null));
+                      const diagnostic = readRuntimeDiagnostic(
+                        entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null),
+                      );
                       if (diagnostic) {
-                        const tone = diagnostic.kind === "error" ? "err" : diagnostic.kind === "dom-miss" || diagnostic.source === "page.unconfirmed" ? "warn" : "ok";
-                        const label = diagnostic.kind === "dom-miss" ? "DOM MISS" : diagnostic.kind === "error" ? "ERROR" : "LIFECYCLE";
+                        const tone =
+                          diagnostic.kind === "error"
+                            ? "err"
+                            : diagnostic.kind === "dom-miss" || diagnostic.source === "page.unconfirmed"
+                              ? "warn"
+                              : "ok";
+                        const label =
+                          diagnostic.kind === "dom-miss"
+                            ? "DOM MISS"
+                            : diagnostic.kind === "error"
+                              ? "ERROR"
+                              : "LIFECYCLE";
                         return (
-                          <button key={index} type="button" className={`inspektor-event${isSelected ? " is-selected" : ""}`} aria-expanded={isSelected} onClick={() => setSelectedEntry(isSelected ? null : entry)}>
+                          <button
+                            key={index}
+                            type="button"
+                            className={`inspektor-event${isSelected ? " is-selected" : ""}`}
+                            aria-expanded={isSelected}
+                            onClick={() => setSelectedEntry(isSelected ? null : entry)}
+                          >
                             <span className={`ins-badge tone-${tone}`}>{label}</span>
                             <span className="ins-runtime-summary">
-                              <strong>{diagnostic.script} · {diagnostic.source}</strong>
-                              <span>{[diagnostic.operation, diagnostic.selector, diagnostic.message].filter(Boolean).join(" · ")}</span>
+                              <strong>
+                                {diagnostic.script} · {diagnostic.source}
+                              </strong>
+                              <span>
+                                {[diagnostic.operation, diagnostic.selector, diagnostic.message]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
                             </span>
-                            {diagnostic.count !== undefined && <span className="ins-ms">×{diagnostic.count}</span>}
-                            <time className="ins-ms" dateTime={diagnostic.time}>{diagnostic.time.slice(11, 19)}</time>
+                            {diagnostic.count !== undefined && (
+                              <span className="ins-ms">×{diagnostic.count}</span>
+                            )}
+                            <time className="ins-ms" dateTime={diagnostic.time}>
+                              {diagnostic.time.slice(11, 19)}
+                            </time>
                           </button>
                         );
                       }
@@ -808,7 +897,6 @@ export const inspektorStyles = `
   font: 11px var(--ins-font-mono);
 }
 `;
-
 
 export function renderInspektor(store: InspektorStore): ReactElement {
   return <InspektorPanel store={store} />;

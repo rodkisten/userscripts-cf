@@ -282,13 +282,29 @@ export default {
     const acceptDiagnostic = (value: unknown) => {
       const detail = readRuntimeDiagnostic(value);
       if (!detail) return;
-      const key = JSON.stringify([detail.script, detail.source, detail.kind, detail.time, detail.url, detail.operation, detail.selector, detail.message, detail.stack, detail.count]);
+      const key = JSON.stringify([
+        detail.script,
+        detail.source,
+        detail.kind,
+        detail.time,
+        detail.url,
+        detail.operation,
+        detail.selector,
+        detail.message,
+        detail.stack,
+        detail.count,
+      ]);
       if (seenDiagnostics.has(key)) return;
       seenDiagnostics.add(key);
       if (seenDiagnostics.size > 800) seenDiagnostics.delete(seenDiagnostics.values().next().value!);
       const entry = {
         kind: "runtime-diagnostic",
-        level: detail.kind === "error" ? "error" : detail.kind === "dom-miss" || detail.source === "page.unconfirmed" ? "warn" : "info",
+        level:
+          detail.kind === "error"
+            ? "error"
+            : detail.kind === "dom-miss" || detail.source === "page.unconfirmed"
+              ? "warn"
+              : "info",
         time: detail.time,
         name: detail.source,
         diagnostic: detail,
