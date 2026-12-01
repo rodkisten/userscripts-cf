@@ -3,7 +3,13 @@ import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 type Operation = "querySelector" | "querySelectorAll" | "getElementById";
 const misses = new Map<string, { at: number; count: number }>();
 
-export function probeLocalDom<T>(run: () => T, operation: Operation, selector: string, script: string, source: string): T {
+export function probeLocalDom<T>(
+  run: () => T,
+  operation: Operation,
+  selector: string,
+  script: string,
+  source: string,
+): T {
   try {
     const result = run();
     if (result === null || (operation === "querySelectorAll" && (result as NodeList).length === 0)) {
@@ -20,7 +26,14 @@ export function probeLocalDom<T>(run: () => T, operation: Operation, selector: s
     }
     return result;
   } catch (error) {
-    emitRuntimeDiagnostic(document, { kind: "error", script, source, operation, selector, message: String(error) });
+    emitRuntimeDiagnostic(document, {
+      kind: "error",
+      script,
+      source,
+      operation,
+      selector,
+      message: String(error),
+    });
     throw error;
   }
 }

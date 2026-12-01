@@ -21,6 +21,7 @@ Goal: restore mounting on X without removing existing functionality; raw rodx-st
 No functionality intentionally removed. No build or browser verification yet.
 
 ## Subsequent implementation (unverified)
+
 - [x] Page-world boot acknowledgement and exception reporting (0a9473f).
 - [x] React host/root/portal commit diagnostics (ec16bd1).
 - [x] Lifecycle diagnostic contract and URL payload (ae2595a, c8b1016); verify both emitters.
