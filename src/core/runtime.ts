@@ -657,6 +657,13 @@ export function createCoreRuntime(
       const parent = host.document.body || host.document.documentElement;
       if (!parent) throw new Error("Document root is not available");
 
+      // Reattach the owned host instead of discarding its shadow tree and portals.
+      if (uiHost && uiRoot) {
+        parent.append(uiHost);
+        reportLifecycle(definition.id, "ui.reattach", "Existing shadow host reattached");
+        return uiRoot;
+      }
+
       uiHost = host.document.createElement("div");
       uiHost.dataset[DATASET_UI_ATTR] = definition.id;
 
