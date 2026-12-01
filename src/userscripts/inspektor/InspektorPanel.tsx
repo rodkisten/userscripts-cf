@@ -370,6 +370,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
                 >
                   <option value="">All categories</option>
                   <option value="lifecycle">Lifecycle</option>
+                  <option value="warning">Warnings</option>
                   <option value="dom-miss">DOM misses</option>
                   <option value="error">Errors</option>
                 </select>
@@ -463,7 +464,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
                         const tone =
                           diagnostic.kind === "error"
                             ? "err"
-                            : diagnostic.kind === "dom-miss" || diagnostic.source === "page.unconfirmed"
+                            : diagnostic.kind === "warning" || diagnostic.kind === "dom-miss" || diagnostic.source === "page.unconfirmed"
                               ? "warn"
                               : "ok";
                         const label =
@@ -471,7 +472,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
                             ? "DOM MISS"
                             : diagnostic.kind === "error"
                               ? "ERROR"
-                              : "LIFECYCLE";
+                              : diagnostic.kind === "warning" ? "WARNING" : "LIFECYCLE";
                         return (
                           <button
                             key={index}
