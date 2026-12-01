@@ -1,3 +1,4 @@
+import { getBootstrapSteps } from "@/shared/inspector/bootstrap.js";
 import type { ReactElement, ReactNode } from "react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -250,38 +251,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
     });
   }, [entries, query, tab, runtimeScript, runtimeKind, runtimeStage]);
 
-  const bootstrap = useMemo(() => {
-    if (tab !== "runtime" || !runtimeScript) return [];
-    const stages = [
-      "page.inject",
-      "page.enter",
-      "page.boot",
-      "module.init",
-      "ui.shadow",
-      "react.host",
-      "react.root",
-      "react.portal",
-      "react.commit",
-      "module.ready",
-    ];
-    const observed = entries
-      .map((entry) =>
-        readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null)),
-      )
-      .filter((detail) => detail !== null && detail.script === runtimeScript && detail.kind === "lifecycle");
-    const ordered = observed
-      .filter((detail) => Number.isFinite(Date.parse(detail.time)))
-      .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
-    const start = ordered[0] ? Date.parse(ordered[0].time) : undefined;
-    return stages.map((stage) => {
-      const event = ordered.find((detail) => detail.source === stage);
-      return {
-        stage,
-        observed: Boolean(event),
-        elapsed: event && start !== undefined ? Date.parse(event.time) - start : undefined,
-      };
-    });
-  }, [entries, tab, runtimeScript]);
+  const bootstrap = useMemo(() => tab === "runtime" ? getBootstrapSteps(entries, runtimeScript) : [], [entries, tab, runtimeScript]);
 
   const handleCopy = () => {
     if (!selectedEntry) {
