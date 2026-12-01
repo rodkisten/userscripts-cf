@@ -2,7 +2,7 @@ export const RUNTIME_DIAGNOSTIC_EVENT = "rod-diagnostics:event";
 
 export type RuntimeDiagnosticDetail = {
   readonly version: 1;
-  readonly kind: "dom-miss" | "error";
+  readonly kind: "dom-miss" | "error" | "lifecycle";
   readonly script: string;
   readonly source: string;
   readonly operation?: "querySelector" | "querySelectorAll" | "closest";
@@ -19,7 +19,7 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
   const detail = value as Record<string, unknown>;
   if (
     detail.version !== 1 ||
-    (detail.kind !== "dom-miss" && detail.kind !== "error") ||
+    (detail.kind !== "dom-miss" && detail.kind !== "error" && detail.kind !== "lifecycle") ||
     typeof detail.script !== "string" ||
     detail.script.length > 200 ||
     typeof detail.source !== "string" ||
