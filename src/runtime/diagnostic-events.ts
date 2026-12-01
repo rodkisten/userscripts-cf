@@ -19,7 +19,10 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
   const detail = value as Record<string, unknown>;
   if (
     detail.version !== 1 ||
-    (detail.kind !== "dom-miss" && detail.kind !== "error" && detail.kind !== "warning" && detail.kind !== "lifecycle") ||
+    (detail.kind !== "dom-miss" &&
+      detail.kind !== "error" &&
+      detail.kind !== "warning" &&
+      detail.kind !== "lifecycle") ||
     typeof detail.script !== "string" ||
     detail.script.length > 200 ||
     typeof detail.source !== "string" ||

@@ -57,7 +57,11 @@ export function diagnosticPrelude(target, version, scripts) {
     root.document.addEventListener(diagnosticEvent, (event) => {
       try {
         const detail = event.detail;
-        if (!detail || detail.version !== 1 || !["error", "warning", "dom-miss", "lifecycle"].includes(detail.kind))
+        if (
+          !detail ||
+          detail.version !== 1 ||
+          !["error", "warning", "dom-miss", "lifecycle"].includes(detail.kind)
+        )
           return;
         const serialized = JSON.stringify(detail);
         if (serialized.length > 24000) return;
