@@ -72,7 +72,7 @@ function emitMountStage(
   try {
     host.document.dispatchEvent(
       new host.CustomEvent("rod-diagnostics:event", {
-        detail: { version: 1, kind: "lifecycle", script, source, message, time: new Date().toISOString() },
+        detail: { version: 1, kind: "lifecycle", script, source, message, url: host.location.origin + host.location.pathname, time: new Date().toISOString() },
       }),
     );
   } catch {}
