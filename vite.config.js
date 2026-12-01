@@ -6,6 +6,7 @@ import { rodAstPlugin } from "./build/rod-ast.mjs";
 import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
 import { stylesPipeline } from "./build/styles.mjs";
+import { fileBanners } from "./build/file-banners.mjs";
 
 // React-only: no Solid compiler, runtime detection, or compatibility layer.
 export default defineConfig({
@@ -18,6 +19,8 @@ export default defineConfig({
     runtimeHelpers(),
     inlineCSSModules(),
     inlineSVG(),
+    // Roda por último no pipeline para envolver o código final de cada módulo
+    fileBanners({ ignoreNodeModules: true }),
   ],
   css: {
     transformer: "postcss",
@@ -32,7 +35,7 @@ export default defineConfig({
         if (
           warning.code === "MODULE_LEVEL_DIRECTIVE" &&
           /use client/.test(warning.message) &&
-          /node_modules[/\\\\](?:@radix-ui|sonner)[/\\\\]/.test(warning.id ?? "")
+          /node_modules[/\\](?:@radix-ui|sonner)[/\\]/.test(warning.id ?? "")
         )
           return;
         defaultHandler(warning);
