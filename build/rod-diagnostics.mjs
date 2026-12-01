@@ -14,7 +14,19 @@ export function instrumentCaught(code, filename, owner) {
       if (binding && ts.isIdentifier(binding) && !/@(?:rod-diag-ignore|keep)\b/.test(leading)) {
         const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
         const location = filename + ":" + (line + 1) + ":" + (character + 1);
-        edits.push({ offset: node.block.getStart(source) + 1, text: "\n" + helper + "(" + binding.text + "," + JSON.stringify(owner) + "," + JSON.stringify(location.slice(-200)) + ");\n" });
+        edits.push({
+          offset: node.block.getStart(source) + 1,
+          text:
+            "\n" +
+            helper +
+            "(" +
+            binding.text +
+            "," +
+            JSON.stringify(owner) +
+            "," +
+            JSON.stringify(location.slice(-200)) +
+            ");\n",
+        });
       }
     }
     ts.forEachChild(node, visit);
@@ -26,7 +38,7 @@ export function instrumentCaught(code, filename, owner) {
     result = result.slice(0, edit.offset) + edit.text + result.slice(edit.offset);
   }
   // Append the import to preserve existing directive prologues.
-  return result + "\nimport { reportCaught as " + helper + " } from \"@/runtime/ast-diagnostics.js\";\n";
+  return result + "\nimport { reportCaught as " + helper + ' } from "@/runtime/ast-diagnostics.js";\n';
 }
 
 export function rodDiagnosticsPlugin() {
