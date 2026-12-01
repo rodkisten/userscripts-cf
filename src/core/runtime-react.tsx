@@ -2,17 +2,17 @@
 import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { RuntimeMount } from "./runtime-mount-react.js";
-import type { ReactScriptContext } from "./react-context-contract.js";
-import { bindRuntime, useContext, useRuntime, useRuntimeWorld } from "./runtime-context-react.js";
-import { createCoreRuntime, type ScriptDefinition, type RuntimeAPI } from "./runtime.js";
-import { captureDiagnostic } from "../runtime/diagnostics.js";
+import { RuntimeMount } from "@/core/runtime-mount-react.js";
+import type { ReactScriptContext } from "@/core/react-context-contract.js";
+import { bindRuntime, useContext, useRuntime, useRuntimeWorld } from "@/core/runtime-context-react.js";
+import { createCoreRuntime, type ScriptDefinition, type RuntimeAPI } from "@/core/runtime.js";
+import { captureDiagnostic } from "@/runtime/diagnostics.js";
 import {
   createPortalRegistry,
   type PortalId,
   type PortalRegistry,
   type PortalTarget,
-} from "./portal-registry.js";
+} from "@/core/portal-registry.js";
 
 // ============================================================================
 // REUSABLE TYPES (Extraction Candidates)
