@@ -302,7 +302,7 @@ export default {
         level:
           detail.kind === "error"
             ? "error"
-            : detail.kind === "dom-miss" || detail.source === "page.unconfirmed"
+            : detail.kind === "warning" || detail.kind === "dom-miss" || detail.source === "page.unconfirmed"
               ? "warn"
               : "info",
         time: detail.time,
