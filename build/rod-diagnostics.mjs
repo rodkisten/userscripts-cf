@@ -1,26 +1,29 @@
 import ts from "typescript";
 import path from "node:path";
 
-// First pass: instrument existing simple catch bindings without wrapping expressions.
+// Instrument simple and omitted catch bindings without wrapping expressions.
 export function instrumentCaught(code, filename, owner) {
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true);
   const edits = [];
   let helper = "__rodReportCaught";
   while (code.includes(helper)) helper += "_";
+  let synthetic = "__rodCaughtValue";
+  while (code.includes(synthetic)) synthetic += "_";
   function visit(node) {
     if (ts.isCatchClause(node)) {
       const binding = node.variableDeclaration?.name;
       const leading = code.slice(node.getFullStart(), node.getStart(source));
-      if (binding && ts.isIdentifier(binding) && !/@(?:rod-diag-ignore|keep)\b/.test(leading)) {
+      if ((!binding || ts.isIdentifier(binding)) && !/@(?:rod-diag-ignore|keep)\b/.test(leading)) {
         const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
         const location = filename + ":" + (line + 1) + ":" + (character + 1);
+        if (!binding) edits.push({ offset: node.block.getStart(source), text: "(" + synthetic + ") " });
         edits.push({
           offset: node.block.getStart(source) + 1,
           text:
             "\n" +
             helper +
             "(" +
-            binding.text +
+            (binding ? binding.text : synthetic) +
             "," +
             JSON.stringify(owner) +
             "," +
