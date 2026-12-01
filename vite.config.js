@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, transformWithOxc } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { runtimeHelpers } from "./build/runtime-helpers.mjs";
+import { rodDiagnosticsPlugin } from "./build/rod-diagnostics.mjs";
 import { rodAstPlugin } from "./build/rod-ast.mjs";
 import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
@@ -34,6 +35,7 @@ export default defineConfig({
   plugins: [
     ...(process.env.ROD_AST === "1" ? [rodAstPlugin({ strict: true })] : []),
     tailwindcss(),
+    rodDiagnosticsPlugin(),
     runtimeHelpers(),
     inlineCSSModules(),
     inlineSVG(),
