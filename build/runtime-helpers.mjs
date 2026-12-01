@@ -294,6 +294,34 @@ export function runtimeHelpers() {
         ts.forEachChild(node, (child) => walk(child, contextName, shadowed, blocked || keep(node), elements));
       }
       walk(source, null);
+      // Instrument remaining direct DOM calls in owned userscript modules.
+      // Wrap the result, not the receiver, preserving native this and optional chains.
+      const owner = id.replaceAll("\\", "/").match(/\/src\/userscripts\/([^/]+)\//)?.[1];
+      let needsProbe = false;
+      if (owner) {
+        const scan = (node, shadowed = new Set(), blocked = false) => {
+          const scope = new Set([...shadowed, ...bindings(node)]);
+          if (blocked || keep(node)) return;
+          if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+            const callee = node.expression;
+            const method = callee.name.text;
+            const receiver = callee.expression;
+            if (["querySelector", "querySelectorAll", "getElementById"].includes(method) &&
+                ts.isIdentifier(receiver) && receiver.text === "document" &&
+                !scope.has("document") && !node.questionDotToken && !callee.questionDotToken &&
+                node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0]) &&
+                !edits.some(e => e.start < node.end && e.end > node.getStart(source))) {
+              const pos = source.getLineAndCharacterOfPosition(node.getStart(source));
+              const selector = node.arguments[0].text;
+              edits.push({ start: node.getStart(source), end: node.getStart(source), value: "__rodLocalDomProbe(() => " });
+              edits.push({ start: node.end, end: node.end, value: ", " + JSON.stringify(method) + ", " + JSON.stringify(selector) + ", " + JSON.stringify(owner) + ", " + JSON.stringify(id.replaceAll("\\", "/").split("/src/").pop() + ":" + (pos.line + 1)) + ")" });
+              needsProbe = true;
+            }
+          }
+          ts.forEachChild(node, child => scan(child, scope, false));
+        };
+        scan(source);
+      }
       // Reject unresolved free helper calls. A shared module without an
       // explicit context cannot safely guess which userscript owns it.
       const covered = (node) =>
@@ -328,6 +356,7 @@ export function runtimeHelpers() {
       for (const edit of edits.sort((a, b) => b.start - a.start)) {
         output = output.slice(0, edit.start) + edit.value + output.slice(edit.end);
       }
+      if (needsProbe) output = 'import { probeLocalDom as __rodLocalDomProbe } from "@/runtime/local-dom-probe.js";\n' + output;
       // Vite 8/Rolldown must receive plain JavaScript, not raw TSX.
       // Keep the context-aware AST rewrite and JSX lowering in one pre-transform,
       // with React automatic runtime. Do not add a Solid compiler or a second plugin.
