@@ -124,6 +124,17 @@ export function runtimeHelpers() {
         const cachedElements = elementsCache.get(node);
         if (cachedElements !== undefined) return cachedElements;
         const names = new Set();
+        if (ts.isFunctionLike(node)) {
+          for (const parameter of node.parameters) {
+            const declared = parameter.type?.getText(source) ?? "";
+            if (
+              ts.isIdentifier(parameter.name) &&
+              /^(?:HTMLElement|Element|SVGElement|HTML\w+Element)(?:\s*\|\s*null)?$/.test(declared)
+            ) {
+              names.add(parameter.name.text);
+            }
+          }
+        }
         const visit = (child) => {
           if (ts.isVariableDeclaration(child) && ts.isIdentifier(child.name)) {
             const initializer = child.initializer;
@@ -226,7 +237,7 @@ export function runtimeHelpers() {
             if (ts.isIdentifier(receiver)) {
               if (
                 elements.has(receiver.text) &&
-                (method === "querySelector" || method === "querySelectorAll")
+                (method === "querySelector" || method === "querySelectorAll" || method === "closest")
               ) {
                 replacement = contextName + ".dom.scope(" + receiver.text + ")." + method;
               }

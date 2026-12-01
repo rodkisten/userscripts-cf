@@ -58,6 +58,12 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - RodX actions now stay registered in the shared Dock independently of route/DOM timing. The inline timeline Dock retains its route guard but resolves a semantic fallback (`primaryColumn`, `main[role="main"]`, `main`, `[role="main"]`).
 - Removed an owner-scope leak in the delayed identity retry by capturing the current Studio runtime before `setTimeout`, instead of calling imperative `useRuntime()` from the raw timer callback.
 
+### 2026-12-01 · Compile-time DOM routing
+
+- Reviewed `rod-ast.mjs`, `rod-ast-iife.mjs` and `rod-ast-cli.mjs`; the existing conservative document-query transform remains valid.
+- Extended the Vite runtime-helper pass so `closest()` on inferred or explicitly typed Element bindings joins `querySelector()`/`querySelectorAll()` through `ctx.dom.scope(...)` for every userscript bundle.
+- Optional chains and unknown receivers stay native to preserve JavaScript short-circuiting and avoid rewriting unrelated custom APIs.
+
 ## Verification log
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
