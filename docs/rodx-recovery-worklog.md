@@ -19,3 +19,14 @@ Goal: restore mounting on X without removing existing functionality; raw rodx-st
 - [ ] Regression tests, CI and preview on X.
 
 No functionality intentionally removed. No build or browser verification yet.
+
+## Subsequent implementation (unverified)
+- [x] Page-world boot acknowledgement and exception reporting (0a9473f).
+- [x] React host/root/portal commit diagnostics (ec16bd1).
+- [x] Lifecycle diagnostic contract and URL payload (ae2595a, c8b1016); verify both emitters.
+- [x] Selector miss counts and native exception reporting (1784844, 6a1d7ea).
+- [x] Context-aware getElementById (8dec8e1, 59db457, 4be6297).
+- [x] Conservative context-free literal document selector probe (3946f9a, 8bda40e).
+- [ ] Dynamic selectors, element receivers, closest and optional chains: preserve evaluation order, receiver binding and short-circuiting.
+- [ ] Verify Inspector accepts and displays lifecycle events, including events emitted before Inspector startup.
+- [ ] Run compiler tests, typecheck, build and measure raw distribution. No browser mount or size success claimed.
