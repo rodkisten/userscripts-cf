@@ -251,7 +251,10 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
     });
   }, [entries, query, tab, runtimeScript, runtimeKind, runtimeStage]);
 
-  const bootstrap = useMemo(() => tab === "runtime" ? getBootstrapSteps(entries, runtimeScript) : [], [entries, tab, runtimeScript]);
+  const bootstrap = useMemo(
+    () => (tab === "runtime" ? getBootstrapSteps(entries, runtimeScript) : []),
+    [entries, tab, runtimeScript],
+  );
 
   const handleCopy = () => {
     if (!selectedEntry) {

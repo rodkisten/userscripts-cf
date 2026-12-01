@@ -40,7 +40,10 @@ export function EventsPanel({
     () => filterEvents(entries, query, scope, namespace, category, script),
     [entries, query, scope, namespace, category, script],
   );
-  const bootstrap = useMemo(() => script === "all" ? [] : getBootstrapSteps(entries, script), [entries, script]);
+  const bootstrap = useMemo(
+    () => (script === "all" ? [] : getBootstrapSteps(entries, script)),
+    [entries, script],
+  );
   return (
     <section id="inspector-events" className="activity-panel">
       <div className="activity-heading">
@@ -101,12 +104,28 @@ export function EventsPanel({
       <div className="text-xs text-muted-foreground">
         {filtered.length} / {entries.length} eventos · {paused ? "Pausado" : "Ao vivo"}
       </div>
-      {bootstrap.length > 0 && <details className="rounded-md border p-2 text-xs">
-      <summary className="cursor-pointer">Bootstrap · {bootstrap.filter(step => step.observed).length}/{bootstrap.length} observed</summary>
-      <div className="mt-2 grid gap-1">{bootstrap.map(step => <div key={step.stage} className="flex items-center gap-2"><span className="activity-kind" data-tone={step.observed ? "success" : undefined}>{step.observed ? "Seen" : "Not seen"}</span><code className="flex-1">{step.stage}</code><span>{step.elapsed === undefined ? "—" : `+${step.elapsed}ms`}</span></div>)}</div>
-      <p className="mt-2 text-muted-foreground">Optional stages may be absent. Timing is relative to the first retained lifecycle event.</p>
-    </details>}
-    {filtered.length === 0 && <p className="text-xs text-muted-foreground">Nenhum evento encontrado.</p>}
+      {bootstrap.length > 0 && (
+        <details className="rounded-md border p-2 text-xs">
+          <summary className="cursor-pointer">
+            Bootstrap · {bootstrap.filter((step) => step.observed).length}/{bootstrap.length} observed
+          </summary>
+          <div className="mt-2 grid gap-1">
+            {bootstrap.map((step) => (
+              <div key={step.stage} className="flex items-center gap-2">
+                <span className="activity-kind" data-tone={step.observed ? "success" : undefined}>
+                  {step.observed ? "Seen" : "Not seen"}
+                </span>
+                <code className="flex-1">{step.stage}</code>
+                <span>{step.elapsed === undefined ? "—" : `+${step.elapsed}ms`}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-muted-foreground">
+            Optional stages may be absent. Timing is relative to the first retained lifecycle event.
+          </p>
+        </details>
+      )}
+      {filtered.length === 0 && <p className="text-xs text-muted-foreground">Nenhum evento encontrado.</p>}
       {filtered.length > 0 && (
         <VirtualActivityList
           entries={filtered}
