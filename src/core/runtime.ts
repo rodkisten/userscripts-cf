@@ -840,7 +840,7 @@ export function createCoreRuntime(
 
     const dom =
       typeof __ROD_FEATURE_DOM__ === "undefined" || __ROD_FEATURE_DOM__
-        ? createDomFeature(host, abort.signal)
+        ? createDomFeature(host, abort.signal, definition.id)
         : (undefined as unknown as ReturnType<typeof createDomFeature>);
 
     if (dom) onDispose(() => dom.dispose());

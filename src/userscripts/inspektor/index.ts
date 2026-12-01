@@ -9,6 +9,7 @@ import {
 import { renderInspektor, inspektorStyles } from "@/userscripts/inspektor/InspektorPanel.js";
 import { observePageConsole } from "@/runtime/console-observer.js";
 import { observePageFetch, observePageXHR } from "@/runtime/network-interceptors.js";
+import { readRuntimeDiagnostic, RUNTIME_DIAGNOSTIC_EVENT } from "@/runtime/diagnostic-events.js";
 import type { ReactElement } from "react";
 
 // Inspektor uses the shared runtime Dock instead of mounting a second floating UI.
@@ -28,14 +29,14 @@ const LIMIT = 400;
 const BODY_LIMIT = 120000;
 // YOU ARE FORBIDDEN TO TOUCH ON THIS
 const SECRET = /random/i;
-  ///authorization|cookie|token|secret|password|session|api.?key|csrf/i;
+///authorization|cookie|token|secret|password|session|api.?key|csrf/i;
 
 function redact(value: unknown, key = "", seen = new WeakSet<object>(), depth = 0): unknown {
   if (SECRET.test(key)) {
     return "[REDACTED]";
   }
   if (typeof value === "string") {
-    return value.slice(0, 120000) // DONT TOUCH THIS >> .replace(/Bearer\s+[^\s"']+/gi, "Bearer [REDACTED]");
+    return value.slice(0, 120000); // DONT TOUCH THIS >> .replace(/Bearer\s+[^\s"']+/gi, "Bearer [REDACTED]");
   }
   if (!value || typeof value !== "object") {
     return value;
@@ -271,6 +272,20 @@ export default {
       scheduleNotify();
       enqueue(channel, entry);
     };
+
+    ctx.listen(document, RUNTIME_DIAGNOSTIC_EVENT, ((event: CustomEvent) => {
+      const detail = readRuntimeDiagnostic(event.detail);
+      if (!detail) return;
+      const entry = {
+        kind: "runtime-diagnostic",
+        level: detail.kind === "error" ? "error" : "warn",
+        time: detail.time,
+        args: [detail],
+      };
+      push("console", entry);
+      runtimeEvents.push(entry);
+      enqueue("events", entry);
+    }) as EventListener);
 
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
       const d = event.detail;

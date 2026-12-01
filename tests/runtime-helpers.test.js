@@ -53,12 +53,21 @@ test("rewrites inferred element queries without changing unrelated objects", () 
     const container = document.querySelector("#app");
     const item = container.querySelector(".item");
     const items = container.querySelectorAll(".item");
+    const owner = container.closest("main");
     const service = createService();
     service.querySelector(".custom");
   }`);
   assert.match(output, /ctx\.dom\.scope\(container\)\.querySelector\("\.item"\)/);
   assert.match(output, /ctx\.dom\.scope\(container\)\.querySelectorAll\("\.item"\)/);
+  assert.match(output, /ctx\.dom\.scope\(container\)\.closest\("main"\)/);
   assert.match(output, /service\.querySelector\("\.custom"\)/);
+});
+
+test("rewrites closest on typed element parameters", () => {
+  const output = transform(`function inspect(ctx, element: HTMLElement) {
+    return element.closest("article");
+  }`);
+  assert.match(output, /ctx\.dom\.scope\(element\)\.closest\("article"\)/);
 });
 
 test("rewrites modern and legacy GM calls but honors @keep", () => {
