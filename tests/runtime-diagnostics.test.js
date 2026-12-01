@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { diagnosticPrelude } from "../build/diagnostics.mjs";
-import { readRuntimeDiagnostic } from "../src/runtime/diagnostic-events.js";
+import { readRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 test("serialized diagnostic prelude emits sanitized custom events", () => {
   const source = diagnosticPrelude.toString();
