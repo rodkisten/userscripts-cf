@@ -150,7 +150,7 @@ export function runtimeHelpers() {
               initializer.expression.expression.text === "document";
             if (
               fromQuery ||
-              /^(?:HTMLElement|Element|SVGElement|HTML\\w+Element)(?:\\s*\\|\\s*null)?$/.test(declared)
+              /^(?:HTMLElement|Element|SVGElement|HTML\w+Element)(?:\s*\|\s*null)?$/.test(declared)
             ) {
               names.add(child.name.text);
             }
@@ -231,7 +231,7 @@ export function runtimeHelpers() {
             replacement =
               contextName + ".events.dom." + operation + ".bind(null, " + callee.expression.text + ")";
           }
-          if (!replacement && ts.isPropertyAccessExpression(callee)) {
+          if (!replacement && ts.isPropertyAccessExpression(callee) && !node.questionDotToken && !callee.questionDotToken && !(callee.flags & ts.NodeFlags.OptionalChain)) {
             const receiver = callee.expression;
             const method = callee.name.text;
             if (ts.isIdentifier(receiver)) {
