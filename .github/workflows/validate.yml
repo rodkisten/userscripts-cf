@@ -36,7 +36,9 @@ permissions:
 
 concurrency:
   group: userscripts-validate-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Bot pushes queue validation without interrupting an active run.
+  # Use the event sender, not the PR author (who may be human).
+  cancel-in-progress: ${{ github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') && !endsWith(github.event.sender.login || '', '[bot]') }}
 
 jobs:
   validate:
