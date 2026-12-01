@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
+import { readRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 export interface InspektorRecord {
   kind?: string;
@@ -10,7 +11,7 @@ export interface InspektorRecord {
 export interface InspektorStore {
   subscribe(listener: () => void): () => void;
   getSnapshot(): number;
-  records(channel: "console" | "network"): readonly InspektorRecord[];
+  records(channel: "console" | "network" | "runtime"): readonly InspektorRecord[];
   pick(): void;
   selection(): { selector: string; tag: string; attributes: readonly string[] } | null;
   close(): void;
@@ -204,7 +205,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
   const revision = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   void revision;
 
-  const [tab, setTab] = useState<"dom" | "network" | "console">("network");
+  const [tab, setTab] = useState<"dom" | "network" | "console" | "runtime">("network");
   const [query, setQuery] = useState("");
   const [selectedEntry, setSelectedEntry] = useState<InspektorRecord | null>(null);
   const [copied, setCopied] = useState(false);
@@ -250,7 +251,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
       <Tabs.Root
         value={tab}
         onValueChange={(value) => {
-          setTab(value as "dom" | "network" | "console");
+          setTab(value as "dom" | "network" | "console" | "runtime");
           setSelectedEntry(null);
         }}
         className="inspektor-tabs-root"
@@ -265,6 +266,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
           <Tabs.Trigger value="console" className="ins-tab-trigger">
             CONSOLE
           </Tabs.Trigger>
+          <Tabs.Trigger value="runtime" className="ins-tab-trigger">RUNTIME</Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="dom" className="inspektor-content">
@@ -291,7 +293,7 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
           </button>
         </Tabs.Content>
 
-        {(["network", "console"] as const).map((channel) => (
+        {(["network", "console", "runtime"] as const).map((channel) => (
           <Tabs.Content key={channel} value={channel} className="inspektor-channel">
             <input
               className="ins-input"
@@ -328,11 +330,27 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
                         );
                       }
 
+                      const diagnostic = readRuntimeDiagnostic(entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null));
+                      if (diagnostic) {
+                        const tone = diagnostic.kind === "error" ? "err" : diagnostic.kind === "dom-miss" || diagnostic.source === "page.unconfirmed" ? "warn" : "ok";
+                        const label = diagnostic.kind === "dom-miss" ? "DOM MISS" : diagnostic.kind === "error" ? "ERROR" : "LIFECYCLE";
+                        return (
+                          <button key={index} type="button" className={`inspektor-event${isSelected ? " is-selected" : ""}`} aria-expanded={isSelected} onClick={() => setSelectedEntry(isSelected ? null : entry)}>
+                            <span className={`ins-badge tone-${tone}`}>{label}</span>
+                            <span className="ins-runtime-summary">
+                              <strong>{diagnostic.script} · {diagnostic.source}</strong>
+                              <span>{[diagnostic.operation, diagnostic.selector, diagnostic.message].filter(Boolean).join(" · ")}</span>
+                            </span>
+                            {diagnostic.count !== undefined && <span className="ins-ms">×{diagnostic.count}</span>}
+                            <time className="ins-ms" dateTime={diagnostic.time}>{diagnostic.time.slice(11, 19)}</time>
+                          </button>
+                        );
+                      }
                       const level = String(entry.level ?? "log");
                       const tone = getLevelTone(level);
                       const summary = Array.isArray(entry.args)
                         ? entry.args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ")
-                        : formatPlain(entry.args ?? "");
+                        : formatPlain(entry.args ?? entry.name ?? "");
 
                       return (
                         <button
@@ -609,6 +627,10 @@ export const inspektorStyles = `
   &.tone-err { --_tone: var(--ins-tone-err); }
   &.tone-neutral { --_tone: var(--ins-tone-neutral); }
 }
+
+.ins-runtime-summary { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.ins-runtime-summary strong { font-size: 11px; }
+.ins-runtime-summary > span { color: var(--ins-text-secondary); font: 11px var(--ins-font-mono); }
 
 .ins-method {
   flex-shrink: 0;
