@@ -88,6 +88,19 @@ export function createDomEngine({
     );
   }
 
+  function checked<T>(operation: "querySelector" | "querySelectorAll" | "closest", selector: string, run: () => T): T {
+    try {
+      return run();
+    } catch (error) {
+      if (eventHost) emitRuntimeDiagnostic(root, {
+        kind: "error", script: owner, source: "runtime.dom", operation, selector,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      }, eventHost);
+      throw error;
+    }
+  }
+
   observer?.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
 
   function invalidate(): void {
@@ -106,8 +119,8 @@ export function createDomEngine({
     synchronize();
     if (scopeNode !== root || !observer) {
       const value = many
-        ? Array.from(scopeNode.querySelectorAll(selector))
-        : scopeNode.querySelector(selector);
+        ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
+        : checked("querySelector", selector, () => scopeNode.querySelector(selector));
       if (Array.isArray(value) ? value.length === 0 : value === null)
         reportMiss(many ? "querySelectorAll" : "querySelector", selector);
       return value;
@@ -121,7 +134,7 @@ export function createDomEngine({
       return many ? Array.from(value as Element[]) : (value as Element | null);
     }
     stats.misses++;
-    const value = many ? Array.from(scopeNode.querySelectorAll(selector)) : scopeNode.querySelector(selector);
+    const value = many ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector))) : checked("querySelector", selector, () => scopeNode.querySelector(selector));
     if (Array.isArray(value) ? value.length === 0 : value === null)
       reportMiss(many ? "querySelectorAll" : "querySelector", selector);
     if (maxEntries > 0 && value !== null) {
@@ -158,7 +171,7 @@ export function createDomEngine({
       let timer: ReturnType<typeof setTimeout> | undefined;
 
       const watcher = new MutationObserver(() => {
-        const value = scopeNode.querySelector(selector);
+        const value = checked("querySelector", selector, () => scopeNode.querySelector(selector));
         if (value) finish(value);
       });
 
@@ -183,7 +196,7 @@ export function createDomEngine({
       }
 
       // Close the gap between the first query and observer registration.
-      const immediate = scopeNode.querySelector(selector);
+      const immediate = checked("querySelector", selector, () => scopeNode.querySelector(selector));
       if (immediate) finish(immediate);
     });
   }
@@ -196,7 +209,7 @@ export function createDomEngine({
   function querySelector<K extends keyof SVGElementTagNameMap>(selector: K): SVGElementTagNameMap[K] | null;
   function querySelector<E extends Element = Element>(selector: string): E | null;
   function querySelector(selector: string): Element | null {
-    const value = root.querySelector(selector);
+    const value = checked("querySelector", selector, () => root.querySelector(selector));
     if (!value) reportMiss("querySelector", selector);
     return value;
   }
@@ -209,13 +222,13 @@ export function createDomEngine({
   ): NodeListOf<SVGElementTagNameMap[K]>;
   function querySelectorAll<E extends Element = Element>(selector: string): NodeListOf<E>;
   function querySelectorAll(selector: string): NodeListOf<Element> {
-    const value = root.querySelectorAll(selector);
+    const value = checked("querySelectorAll", selector, () => root.querySelectorAll(selector));
     if (!value.length) reportMiss("querySelectorAll", selector);
     return value;
   }
 
   function closest<E extends Element = Element>(element: Element, selector: string): E | null {
-    const value = element.closest<E>(selector);
+    const value = checked("closest", selector, () => element.closest<E>(selector));
     if (!value) reportMiss("closest", selector);
     return value;
   }
@@ -236,12 +249,12 @@ export function createDomEngine({
     if (!helper) {
       helper = Object.freeze({
         querySelector: ((selector: string) => {
-          const value = element.querySelector(selector);
+          const value = checked("querySelector", selector, () => element.querySelector(selector));
           if (!value) reportMiss("querySelector", selector);
           return value;
         }) as ScopedQuery["querySelector"],
         querySelectorAll: ((selector: string) => {
-          const value = element.querySelectorAll(selector);
+          const value = checked("querySelectorAll", selector, () => element.querySelectorAll(selector));
           if (!value.length) reportMiss("querySelectorAll", selector);
           return value;
         }) as ScopedQuery["querySelectorAll"],
