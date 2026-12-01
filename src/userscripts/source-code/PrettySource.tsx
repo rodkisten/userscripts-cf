@@ -1,9 +1,4 @@
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { yaml } from "@codemirror/lang-yaml";
 import {
@@ -38,9 +33,10 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
 // VERIFY_EXPORT: Confirm shadcn/ui primitive path and central runtime exports in `origin/main`
-import { Button } from "@/components/ui/button";
+import { Button } from "@/runtime/react-ui/uai/button.js";
+import type { ScriptContext } from "@/core/runtime.js";
+import { captureDiagnostic } from "@/runtime/diagnostics.js";
 
 // TODO(extract): Move pure language detection and source formatters (`detectSourceLanguage`,
 // `formatSourceCode`, `shouldAutoPretty`, `trimLocationUrl`) to `lib/source-format.ts` with
@@ -50,36 +46,11 @@ import { Button } from "@/components/ui/button";
 // repository's shared runtime exports (`useRuntime`, `mountShadowRoot`) once verified on `main`
 // (Rules 2, 3, 4 & Section 7).
 
-export type DetectedLanguage =
-  | "json"
-  | "css"
-  | "html"
-  | "typescript"
-  | "javascript"
-  | "yaml"
-  | "text";
+export type DetectedLanguage = "json" | "css" | "html" | "typescript" | "javascript" | "yaml" | "text";
 
 export interface SourceDetection {
   language: DetectedLanguage;
   label: string;
-}
-
-export interface ScriptContext {
-  id: string;
-  version: string;
-  onDispose: (cleanup: () => void) => void;
-  registerDockItem?: (item: {
-    id: string;
-    label: string;
-    onSelect: () => void;
-  }) => void;
-  copyText?: (value: string) => Promise<boolean>;
-  reportError?: (error: unknown, context?: Record<string, unknown>) => void;
-}
-
-interface SingletonRecord {
-  version: string;
-  dispose: () => void;
 }
 
 export const SCRIPT_METADATA = {
@@ -97,7 +68,6 @@ export const SCRIPT_METADATA = {
   weight: 999,
 } as const;
 
-const SINGLETON_SYMBOL = Symbol.for("rod.userscripts.pretty-viewer");
 const SHADOW_HOST_ID = "rod-pretty-viewer-shadow-host";
 const AUTO_PRETTY_MAX_BYTES = 180 * 1024;
 const AUTO_PRETTY_MAX_LINES = 2_500;
@@ -220,23 +190,13 @@ export function detectSourceLanguage(source: string, pathname: string): SourceDe
   if (path.endsWith(".css")) {
     return { language: "css", label: "CSS" };
   }
-  if (
-    path.endsWith(".html") ||
-    path.endsWith(".xml") ||
-    path.endsWith(".svg") ||
-    trimmed.startsWith("<")
-  ) {
+  if (path.endsWith(".html") || path.endsWith(".xml") || path.endsWith(".svg") || trimmed.startsWith("<")) {
     return { language: "html", label: "HTML/XML" };
   }
   if (path.endsWith(".ts") || path.endsWith(".tsx")) {
     return { language: "typescript", label: "TypeScript" };
   }
-  if (
-    path.endsWith(".js") ||
-    path.endsWith(".mjs") ||
-    path.endsWith(".cjs") ||
-    path.endsWith(".jsx")
-  ) {
+  if (path.endsWith(".js") || path.endsWith(".mjs") || path.endsWith(".cjs") || path.endsWith(".jsx")) {
     return { language: "javascript", label: "JavaScript" };
   }
 
@@ -288,9 +248,7 @@ export function trimLocationUrl(href: string): string {
     const path = url.pathname
       .split("/")
       .filter(Boolean)
-      .map((part, index, parts) =>
-        index === parts.length - 1 ? trimMiddle(part, 36) : trimMiddle(part, 10),
-      )
+      .map((part, index, parts) => (index === parts.length - 1 ? trimMiddle(part, 36) : trimMiddle(part, 10)))
       .join("/");
 
     return `${host}${path ? `/${path}` : ""}${url.search}${url.hash}`;
@@ -531,13 +489,7 @@ export function PrettyViewerApp({
           wrapCompartment.current.of(EditorView.lineWrapping),
           oneDark,
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-          keymap.of([
-            ...defaultKeymap,
-            ...searchKeymap,
-            ...historyKeymap,
-            ...foldKeymap,
-            indentWithTab,
-          ]),
+          keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
           EditorView.contentAttributes.of({
             "aria-label": "Formatted source code viewer",
             autocapitalize: "off",
@@ -666,8 +618,7 @@ export function PrettyViewerApp({
     if (!view) {
       return;
     }
-    const nextContent =
-      targetMode === "pretty" ? formatSourceCode(rawSource, initialLanguage) : rawSource;
+    const nextContent = targetMode === "pretty" ? formatSourceCode(rawSource, initialLanguage) : rawSource;
 
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: nextContent },
@@ -884,28 +835,14 @@ async function fallbackCopyText(value: string): Promise<boolean> {
   return ok;
 }
 
-export async function bootstrapPrettyViewer(ctx?: ScriptContext): Promise<() => void> {
-  const win = window as Window & { [SINGLETON_SYMBOL]?: SingletonRecord };
-
-  if (win[SINGLETON_SYMBOL]) {
-    try {
-      win[SINGLETON_SYMBOL].dispose();
-    } catch (err) {
-      ctx?.reportError?.(err, { phase: "dispose-previous", scriptId: SCRIPT_METADATA.id });
-    }
-  }
-
-  const abortController = new AbortController();
-  let reactRoot: Root | null = null;
+export async function bootstrapPrettyViewer(ctx: ScriptContext): Promise<() => void> {
+  let unmountReact: (() => void) | null = null;
   let shadowHost: HTMLElement | null = null;
   let originalPre: HTMLPreElement | null = null;
 
   const dispose = (): void => {
-    abortController.abort();
-    if (reactRoot) {
-      reactRoot.unmount();
-      reactRoot = null;
-    }
+    unmountReact?.();
+    unmountReact = null;
     if (shadowHost) {
       shadowHost.remove();
       shadowHost = null;
@@ -913,20 +850,13 @@ export async function bootstrapPrettyViewer(ctx?: ScriptContext): Promise<() => 
     if (originalPre && document.body && !originalPre.isConnected) {
       document.body.appendChild(originalPre);
     }
-    if (win[SINGLETON_SYMBOL]?.dispose === dispose) {
-      delete win[SINGLETON_SYMBOL];
-    }
   };
 
-  win[SINGLETON_SYMBOL] = {
-    version: SCRIPT_METADATA.version,
-    dispose,
-  };
-  ctx?.onDispose?.(dispose);
+  ctx.onDispose(dispose);
 
   try {
-    const body = await waitForDocumentBody(abortController.signal);
-    if (!body || abortController.signal.aborted) {
+    const body = await waitForDocumentBody(ctx.signal);
+    if (!body || ctx.signal.aborted) {
       return dispose;
     }
 
@@ -956,28 +886,31 @@ export async function bootstrapPrettyViewer(ctx?: ScriptContext): Promise<() => 
     shadowRoot.appendChild(mountContainer);
     body.appendChild(shadowHost);
 
-    reactRoot = createRoot(mountContainer);
-    reactRoot.render(
+    if (!ctx.ui) {
+      throw new Error("Pretty Source requires the runtime UI feature");
+    }
+    unmountReact = ctx.ui.mountReact(
       <React.StrictMode>
         <PrettyViewerApp
           rawSource={rawSource}
           initialLanguage={detected.language}
           languageLabel={detected.label}
           pageHref={window.location.href}
-          onCopyText={(text) => (ctx?.copyText ? ctx.copyText(text) : fallbackCopyText(text))}
+          onCopyText={fallbackCopyText}
         />
       </React.StrictMode>,
+      mountContainer,
     );
 
-    ctx?.registerDockItem?.({
-      id: SCRIPT_METADATA.id,
-      label: "Pretty Viewer",
-      onSelect: () => {
-        shadowHost?.scrollIntoView({ block: "nearest" });
+    ctx.dock.register([
+      {
+        id: SCRIPT_METADATA.id,
+        label: "Pretty Viewer",
+        run: () => shadowHost?.scrollIntoView({ block: "nearest" }),
       },
-    });
+    ]);
   } catch (error) {
-    ctx?.reportError?.(error, { scriptId: SCRIPT_METADATA.id, phase: "bootstrap" });
+    captureDiagnostic(error, "source-code.bootstrap", ctx.id);
   }
 
   return dispose;
@@ -987,7 +920,3 @@ export default {
   metadata: SCRIPT_METADATA,
   init: bootstrapPrettyViewer,
 };
-
-if (typeof window !== "undefined") {
-  void bootstrapPrettyViewer();
-}

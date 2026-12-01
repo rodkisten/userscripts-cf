@@ -64,6 +64,12 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - Extended the Vite runtime-helper pass so `closest()` on inferred or explicitly typed Element bindings joins `querySelector()`/`querySelectorAll()` through `ctx.dom.scope(...)` for every userscript bundle.
 - Optional chains and unknown receivers stay native to preserve JavaScript short-circuiting and avoid rewriting unrelated custom APIs.
 
+### 2026-12-01 · Pipeline unblock
+
+- Selective production build exposed an unrelated main-branch regression: the newly enabled `source-code` userscript was absent from the strict version registry, had a broken entrypoint export and created an unmanaged React root at module scope.
+- Registered `source-code@8.0.0`, fixed its entrypoint and migrated mounting/disposal to the owning `ScriptContext` UI root and Dock lifecycle.
+- Fixed the Vite config's stale `file-banners.mjs`/`fileBanner` import to the existing `file-banner.mjs`/`fileBanners` plugin; this was the next production-build blocker after registry validation.
+
 ## Verification log
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.

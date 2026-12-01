@@ -1,1 +1,2 @@
-export * from ".PrettySource.js";
+export { default } from "./PrettySource.js";
+export * from "./PrettySource.js";
