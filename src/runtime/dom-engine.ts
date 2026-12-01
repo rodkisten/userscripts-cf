@@ -63,7 +63,10 @@ export function createDomEngine({
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
 
-  function reportMiss(operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById", selector: string): void {
+  function reportMiss(
+    operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById",
+    selector: string,
+  ): void {
     const key = `${operation}:${selector}`;
     const now = Date.now();
     const previous = reportedMisses.get(key);
@@ -89,15 +92,28 @@ export function createDomEngine({
     );
   }
 
-  function checked<T>(operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById", selector: string, run: () => T): T {
+  function checked<T>(
+    operation: "querySelector" | "querySelectorAll" | "closest" | "getElementById",
+    selector: string,
+    run: () => T,
+  ): T {
     try {
       return run();
     } catch (error) {
-      if (eventHost) emitRuntimeDiagnostic(root, {
-        kind: "error", script: owner, source: "runtime.dom", operation, selector,
-        message: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      }, eventHost);
+      if (eventHost)
+        emitRuntimeDiagnostic(
+          root,
+          {
+            kind: "error",
+            script: owner,
+            source: "runtime.dom",
+            operation,
+            selector,
+            message: error instanceof Error ? error.message : String(error),
+            stack: error instanceof Error ? error.stack : undefined,
+          },
+          eventHost,
+        );
       throw error;
     }
   }
@@ -135,7 +151,9 @@ export function createDomEngine({
       return many ? Array.from(value as Element[]) : (value as Element | null);
     }
     stats.misses++;
-    const value = many ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector))) : checked("querySelector", selector, () => scopeNode.querySelector(selector));
+    const value = many
+      ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
+      : checked("querySelector", selector, () => scopeNode.querySelector(selector));
     if (Array.isArray(value) ? value.length === 0 : value === null)
       reportMiss(many ? "querySelectorAll" : "querySelector", selector);
     if (maxEntries > 0 && value !== null) {
@@ -272,7 +290,7 @@ export function createDomEngine({
   }
 
   function getElementById(id: string): HTMLElement | null {
-    const doc = (root as Node).nodeType === 9 ? root as Document : (root as Node).ownerDocument;
+    const doc = (root as Node).nodeType === 9 ? (root as Document) : (root as Node).ownerDocument;
     if (!doc) throw new TypeError("getElementById requires a document");
     const value = checked("getElementById", id, () => doc.getElementById(id));
     if (!value) reportMiss("getElementById", id);
