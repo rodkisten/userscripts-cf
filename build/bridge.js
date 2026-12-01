@@ -90,9 +90,18 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
   let acknowledged = false;
   const report = (stage, message) => {
     try {
-      document.dispatchEvent(new CustomEvent("rod-diagnostics:event", {
-        detail: { version: 1, kind: "lifecycle", script: key, source: stage, message, time: new Date().toISOString() },
-      }));
+      document.dispatchEvent(
+        new CustomEvent("rod-diagnostics:event", {
+          detail: {
+            version: 1,
+            kind: "lifecycle",
+            script: key,
+            source: stage,
+            message,
+            time: new Date().toISOString(),
+          },
+        }),
+      );
     } catch {}
   };
   document.addEventListener(channel + ":boot", (event) => {
@@ -100,7 +109,8 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     try {
       const result = JSON.parse(event.detail);
       report(result.stage, result.message);
-      if (result.error) window.__rodScriptDiagnosticsV1?.capture?.(new Error(result.message), result.stage, key);
+      if (result.error)
+        window.__rodScriptDiagnosticsV1?.capture?.(new Error(result.message), result.stage, key);
     } catch {}
   });
   let observer;
