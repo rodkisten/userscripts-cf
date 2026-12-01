@@ -13,7 +13,9 @@ export function instrumentCaught(code, filename, owner) {
     if (ts.isCatchClause(node)) {
       const binding = node.variableDeclaration?.name;
       const leading = code.slice(node.getFullStart(), node.getStart(source));
-      if ((!binding || ts.isIdentifier(binding)) && !/@(?:rod-diag-ignore|keep)\b/.test(leading)) {
+      const parentLeading = ts.isTryStatement(node.parent) ? code.slice(node.parent.getFullStart(), node.parent.getStart(source)) : "";
+      const directives = leading + "\n" + parentLeading;
+      if ((!binding || ts.isIdentifier(binding)) && !/@(?:rod-diag-ignore|keep)\b/.test(directives)) {
         const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
         const location = filename + ":" + (line + 1) + ":" + (character + 1);
         if (!binding) edits.push({ offset: node.block.getStart(source), text: "(" + synthetic + ") " });
@@ -28,6 +30,7 @@ export function instrumentCaught(code, filename, owner) {
             JSON.stringify(owner) +
             "," +
             JSON.stringify(location.slice(-200)) +
+            (/@rod-diag-critical\b/.test(directives) && !/@rod-diag-optional\b/.test(directives) ? ',"error"' : "") +
             ");\n",
         });
       }
