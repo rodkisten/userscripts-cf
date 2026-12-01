@@ -1,4 +1,4 @@
-import { emitRuntimeDiagnostic } from "./diagnostic-events.js";
+import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 type Operation = "querySelector" | "querySelectorAll" | "getElementById";
 const misses = new Map<string, { at: number; count: number }>();
