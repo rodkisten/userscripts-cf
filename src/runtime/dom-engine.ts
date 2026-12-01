@@ -59,15 +59,19 @@ export function createDomEngine({
   let generation = 0;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
   const observer = typeof MutationObserver === "function" ? new MutationObserver(() => invalidate()) : null;
-  const reportedMisses = new Map<string, number>();
+  const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
 
   function reportMiss(operation: "querySelector" | "querySelectorAll" | "closest", selector: string): void {
     const key = `${operation}:${selector}`;
     const now = Date.now();
-    const previous = reportedMisses.get(key) || 0;
-    if (now - previous < 5_000) return;
-    reportedMisses.set(key, now);
+    const previous = reportedMisses.get(key);
+    const count = (previous?.count ?? 0) + 1;
+    if (previous && now - previous.at < 5_000) {
+      previous.count = count;
+      return;
+    }
+    reportedMisses.set(key, { at: now, count });
     if (reportedMisses.size > 256) reportedMisses.delete(reportedMisses.keys().next().value!);
     if (!eventHost) return;
     emitRuntimeDiagnostic(
@@ -78,6 +82,7 @@ export function createDomEngine({
         source: "runtime.dom",
         operation,
         selector,
+        count,
       },
       eventHost,
     );
