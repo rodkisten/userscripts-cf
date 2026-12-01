@@ -6,7 +6,7 @@ import { rodAstPlugin } from "./build/rod-ast.mjs";
 import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
 import { stylesPipeline } from "./build/styles.mjs";
-import { fileBanners } from "./build/file-banners.mjs";
+import { fileBanner } from "./build/file-banners.mjs";
 
 // React-only: no Solid compiler, runtime detection, or compatibility layer.
 export default defineConfig({
