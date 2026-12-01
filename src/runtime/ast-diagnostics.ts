@@ -1,6 +1,6 @@
 import { emitRuntimeDiagnostic } from "./diagnostic-events.js";
 
-type Group = { count: number; sent: number; timer?: ReturnType<typeof setTimeout>; script: string; source: string; message: string; stack?: string };
+type Group = { kind: "warning" | "error"; count: number; sent: number; timer?: ReturnType<typeof setTimeout>; script: string; source: string; message: string; stack?: string };
 const recent = new Map<string, Group>();
 const INTERVAL = 5000;
 const LIMIT = 256;
@@ -8,7 +8,7 @@ const LIMIT = 256;
 function publish(group: Group): void {
   if (group.sent === group.count) return;
   group.sent = group.count;
-  emitRuntimeDiagnostic(document, { kind: "error", script: group.script, source: group.source, message: group.message, stack: group.stack, count: group.count });
+  emitRuntimeDiagnostic(document, { kind: group.kind, script: group.script, source: group.source, message: group.message, stack: group.stack, count: group.count });
 }
 
 function schedule(key: string, group: Group): void {
@@ -23,11 +23,11 @@ function schedule(key: string, group: Group): void {
   }, INTERVAL);
 }
 
-export function reportCaught(error: unknown, script: string, source: string): void {
+export function reportCaught(error: unknown, script: string, source: string, kind: "warning" | "error" = "warning"): void {
   try {
     const message = (error instanceof Error ? error.message : String(error)).slice(0, 4000);
     const stack = error instanceof Error ? error.stack : undefined;
-    const key = JSON.stringify([script, source, message]);
+    const key = JSON.stringify([script, source, message, kind]);
     const previous = recent.get(key);
     if (previous) {
       previous.count++;
@@ -44,7 +44,7 @@ export function reportCaught(error: unknown, script: string, source: string): vo
       recent.delete(oldest);
       publish(group);
     }
-    const group: Group = { count: 1, sent: 0, script, source, message, stack };
+    const group: Group = { kind, count: 1, sent: 0, script, source, message, stack };
     recent.set(key, group);
     publish(group);
     schedule(key, group);
