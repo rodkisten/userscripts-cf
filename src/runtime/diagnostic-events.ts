@@ -14,6 +14,49 @@ export type RuntimeDiagnosticDetail = {
   readonly url: string;
 };
 
+export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail | null {
+  if (!value || typeof value !== "object") return null;
+  const detail = value as Record<string, unknown>;
+  if (
+    detail.version !== 1 ||
+    (detail.kind !== "dom-miss" && detail.kind !== "error") ||
+    typeof detail.script !== "string" ||
+    detail.script.length > 200 ||
+    typeof detail.source !== "string" ||
+    detail.source.length > 200 ||
+    typeof detail.time !== "string" ||
+    detail.time.length > 64 ||
+    typeof detail.url !== "string" ||
+    detail.url.length > 2048
+  ) {
+    return null;
+  }
+  if (
+    detail.selector !== undefined &&
+    (typeof detail.selector !== "string" || detail.selector.length > 2048)
+  ) {
+    return null;
+  }
+  if (
+    detail.operation !== undefined &&
+    detail.operation !== "querySelector" &&
+    detail.operation !== "querySelectorAll" &&
+    detail.operation !== "closest"
+  ) {
+    return null;
+  }
+  if (detail.message !== undefined && (typeof detail.message !== "string" || detail.message.length > 4000)) {
+    return null;
+  }
+  if (detail.stack !== undefined && (typeof detail.stack !== "string" || detail.stack.length > 12000)) {
+    return null;
+  }
+  if (detail.count !== undefined && (typeof detail.count !== "number" || !Number.isFinite(detail.count))) {
+    return null;
+  }
+  return detail as RuntimeDiagnosticDetail;
+}
+
 function bounded(value: unknown, limit: number): string | undefined {
   if (value == null) return undefined;
   return String(value).slice(0, limit);

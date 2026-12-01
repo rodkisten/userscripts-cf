@@ -47,6 +47,11 @@ Restore visible RodX mounting on X/Twitter and make silent runtime failures obse
 - The generated userscript prelude now dispatches the same `rod-diagnostics:event` contract for every error captured by the global wrapper, `window.error` and `unhandledrejection`.
 - The local event is emitted after the existing redaction/deduplication step, so Inspektor receives the sanitized record while `/error/capture` keeps its current remote behavior.
 
+### 2026-12-01 · Inspektor integration
+
+- Inspektor validates every shared diagnostic payload before accepting it.
+- Valid errors and DOM misses appear in the Console tab and are also forwarded through the existing external `events` channel; malformed or oversized page events are discarded.
+
 ## Verification log
 
 - `pnpm exec vitest run --project runtime tests/runtime-dom-http.test.js` — 5 passed.
