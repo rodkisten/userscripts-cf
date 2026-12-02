@@ -1,15 +1,12 @@
 import path from "node:path";
 
 /**
- * Adiciona banners ASCII gigantes no início e fim de cada módulo no bundle final.
+ * Adiciona banners compactos no início e fim de cada módulo no bundle final.
  * @param {{ ignoreNodeModules?: boolean, extensions?: string[] }} options
  * @returns {import('vite').Plugin}
  */
 export function fileBanners(options = {}) {
-  const {
-    ignoreNodeModules = true,
-    extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"],
-  } = options;
+  const { ignoreNodeModules = true, extensions = [".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"] } = options;
 
   let rootDir = process.cwd();
 
@@ -19,13 +16,9 @@ export function fileBanners(options = {}) {
     const line = "═".repeat(width - 2);
     const label = `  [${boundary}] ${filePath}`.padEnd(width - 2, " ");
 
-    return [
-      `/*${block}`,
-      `╔${line}╗`,
-      `║${label}║`,
-      `╚${line}╝`,
-      `${block}*/`,
-    ].join("\n");
+    return [`/*${block}`, `╔${line}╗`, `║${label}║`, `╚${line}╝`, `${block}*/`].join("\n");
+
+    //   return `/* [${boundary}] ${filePath} */`;
   };
 
   return {
@@ -53,6 +46,7 @@ export function fileBanners(options = {}) {
       }
 
       const relPath = path.relative(rootDir, cleanId).replace(/\\/g, "/");
+      if (relPath === ".." || relPath.startsWith("../") || path.isAbsolute(relPath)) return null;
       const displayLabel = query ? `${relPath}?${query}` : relPath;
 
       const header = makeBanner(displayLabel, "INÍCIO");

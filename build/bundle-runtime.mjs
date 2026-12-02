@@ -448,6 +448,14 @@ export async function bundleRuntime(root, definitions, options = {}) {
       build: {
         write: false,
         lib: { entry: "userscripts-cf-entry" },
+        ...(options.vendorPlan
+          ? {
+              rollupOptions: {
+                external: options.vendorPlan.external,
+                output: { globals: options.vendorPlan.globals },
+              },
+            }
+          : {}),
       },
     });
   } finally {
@@ -456,6 +464,23 @@ export async function bundleRuntime(root, definitions, options = {}) {
 
   const output = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
   const { chunk, cssAssets } = validateSingleChunkOutput(output);
+  // The TypeScript compiler belongs to the build toolchain, never to a browser userscript.
+  // Keep Prettier's TypeScript parser: it is a separate browser-compatible package.
+  const bundledCompiler = Object.keys(chunk.modules || {}).filter((id) =>
+    /(?:^|\/)node_modules\/(?:\.pnpm\/typescript@[^/]+\/node_modules\/)?typescript\/(?:lib\/)?(?:typescript|tsserver)(?:\.js|\.mjs)?$/.test(
+      id.replaceAll("\\", "/"),
+    ),
+  );
+  if (bundledCompiler.length)
+    throw new Error(
+      "[Bundle budget] TypeScript compiler is not allowed in userscripts: " + bundledCompiler.join(", "),
+    );
+  options.vendorPlan?.assertNoEditorOverlap(
+    Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
+  );
+  options.vendorPlan?.assertNoReactOverlap(
+    Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
+  );
   const reactRootAudit = validateAndAuditReactRoots(
     rootCallsites,
     chunk.modules,
@@ -480,7 +505,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // compileTarget formata o userscript montado uma única vez por target.
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   // Preserve the bundler's original string escapes across userscript manager injection.
-  const bundled = cssPrelude + chunk.code;
+  let bundled = cssPrelude + chunk.code;
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;

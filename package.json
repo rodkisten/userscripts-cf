@@ -34,6 +34,8 @@
     "typecheck:react": "tsc --noEmit -p tsconfig.react.json",
     "test:unit": "node build/run-runtime-utility-tests.mjs",
     "check:react-only": "node build/check-react-only.mjs",
+    "bundle:sizes": "node scripts/vendor-sizes.mjs",
+    "test:vendor": "vitest run --config vitest.vendor.config.mjs",
     "bundle:metrics": "node scripts/bundle-diet.mjs snapshot",
     "bundle:report": "node scripts/bundle-diet.mjs report",
     "bundle:baseline": "node scripts/bundle-diet.mjs baseline",

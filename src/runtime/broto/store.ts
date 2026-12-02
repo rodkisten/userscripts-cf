@@ -754,6 +754,16 @@ function createStoreViewProxy(
 
   return new Proxy(pathSignal, {
     get(target, property, receiver) {
+      // Preserve ECMAScript Proxy invariants before resolving virtual paths.
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, property);
+      if (descriptor && !descriptor.configurable) {
+        if ("value" in descriptor && !descriptor.writable) {
+          return descriptor.value;
+        }
+        if ("get" in descriptor && descriptor.get === undefined) {
+          return undefined;
+        }
+      }
       if (property === SIGNAL_SYMBOL) return true;
       if (property === "then") return undefined;
       if (property === Symbol.toPrimitive) return () => stringifyStoreViewValue(target.peek());

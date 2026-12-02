@@ -37,6 +37,7 @@ import { matchURL } from "../src/core/match.ts";
 import { pageBridge, install } from "./bridge.js";
 import { installSandbox } from "./contexts.js";
 import { bundleRuntime } from "./bundle-runtime.mjs";
+import { createVendorPlan, publishVendors } from "./vendor.mjs";
 import { diagnosticPrelude } from "./diagnostics.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 import { packageIcon } from "./package-icons.mjs";
@@ -155,7 +156,7 @@ export async function validateConfiguration(root, defs, dist, pkgVersion) {
  * Gera o cabeçalho padrão `==UserScript==` unindo permissões (`@grant`), dependências
  * externas (`@require`), domínios liberados (`@connect`) e rotas de todos os módulos do target.
  */
-export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
+export function buildUserscriptMetadata(target, baseURL, patterns, exclusions, vendorURLs = []) {
   const grants = new Set([
     "GM_getValue",
     "GM_setValue",
@@ -164,7 +165,7 @@ export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
     "GM_xmlhttpRequest",
     "GM.xmlHttpRequest",
   ]);
-  const requires = new Set();
+  const requires = new Set(vendorURLs);
   const connects = new Set(["manage.migos.club"]);
 
   for (const item of target.definitions) {
@@ -243,8 +244,18 @@ export async function resolveTargetIcon(root, iconSourceDir, target, log) {
 export async function compileTarget(target, context) {
   const { root, out, iconSource, baseURL, registry, catalog, runtimeFeatureAudit, log } = context;
   const targetStart = performance.now();
+  // Opt in until the Safari @require compatibility probe passes.
+  const vendorPlan =
+    process.env.ROD_VENDOR === "1"
+      ? createVendorPlan({
+          editor: process.env.ROD_VENDOR_EDITOR === "1",
+          react: process.env.ROD_VENDOR_REACT === "1",
+          utilities: process.env.ROD_VENDOR_UTILITIES === "1",
+        })
+      : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
+  let embeddedVendors = [];
   const worldInstallers = await Promise.all(
     ["sandbox", "page"].map(async (world) => {
       const selected = target.definitions.filter((item) => (item.world || "page") === world);
@@ -254,10 +265,20 @@ export async function compileTarget(target, context) {
       const paths = [...new Set(selected.flatMap(({ id }) => runtimeFeatureAudit.scripts[id].paths || []))];
       const dynamic = selected.some(({ id }) => runtimeFeatureAudit.scripts[id].dynamic);
 
+      const pageVendorPlan =
+        world === "page" && process.env.ROD_VENDOR_PAGE === "1"
+          ? createVendorPlan({
+              editor: true,
+              react: process.env.ROD_VENDOR_REACT === "1",
+              utilities: process.env.ROD_VENDOR_UTILITIES === "1",
+            })
+          : undefined;
       const runtime = await bundleRuntime(root, selected, {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
         release: { id: target.id, version: target.version, manifestURL: `${baseURL}/manifest.json` },
         catalog,
+        world,
+        vendorPlan: world === "sandbox" ? vendorPlan : pageVendorPlan,
         features,
         paths,
         dynamic,
@@ -269,7 +290,22 @@ export async function compileTarget(target, context) {
       if (world === "sandbox") {
         return `(${installSandbox.toString()})(function sandboxRuntime() { ${runtime}; return UserscriptsCF; }, ${JSON.stringify(target.id)});`;
       }
-      const factorySource = `function pageRuntime() {\n${runtime}\n; return UserscriptsCF;\n}`;
+      // Keep the vendor in the same realm as its consumer, without remote evaluation.
+      const pageVendors = pageVendorPlan
+        ? await publishVendors(root, out, baseURL, pageVendorPlan)
+        : { manifest: [] };
+      embeddedVendors = pageVendors.manifest;
+      const vendorPrelude = (
+        await Promise.all(
+          pageVendors.manifest.map(async (artifact) => {
+            const code = await fs.readFile(path.join(out, "vendor", artifact.file), "utf8");
+            if (createHash("sha256").update(code).digest("hex") !== artifact.sha256)
+              throw new Error("Page vendor integrity mismatch: " + artifact.file);
+            return code;
+          }),
+        )
+      ).join("\n;\n");
+      const factorySource = `function pageRuntime() {\n${vendorPrelude}\n;\n${runtime}\n; return UserscriptsCF;\n}`;
       // Validate the actual page payload, not only the outer userscript wrapper.
       new Script(`(${factorySource})`, { filename: `${target.id}.page.js` });
       new Script(`(${pageBridge.toString()})`, { filename: `${target.id}.bridge.js` });
@@ -324,7 +360,18 @@ export async function compileTarget(target, context) {
         return body;
       });
 
-  const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions);
+  const vendors = vendorPlan
+    ? await publishVendors(root, out, baseURL, vendorPlan)
+    : { urls: [], manifest: [] };
+  const vendorURLs = vendors.urls;
+  if (vendorPlan) {
+    await fs.mkdir(path.join(out, "vendor"), { recursive: true });
+    await fs.writeFile(
+      path.join(out, "vendor", `${target.id}.manifest.json`),
+      JSON.stringify({ schema: 1, target: target.id, vendors: vendors.manifest }, null, 2) + "\n",
+    );
+  }
+  const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions, vendorURLs);
   const debugFile = `${target.id}.js`;
 
   const [icon, formattedBody] = await Promise.all([iconPromise, debugPromise]);
@@ -343,6 +390,16 @@ export async function compileTarget(target, context) {
   const sourceBuffer = Buffer.from(finalSource, "utf8");
   const metaBuffer = Buffer.from(metaSource, "utf8");
 
+  // Enforce the raw distribution budget, including metadata and escaped page payload.
+  if (
+    (target.id === "rodx-studio" || (target.id === "standalone" && vendorPlan)) &&
+    sourceBuffer.byteLength >= 6_000_000
+  ) {
+    throw new Error(
+      `[Bundle budget] ${target.id}: ${sourceBuffer.byteLength} bytes; expected less than 6000000`,
+    );
+  }
+
   const references = analyzeClassReferences(finalSource.slice(metadata.length));
   const compressionStart = performance.now();
   const [debugGzip, sourceGzip, sourceBrotli] = await Promise.all([
@@ -354,7 +411,28 @@ export async function compileTarget(target, context) {
   ]);
   log.info("Compression metrics " + target.id, fmt.duration(performance.now() - compressionStart));
 
+  // Embedded vendor source is already included in scriptBytes; never add it twice.
+  const requireBytes = vendors.manifest.reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const embeddedBytes = embeddedVendors.reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const externalHashes = new Set(vendors.manifest.map((vendor) => vendor.sha256));
+  const duplicateBytes = embeddedVendors
+    .filter((vendor) => externalHashes.has(vendor.sha256))
+    .reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const knownURLs = new Set(vendorURLs);
+  const unmeasuredRequires = [...new Set(target.definitions.flatMap((item) => item.requires || []))].filter(
+    (url) => !knownURLs.has(url),
+  );
+  const distributionBytes = {
+    scriptBytes: sourceBuffer.byteLength,
+    requireBytes,
+    embeddedBytes,
+    duplicateBytes,
+    totalBytes: sourceBuffer.byteLength + requireBytes,
+    unmeasuredRequires,
+    complete: unmeasuredRequires.length === 0,
+  };
   const auditEntry = {
+    ...distributionBytes,
     debugBytes: bodyBuffer.byteLength,
     debugGzipBytes: debugGzip.byteLength,
     staticClasses: references.classes.length,
@@ -399,6 +477,7 @@ export async function compileTarget(target, context) {
       debugFile,
       metaFile,
       metaSha256,
+      distributionBytes,
       version: target.version,
       includes:
         target.id === "standalone"
@@ -480,6 +559,13 @@ export function finalizePostBuildAudits(runtimeFeatureAudit, classAudit) {
       .map(([world, stats]) => ({ world: world.slice(prefix.length), ...stats }));
 
     runtimeFeatureAudit.targets[target].output = {
+      scriptBytes: measurements.scriptBytes,
+      requireBytes: measurements.requireBytes,
+      embeddedBytes: measurements.embeddedBytes,
+      duplicateBytes: measurements.duplicateBytes,
+      totalBytes: measurements.totalBytes,
+      unmeasuredRequires: measurements.unmeasuredRequires,
+      complete: measurements.complete,
       bytes: measurements.bytes,
       gzipBytes: measurements.gzipBytes,
       brotliBytes: measurements.brotliBytes,

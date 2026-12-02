@@ -1,0 +1,31 @@
+name: RodVendor
+on:
+  push:
+    paths:
+      - 'build/vendor.mjs'
+      - 'build/bundle-runtime.mjs'
+      - 'build/build.mjs'
+      - 'tests/vendor.test.mjs'
+      - 'vitest.vendor.config.mjs'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/rod-vendor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rod-vendor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') }}
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --config vitest.vendor.config.mjs

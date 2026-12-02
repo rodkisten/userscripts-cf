@@ -1,28 +1,80 @@
+import type { Plugin } from "prettier";
+
+const loaders = {
+  babel: () => import("prettier/plugins/babel"),
+  estree: () => import("prettier/plugins/estree"),
+  yaml: () => import("prettier/plugins/yaml"),
+  postcss: () => import("prettier/plugins/postcss"),
+  html: () => import("prettier/plugins/html"),
+  markdown: () => import("prettier/plugins/markdown"),
+  graphql: () => import("prettier/plugins/graphql"),
+};
+
+type ParserPlugin = keyof typeof loaders;
+
+const pendingPlugins = new Map<ParserPlugin, Promise<Plugin>>();
+
+function loadPlugin(name: ParserPlugin): Promise<Plugin> {
+  const existing = pendingPlugins.get(name);
+  if (existing) {
+    return existing;
+  }
+  const pending = loaders[name]()
+    .then((plugin) => plugin as Plugin)
+    .catch((error) => {
+      pendingPlugins.delete(name);
+      throw error;
+    });
+  pendingPlugins.set(name, pending);
+  return pending;
+}
+
+export function formatterPlugins(path: string): ParserPlugin[] {
+  if (/\.(?:ya?ml)$/i.test(path)) {
+    return ["yaml"];
+  }
+  if (/\.(?:[cm]?ts|tsx)$/i.test(path)) {
+    return ["babel", "estree"];
+  }
+  if (/\.(?:[cm]?js|jsx)$/i.test(path)) {
+    return ["babel", "estree"];
+  }
+  if (/\.jsonc?$/i.test(path)) {
+    return ["babel", "estree"];
+  }
+  if (/\.(?:css|scss|less)$/i.test(path)) {
+    return ["postcss"];
+  }
+  // Embedded languages can require any of the supported parsers.
+  if (/\.html$/i.test(path)) {
+    return ["html", "babel", "estree", "postcss"];
+  }
+  if (/\.mdx?$/i.test(path)) {
+    return ["markdown", "html", "babel", "estree"];
+  }
+  if (/\.(?:graphql|gql)$/i.test(path)) {
+    return ["graphql"];
+  }
+  return [];
+}
+
 export function supportsFormatting(path: string): boolean {
-  return /\.(?:ya?ml|[cm]?js|jsx|[cm]?ts|tsx|jsonc?|css|scss|less|html|md|mdx|graphql|gql)$/i.test(path);
+  return formatterPlugins(path).length > 0;
 }
 
 export async function formatDocument(source: string, filepath: string): Promise<string> {
-  if (!supportsFormatting(filepath)) {
+  const selected = formatterPlugins(filepath);
+  if (!selected.length) {
     throw new Error("Unsupported formatter for this file.");
   }
-
-  const [{ format }, babel, estree, typescript, yaml, postcss, html, markdown, graphql] =
-    await Promise.all([
-      import("prettier/standalone"),
-      import("prettier/plugins/babel"),
-      import("prettier/plugins/estree"),
-      import("prettier/plugins/typescript"),
-      import("prettier/plugins/yaml"),
-      import("prettier/plugins/postcss"),
-      import("prettier/plugins/html"),
-      import("prettier/plugins/markdown"),
-      import("prettier/plugins/graphql"),
-    ]);
-
+  const [{ format }, plugins] = await Promise.all([
+    import("prettier/standalone"),
+    Promise.all(selected.map(loadPlugin)),
+  ]);
   return format(source, {
     filepath,
-    plugins: [babel, estree, typescript, yaml, postcss, html, markdown, graphql],
+    ...(/\.(?:[cm]?ts|tsx)$/i.test(filepath) ? { parser: "babel-ts" } : {}),
+    plugins,
   });
 }
 

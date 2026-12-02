@@ -1,18 +1,18 @@
 /** @jsxImportSource react */
-import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { RuntimeMount } from "./runtime-mount-react.js";
-import type { ReactScriptContext } from "./react-context-contract.js";
-import { bindRuntime, useContext, useRuntime, useRuntimeWorld } from "./runtime-context-react.js";
-import { createCoreRuntime, type ScriptDefinition, type RuntimeAPI } from "./runtime.js";
-import { captureDiagnostic } from "../runtime/diagnostics.js";
+import { RuntimeMount } from "@/core/runtime-mount-react.js";
+import type { ReactScriptContext } from "@/core/react-context-contract.js";
+import { bindRuntime, useContext, useRuntime, useRuntimeWorld } from "@/core/runtime-context-react.js";
+import { createCoreRuntime, type ScriptDefinition, type RuntimeAPI } from "@/core/runtime.js";
+import { captureDiagnostic } from "@/runtime/diagnostics.js";
 import {
   createPortalRegistry,
   type PortalId,
   type PortalRegistry,
   type PortalTarget,
-} from "./portal-registry.js";
+} from "@/core/portal-registry.js";
 
 // ============================================================================
 // REUSABLE TYPES (Extraction Candidates)
@@ -63,6 +63,36 @@ function getTargetHostNode(target: PortalTarget): Node {
 
 // IMPROVEMENT: Renamed internal component from `PortalRegistry` to `PortalOutlet` to avoid shadowing the imported `PortalRegistry` type.
 // Why: Value/type name collisions make code harder to read and refactor safely.
+function emitMountStage(
+  host: Window & typeof globalThis,
+  script: string,
+  source: string,
+  message: string,
+): void {
+  try {
+    host.document.dispatchEvent(
+      new host.CustomEvent("rod-diagnostics:event", {
+        detail: {
+          version: 1,
+          kind: "lifecycle",
+          script,
+          source,
+          message,
+          url: host.location.origin + host.location.pathname,
+          time: new Date().toISOString(),
+        },
+      }),
+    );
+  } catch {}
+}
+
+function MountProbe({ children, onCommit }: { children: ReactNode; onCommit: () => void }) {
+  useEffect(() => {
+    onCommit();
+  }, [onCommit]);
+  return <>{children}</>;
+}
+
 function PortalOutlet({
   registry,
 }: {
@@ -162,7 +192,15 @@ export function createRuntime(
 
   const ensureReactHost = (): void => {
     if (runtimeDisposed) throw new Error("React bundle runtime already disposed");
-    if (reactRoot) return;
+    if (reactRoot) {
+      if (reactHost && !reactHost.isConnected) {
+        const parent = host.document.body || host.document.documentElement;
+        if (!parent) throw new Error("Document root is not available");
+        parent.append(reactHost);
+        emitMountStage(host, release?.id ?? "runtime", "react.reattach", "Shared React host reattached");
+      }
+      return;
+    }
 
     reactHost = host.document.createElement("div");
     reactHost.dataset.rodReactHost = "bundle";
@@ -171,7 +209,13 @@ export function createRuntime(
     portalObserver = new host.MutationObserver(handlePortalMutations);
 
     portalObserver.observe(host.document, { childList: true, subtree: true });
-    reactRoot = createRoot(reactHost);
+    emitMountStage(host, release?.id ?? "runtime", "react.host", "Shared React host attached");
+    reactRoot = createRoot(reactHost, {
+      onUncaughtError: (error) => captureDiagnostic(error, "react.uncaught", release?.id ?? "runtime", host),
+      onRecoverableError: (error) =>
+        captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),
+    });
+    emitMountStage(host, release?.id ?? "runtime", "react.root", "Shared React root created");
     reactRoot.render(<PortalOutlet registry={registry} />);
   };
 
@@ -326,7 +370,25 @@ export function createRuntime(
 
             try {
               ensureReactHost();
-              registry.add({ id, target: mountPoint, node: component, context: getContext() });
+              emitMountStage(
+                host,
+                definition.id,
+                "react.portal",
+                `Portal registered; connected=${mountPoint.isConnected}`,
+              );
+              const onCommit = () =>
+                emitMountStage(
+                  host,
+                  definition.id,
+                  "react.commit",
+                  `Portal committed; connected=${mountPoint.isConnected}`,
+                );
+              registry.add({
+                id,
+                target: mountPoint,
+                node: <MountProbe onCommit={onCommit}>{component}</MountProbe>,
+                context: getContext(),
+              });
               onDispose(dispose);
             } catch (error) {
               dispose();

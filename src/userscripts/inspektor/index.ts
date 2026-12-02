@@ -112,6 +112,7 @@ export default {
     let cachedConsole: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
     let cachedNetwork: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
 
+    let cachedRuntime: { rev: number; items: readonly InspectorEvent[] } = { rev: -1, items: [] };
     const subscribers = new Set<() => void>();
     const subscribe = (listener: () => void) => {
       subscribers.add(listener);
@@ -138,7 +139,13 @@ export default {
       }
     };
 
-    const getRecords = (channel: "console" | "network"): readonly InspectorEvent[] => {
+    const getRecords = (channel: "console" | "network" | "runtime"): readonly InspectorEvent[] => {
+      if (channel === "runtime") {
+        if (cachedRuntime.rev !== revision) {
+          cachedRuntime = { rev: revision, items: runtimeEvents.values() };
+        }
+        return cachedRuntime.items;
+      }
       if (channel === "console") {
         if (cachedConsole.rev !== revision) {
           cachedConsole = { rev: revision, items: logs.values() };
@@ -273,19 +280,70 @@ export default {
       enqueue(channel, entry);
     };
 
-    ctx.listen(document, RUNTIME_DIAGNOSTIC_EVENT, ((event: CustomEvent) => {
-      const detail = readRuntimeDiagnostic(event.detail);
-      if (!detail) return;
+    const seenDiagnostics = new Set<string>();
+    const acceptDiagnostic = (value: unknown) => {
+      const detail = readRuntimeDiagnostic(value);
+      if (!detail) {
+        return;
+      }
+      const key = JSON.stringify([
+        detail.script,
+        detail.source,
+        detail.kind,
+        detail.time,
+        detail.url,
+        detail.operation,
+        detail.selector,
+        detail.message,
+        detail.stack,
+        detail.count,
+      ]);
+      if (seenDiagnostics.has(key)) {
+        return;
+      }
+      seenDiagnostics.add(key);
+      if (seenDiagnostics.size > 800) {
+        seenDiagnostics.delete(seenDiagnostics.values().next().value!);
+      }
       const entry = {
         kind: "runtime-diagnostic",
-        level: detail.kind === "error" ? "error" : "warn",
+        level:
+          detail.kind === "error"
+            ? "error"
+            : detail.kind === "warning" || detail.kind === "dom-miss" || detail.source === "page.unconfirmed"
+              ? "warn"
+              : "info",
         time: detail.time,
+        name: detail.source,
+        diagnostic: detail,
         args: [detail],
       };
       push("console", entry);
       runtimeEvents.push(entry);
       enqueue("events", entry);
+    };
+    ctx.listen(document, RUNTIME_DIAGNOSTIC_EVENT, ((event: CustomEvent) => {
+      acceptDiagnostic(event.detail);
     }) as EventListener);
+    ctx.listen(document, "rod-diagnostics:replay", ((event: CustomEvent) => {
+      try {
+        if (typeof event.detail !== "string" || event.detail.length > 12_000_000) {
+          return;
+        }
+        const records = JSON.parse(event.detail);
+        if (!Array.isArray(records)) {
+          return;
+        }
+        for (const record of records.slice(-400)) {
+          try {
+            if (typeof record === "string") {
+              acceptDiagnostic(JSON.parse(record));
+            }
+          } catch {}
+        }
+      } catch {}
+    }) as EventListener);
+    document.dispatchEvent(new CustomEvent("rod-diagnostics:replay-request"));
 
     ctx.listen(document, "rod-events:inspector", ((event: CustomEvent) => {
       const d = event.detail;
@@ -302,7 +360,7 @@ export default {
         time: new Date().toISOString(),
       };
       runtimeEvents.push(entry);
-
+      scheduleNotify();
       enqueue("events", entry);
     }) as EventListener);
 
