@@ -20,7 +20,11 @@ function minifyDependencies() {
       if (!/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/.test(filename)) return null;
       return transformWithOxc(code, filename, {
         target: "safari15",
-        minify: { compress: false, mangle: false, whitespace: true },
+        minify: {
+          compress: process.env.ROD_DEP_MINIFY === "1",
+          mangle: process.env.ROD_DEP_MINIFY === "1",
+          whitespace: true,
+        },
         sourcemap: true,
       });
     },
