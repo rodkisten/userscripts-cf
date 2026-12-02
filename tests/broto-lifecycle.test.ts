@@ -60,12 +60,12 @@ describe("DOM hardening with a real DOM", () => {
       parent.classList.add("active");
       cache.update([{ id: "nested", selector: ".active video" }], [{
         type: "attributes", target: parent,
-      } as MutationRecord]);
+      } as unknown as MutationRecord]);
       expect(cache.get("nested", ".active video").has(video)).toBe(true);
       parent.classList.remove("active");
       cache.update([{ id: "nested", selector: ".active video" }], [{
         type: "attributes", target: parent,
-      } as MutationRecord]);
+      } as unknown as MutationRecord]);
       expect(cache.get("nested", ".active video").size).toBe(0);
     } finally {
       await win.happyDOM.close();
