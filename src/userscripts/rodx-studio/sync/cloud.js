@@ -18,6 +18,12 @@ export function initializeDeckCloudSync() {
     let revision = new Map();
     let timers = new Map();
     let running = new Map();
+    const signal = Studio.ctx.signal;
+    Studio.ctx.onDispose(() => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+      running.clear();
+    });
     const config = () => {
       if (!configPromise) {
         configPromise = gmAvailable ? storage.get(STORAGE_KEY).catch(() => null) : Promise.resolve(null);
@@ -114,7 +120,7 @@ export function initializeDeckCloudSync() {
       }
     }
     function queueSnapshot(payload) {
-      if (!payload?.account) {
+      if (signal.aborted || !payload?.account) {
         return;
       }
       const account = payload.account;
@@ -123,6 +129,9 @@ export function initializeDeckCloudSync() {
         account,
         setTimeout(() => {
           timers.delete(account);
+          if (signal.aborted) {
+            return;
+          }
           void sendSnapshot(account, payload).catch((error) => {
             console.warn("[RodX cloud] Backup local preservado:", error);
             state.storageWarning = `Sincronização não concluída: ${error.message}. Dados locais preservados.`;
@@ -139,6 +148,9 @@ export function initializeDeckCloudSync() {
       const next = prev
         .catch(() => {})
         .then(async () => {
+          if (signal.aborted) {
+            return;
+          }
           if (!revision.has(account)) {
             // Never overwrite a remote snapshot before observing its revision.
             await onAccountLoaded(account, state.accountGeneration);
@@ -237,7 +249,7 @@ export function initializeDeckCloudSync() {
           `/seen?account=${encodeURIComponent(account)}&limit=1000&offset=${offset}`,
         );
         const entries = result?.entries || [];
-        if (state.account !== account) {
+        if (signal.aborted || state.account !== account) {
           return;
         }
         for (const row of entries) {
@@ -268,11 +280,14 @@ export function initializeDeckCloudSync() {
       }
       try {
         const remote = await request("GET", `/snapshot?account=${encodeURIComponent(account)}`);
-        if (!remote || state.account !== account || state.accountGeneration !== generation) {
+        if (signal.aborted || !remote || state.account !== account || state.accountGeneration !== generation) {
           return;
         }
         revision.set(account, remote.revision);
         const local = await storage.get(PREFIX + account).catch(() => null);
+        if (signal.aborted || state.account !== account || state.accountGeneration !== generation) {
+          return;
+        }
         if (remote.data) {
           const remoteTime = Date.parse(remote.data.updatedAt || "") || 0;
           const localTime = Date.parse(local?.updatedAt || "") || 0;

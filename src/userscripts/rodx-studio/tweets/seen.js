@@ -9,6 +9,14 @@ export function initializeDeckSeen() {
   const seen = (() => {
     const key = (account) => PREFIX + "viewed:" + account;
     let savedVersion = 0;
+    const signal = Studio.ctx.signal;
+    Studio.ctx.onDispose(() => {
+      ++savedVersion;
+      clearTimeout(state.seenSaveTimer);
+      state.readObserver?.disconnect();
+      state.readTimers.forEach(clearTimeout);
+      state.readTimers.clear();
+    });
     async function load(account) {
       if (!account) {
         return;
@@ -23,7 +31,7 @@ export function initializeDeckSeen() {
           value = JSON.parse(localStorage.getItem(key(account)) || "null");
         } catch (_) {}
       }
-      if (state.account !== account) {
+      if (signal.aborted || state.account !== account) {
         return;
       }
       state.seen = new Map(
@@ -33,10 +41,13 @@ export function initializeDeckSeen() {
       );
     }
     function flushSoon() {
+      if (signal.aborted) {
+        return;
+      }
       clearTimeout(state.seenSaveTimer);
       const version = ++savedVersion;
       state.seenSaveTimer = setTimeout(async () => {
-        if (version !== savedVersion || !state.account) {
+        if (signal.aborted || version !== savedVersion || !state.account) {
           return;
         }
         const account = state.account;
@@ -52,7 +63,7 @@ export function initializeDeckSeen() {
       }, RUNTIME_LIMITS.tweetsSeen.flushSoonDelayMs);
     }
     function mark(id) {
-      if (!state.account || !id || state.seen.has(id)) {
+      if (signal.aborted || !state.account || !id || state.seen.has(id)) {
         return;
       }
       const at = Date.now();
