@@ -30,7 +30,10 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
       state.patch({ error: "Informe um @handle válido.", message: "" });
       return;
     }
-    if (current.busy) return;
+    if (current.busy) {
+      return;
+    }
+
     state.patch({ busy: true, error: "", message: "" });
     try {
       await postAddMember(http, id, handle, signal, userId.trim());

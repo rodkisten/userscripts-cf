@@ -12,7 +12,10 @@ import type { ReactElement } from "react";
 
 const EXCLUDE_SELF = "[data-x2-root]";
 function start(ctx: ScriptContext): () => void {
-  if (!ctx.ui?.mountReact) throw new Error("X2 requires the shared React mount");
+  if (!ctx.ui?.mountReact) {
+    throw new Error("X2 requires the shared React mount");
+  }
+
   const ui = ctx.ui;
   const state = createX2State();
   const runtime = new FeatureRuntime(window, null, (id, error) => {
@@ -55,9 +58,15 @@ function start(ctx: ScriptContext): () => void {
     const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
     const nodes = document.querySelectorAll<HTMLAnchorElement>("a[href*='/lists/']");
     for (const anchor of nodes) {
-      if (anchor.closest(EXCLUDE_SELF)) continue;
+      if (anchor.closest(EXCLUDE_SELF)) {
+        continue;
+      }
+
       const id = listFromHref(anchor.href, location.origin);
-      if (!id) continue;
+      if (!id) {
+        continue;
+      }
+
       const candidate =
         anchor.querySelector("[dir='auto']")?.textContent?.trim() || anchor.textContent?.trim() || "";
       const label = candidate
@@ -111,11 +120,17 @@ function start(ctx: ScriptContext): () => void {
       feature.onDispose(mounted("profile", profileHost, <X2Trigger state={state} profile />));
       let scheduled = false;
       const scan = () => {
-        if (feature.signal.aborted || scheduled) return;
+        if (feature.signal.aborted || scheduled) {
+          return;
+        }
+
         scheduled = true;
         queueMicrotask(() => {
           scheduled = false;
-          if (feature.signal.aborted) return;
+          if (feature.signal.aborted) {
+            return;
+          }
+
           rememberVisibleLists();
           const home = document.querySelector<HTMLElement>("[data-testid='AppTabBar_Home_Link']");
           const nav = home?.closest("nav") || document.querySelector("nav[role='navigation']");
@@ -131,10 +146,19 @@ function start(ctx: ScriptContext): () => void {
             "[data-testid='primaryColumn'] [data-testid='UserName']",
           );
           if (handle && username && !username.closest("article")) {
-            if (!profileHost.isConnected || profileHost.previousElementSibling !== username)
+            if (!profileHost.isConnected || profileHost.previousElementSibling !== username) {
+
               username.after(profileHost);
-            if (!state.get().open) state.patch({ activeUser: handle });
-          } else profileHost.remove();
+
+            }
+
+            if (!state.get().open) {
+              state.patch({ activeUser: handle });
+            }
+
+          } else {
+            profileHost.remove();
+          }
         });
       };
       const unobserve = observeFeatureDom(document, scan);
@@ -148,13 +172,20 @@ function start(ctx: ScriptContext): () => void {
   void ctx.storage
     .get("x2.lists.v1", [])
     .then((saved) => {
-      if (ctx.signal.aborted || !Array.isArray(saved)) return;
+      if (ctx.signal.aborted || !Array.isArray(saved)) {
+        return;
+      }
+
       const validated = saved.filter((row): row is X2List =>
         Boolean(
           row && typeof row === "object" && LIST_ID.test(String(row.id)) && typeof row.name === "string",
         ),
       );
-      if (validated.length && !state.get().lists.length) state.patch({ lists: validated.slice(-250) });
+
+      if (validated.length && !state.get().lists.length) {
+        state.patch({ lists: validated.slice(-250) });
+      }
+
     })
     .catch(() => {});
   return stop;
@@ -164,7 +195,10 @@ export default {
   init(ctx: ScriptContext) {
     if (document.readyState === "loading") {
       const launch = () => {
-        if (!ctx.signal.aborted) start(ctx);
+        if (!ctx.signal.aborted) {
+          start(ctx);
+        }
+
       };
       ctx.listen(document, "DOMContentLoaded", launch, { once: true });
       return;

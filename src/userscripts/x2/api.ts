@@ -25,13 +25,17 @@ export function listFromHref(href: string, origin: string): string | null {
   }
 }
 export function profileFromPath(path: string): string | null {
-  const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/);
+  const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/); 
   const reserved =
     /^(?:home|explore|search|i|messages|notifications|settings|lists|compose|login|signup|bookmarks|premium|communities|jobs)$/i;
+
   return match && !reserved.test(match[1]) ? match[1] : null;
 }
 export function searchHref(listId: string): string {
-  if (!LIST_ID.test(listId)) throw new Error("ID de lista inválido.");
+  if (!LIST_ID.test(listId)) {
+    throw new Error("ID de lista inválido.");
+  }
+
   return "/search?" + new URLSearchParams({ q: "list:" + listId, src: "typed_query", f: "live" });
 }
 
@@ -65,7 +69,10 @@ export async function postAddMember(
     throw new Error("Lista ou usuário inválido.");
   }
   const token = csrf();
-  if (!token) throw new Error("Cookie CSRF ct0 indisponível. Entre no X antes de adicionar.");
+  if (!token) {
+    throw new Error("Cookie CSRF ct0 indisponível. Entre no X antes de adicionar.");
+  }
+
   const graphql = Boolean(userId);
   const path = graphql
     ? `${API_ROOT}graphql/${GRAPHQL_ADD_ID}/ListAddMember`
@@ -100,7 +107,7 @@ export async function postAddMember(
   if (!response.ok || error) {
     throw new Error(
       error ||
-        `X HTTP ${response.status}. A sessão pode exigir o Bearer nativo; nenhuma alteração foi confirmada.`,
+        `X HTTP ${response.status}. A sessão pode exigir o Bearer [REDACTED]; nenhuma alteração foi confirmada.`,
     );
   }
   if (!data || typeof data !== "object" || (graphql && !("data" in data))) {

@@ -29,7 +29,10 @@ export function createX2State() {
   const listeners = new Set<() => void>();
   const disposeStore = data.subscribe(() => {
     version++;
-    for (const listener of [...listeners]) listener();
+    for (const listener of [...listeners]) {
+      listener();
+    }
+
   });
   return {
     data,
