@@ -240,8 +240,12 @@ export function InspektorPanel({ store }: { store: InspektorStore }) {
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return entries.filter((entry) => {
-      if (normalized && !getSearchableText(entry).includes(normalized)) return false;
-      if (tab !== "runtime") return true;
+      if (normalized && !getSearchableText(entry).includes(normalized)) {
+        return false;
+      }
+      if (tab !== "runtime") {
+        return true;
+      }
       const detail = readRuntimeDiagnostic(
         entry.diagnostic ?? (Array.isArray(entry.args) ? entry.args[0] : null),
       );

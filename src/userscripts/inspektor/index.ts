@@ -141,7 +141,9 @@ export default {
 
     const getRecords = (channel: "console" | "network" | "runtime"): readonly InspectorEvent[] => {
       if (channel === "runtime") {
-        if (cachedRuntime.rev !== revision) cachedRuntime = { rev: revision, items: runtimeEvents.values() };
+        if (cachedRuntime.rev !== revision) cachedRuntime = { rev: revision, items: runtimeEvents.values() {
+          };
+        }
         return cachedRuntime.items;
       }
       if (channel === "console") {
@@ -281,7 +283,9 @@ export default {
     const seenDiagnostics = new Set<string>();
     const acceptDiagnostic = (value: unknown) => {
       const detail = readRuntimeDiagnostic(value);
-      if (!detail) return;
+      if (!detail) {
+        return;
+      }
       const key = JSON.stringify([
         detail.script,
         detail.source,
@@ -294,9 +298,13 @@ export default {
         detail.stack,
         detail.count,
       ]);
-      if (seenDiagnostics.has(key)) return;
+      if (seenDiagnostics.has(key)) {
+        return;
+      }
       seenDiagnostics.add(key);
-      if (seenDiagnostics.size > 800) seenDiagnostics.delete(seenDiagnostics.values().next().value!);
+      if (seenDiagnostics.size > 800) {
+        seenDiagnostics.delete(seenDiagnostics.values().next().value!);
+      }
       const entry = {
         kind: "runtime-diagnostic",
         level:
@@ -319,12 +327,18 @@ export default {
     }) as EventListener);
     ctx.listen(document, "rod-diagnostics:replay", ((event: CustomEvent) => {
       try {
-        if (typeof event.detail !== "string" || event.detail.length > 12_000_000) return;
+        if (typeof event.detail !== "string" || event.detail.length > 12_000_000) {
+          return;
+        }
         const records = JSON.parse(event.detail);
-        if (!Array.isArray(records)) return;
+        if (!Array.isArray(records)) {
+          return;
+        }
         for (const record of records.slice(-400)) {
           try {
-            if (typeof record === "string") acceptDiagnostic(JSON.parse(record));
+            if (typeof record === "string") {
+              acceptDiagnostic(JSON.parse(record));
+            }
           } catch {}
         }
       } catch {}
