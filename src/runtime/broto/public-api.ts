@@ -107,3 +107,5 @@ export {
   type FeaturePriority,
   type FeatureState,
 } from "@/runtime/broto/lifecycle.js";
+export { FeatureRuntime, type RouteFeature } from "@/runtime/broto/feature-runtime.js";
+export { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
