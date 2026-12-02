@@ -82,6 +82,10 @@ export class FeatureRuntime {
     this.reconcile();
   }
 
+  refresh(): void {
+    this.reconcile();
+  }
+
   private updateDomObserver(): void {
     const needed =
       !!this.unsubscribe && [...this.definitions.values()].some((feature) => feature.scope === "element");

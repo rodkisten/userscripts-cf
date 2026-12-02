@@ -543,7 +543,8 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       scope: "element",
       priority: "visible",
       selector: NATIVE_X_SELECTORS.nativeTweets,
-      match: (url) => url.pathname === "/search",
+      match: (url) =>
+        readerEnabled && document.visibilityState === "visible" && url.pathname === "/search",
       routeKey: (url) => url.pathname + url.search,
       setup(feature) {
         const article = feature.element;
@@ -578,11 +579,18 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
     }
     const stopNavigation = observeNavigation(window, () => {
       readerEnabled = false;
+      readerRuntime.refresh();
       disposeReader();
       disposeBookmarkMenus();
     });
     const visibilityChanged = () => {
-      if (document.visibilityState !== "visible") disposeReader();
+      if (document.visibilityState !== "visible") {
+        readerEnabled = false;
+        readerRuntime.refresh();
+        disposeReader();
+        return;
+      }
+      scan(true);
     };
     document.addEventListener("visibilitychange", visibilityChanged);
     Studio.ctx?.onDispose(() => {
@@ -742,6 +750,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
 
       readerEnabled = Boolean(current && [SORT_MODES.live, SORT_MODES.top].includes(current.sort as any));
       if (!readerEnabled) disposeReader();
+      readerRuntime.refresh();
       if (!current || ![SORT_MODES.live, SORT_MODES.top].includes(current.sort as any)) {
         for (const article of Studio.dom.nodes(XDOM.tweet)) {
           if (!(article instanceof HTMLElement)) {

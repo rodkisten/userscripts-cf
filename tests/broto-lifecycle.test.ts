@@ -239,6 +239,45 @@ describe("integrated feature runtime", () => {
     }
   });
 
+  it("refreshes externally gated element features after suspension", async () => {
+    const win = new HappyWindow({ url: "https://example.test/search?q=broto" });
+    const runtime = new FeatureRuntime(win as unknown as Window, null);
+    const setup = vi.fn(() => cleanup);
+    const cleanup = vi.fn();
+    let enabled = false;
+    try {
+      const article = win.document.createElement("article");
+      win.document.body.append(article);
+      runtime.register({
+        id: "reader",
+        scope: "element",
+        selector: "article",
+        match: () => enabled,
+        setup,
+      });
+      runtime.start();
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      expect(setup).not.toHaveBeenCalled();
+
+      enabled = true;
+      runtime.refresh();
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      expect(setup).toHaveBeenCalledTimes(1);
+
+      enabled = false;
+      runtime.refresh();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+
+      enabled = true;
+      runtime.refresh();
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      expect(setup).toHaveBeenCalledTimes(2);
+    } finally {
+      runtime.dispose();
+      await win.happyDOM.close();
+    }
+  });
+
   it("cancels queued route work and isolates a failed dependency", async () => {
     vi.useFakeTimers();
     const win = fakeWindow();
