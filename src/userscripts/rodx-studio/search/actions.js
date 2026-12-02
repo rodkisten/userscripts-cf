@@ -5,13 +5,14 @@ import { QueryEngine, compileQuery, hrefFor } from "./query-compiler.js";
 import { importNativeSearch } from "./query-parser.js";
 import { synchronizeDraftForSave } from "./validation.js";
 import { uid } from "../shared/text.js";
-import { state } from "../state/deck.js";
+import { getDeckState } from "../state/deck.js";
 import { saveState } from "../storage/persistence.js";
 import { normalizedSearch } from "../storage/persistence.js";
 import { repaint } from "../ui/dock.tsx";
 import { blankDraft, currentSearch, inspectNativeQuery, renderRoot } from "../ui/search-workbench.tsx";
 
 export function newDraft() {
+  const state = getDeckState();
   state.saveError = "";
   state.rawDirty = false;
   state.editingId = null;
@@ -24,6 +25,7 @@ export function newDraft() {
 }
 
 export function captureCurrent() {
+  const state = getDeckState();
   state.saveError = "";
   state.rawDirty = false;
   const current = currentSearch();
@@ -55,6 +57,7 @@ export function captureCurrent() {
 }
 
 export function editSearch(id) {
+  const state = getDeckState();
   state.saveError = "";
   state.rawDirty = false;
   const search = state.searches.find((s) => s.id === id);
@@ -82,6 +85,7 @@ export function editSearch(id) {
 }
 
 export function getPreviewQuery() {
+  const state = getDeckState();
   if (!state.draft) {
     throw new Error("Nenhuma pesquisa em edição.");
   }
@@ -99,6 +103,7 @@ export function getPreviewQuery() {
 }
 
 export async function saveDraft() {
+  const state = getDeckState();
   if (!state.account) {
     throw new Error("Conta não identificada.");
   }
@@ -162,6 +167,7 @@ export async function saveDraft() {
 }
 
 export async function actionForSearch(action, id) {
+  const state = getDeckState();
   if (!state.account) {
     throw new Error("Conta não identificada.");
   }
