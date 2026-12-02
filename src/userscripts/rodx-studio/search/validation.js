@@ -4,7 +4,7 @@ import { compileBlockTerm, compileBlockTree, copyFields, emptyBlockTree } from "
 import { diagnosticSpans } from "./highlight.tsx";
 import { QueryEngine, compileQuery } from "./query-compiler.js";
 import { parseQueryBlocks } from "./query-parser.js";
-import { state } from "../state/deck.js";
+import { getDeckState } from "../state/deck.js";
 
 export function canonicalizeQuery(source) {
   const raw = String(source || "").trim();
@@ -43,6 +43,7 @@ throw new Error("A query ficou vazia após normalização.");
 }
 
 export function synchronizeDraftForSave() {
+  const state = getDeckState();
   if (!state.draft) {
 throw new Error("Nenhuma pesquisa em edição.");
 }
