@@ -15,7 +15,7 @@
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
-import { build } from "vite";
+import { build, transformWithOxc } from "vite";
 
 import { instrumentErrorsPlugin } from "./instrument-errors.mjs";
 import { inspectReactRootCalls } from "./react-root-audit.mjs";
@@ -503,7 +503,18 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // compileTarget formata o userscript montado uma única vez por target.
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   // Preserve the bundler's original string escapes across userscript manager injection.
-  const bundled = cssPrelude + chunk.code;
+  let bundled = cssPrelude + chunk.code;
+  // Compact only the page-world payload after linking. It is serialized as a
+  // JavaScript string by the sandbox installer, so source whitespace is costly.
+  // Leave the sandbox runtime untouched to preserve application readability.
+  if (process.env.ROD_COMPACT_PAGE === "1" && options.world === "page") {
+    const compact = await transformWithOxc(bundled, "runtime-page.js", {
+      target: "safari15",
+      minify: { compress: false, mangle: false, whitespace: true },
+      sourcemap: false,
+    });
+    bundled = compact.code;
+  }
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;

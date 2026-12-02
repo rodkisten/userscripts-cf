@@ -277,6 +277,7 @@ export async function compileTarget(target, context) {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
         release: { id: target.id, version: target.version, manifestURL: `${baseURL}/manifest.json` },
         catalog,
+        world,
         vendorPlan: world === "sandbox" ? vendorPlan : pageVendorPlan,
         features,
         paths,
