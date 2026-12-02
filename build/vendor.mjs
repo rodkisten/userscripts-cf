@@ -20,12 +20,12 @@ export function groupVendorImports(imports) {
   ];
 }
 
-export function createVendorPlan({ editor = false } = {}) {
+export function createVendorPlan({ editor = false, typescript = false } = {}) {
   const imports = new Set();
   return {
     imports,
     external(id) {
-      if (!allowed.test(id) && !(editor && editorPackage.test(id))) return false;
+      if (!allowed.test(id) && !(editor && editorPackage.test(id)) && !(typescript && id === "typescript")) return false;
       imports.add(id);
       return true;
     },
@@ -93,6 +93,7 @@ export async function publishVendors(root, out, baseURL, plan) {
               minify: true,
               sourcemap: false,
               lib: { entry: "rod-vendor-entry", name, formats: ["iife"] },
+              rollupOptions: { output: { inlineDynamicImports: true } },
             },
           });
           const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
