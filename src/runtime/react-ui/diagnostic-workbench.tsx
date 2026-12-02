@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
@@ -47,6 +47,10 @@ export function DiagnosticWorkbench({
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
+  const [scrollTop, setScrollTop] = useState(0);
+  const [frozen, setFrozen] = useState<Entry[] | null>(null);
+  const [copyStatus, setCopyStatus] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"stack" | "payload" | "response" | "context">("stack");
   const entries = useMemo<Entry[]>(() => {
     const persisted: Entry[] = records.map((item) => ({
@@ -75,11 +79,13 @@ export function DiagnosticWorkbench({
     }));
     return [...current, ...persisted].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 250);
   }, [records, live]);
-  const visible = entries.filter(
+  const visible = (frozen ?? entries).filter(
     (item) =>
       (filter === "all" || item.kind === filter) &&
       (item.message + " " + item.source + " " + item.script).toLowerCase().includes(search.toLowerCase()),
   );
+  const rowHeight = 84;
+  const start = Math.max(0, Math.floor(scrollTop / rowHeight) - 4);
   const active = visible.find((item) => item.id === selected) ?? visible[0];
   const code = !active
     ? ""
@@ -123,13 +129,21 @@ export function DiagnosticWorkbench({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <div className="devtools-list">
+      <div className="devtools-actions">
+        <Button size="sm" variant="outline" onClick={() => { setFrozen(null); setScrollTop(0); if (listRef.current) listRef.current.scrollTop = 0; }}>Atualizar logs{frozen ? ` (${entries.length})` : ""}</Button>
+        <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(entries.map((entry) => safeDiagnosticText(entry)).join("\n\n")).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar todos</Button>
+        <small role="status">{copyStatus}</small>
+      </div>
+      <div className="devtools-list" ref={listRef} style={{height: 252, overflowY: "auto", overflowAnchor: "none"}} onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop); if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries); }}>
+        <div style={{height: start * rowHeight, flexShrink: 0}} />
         {!visible.length && <p className="devtools-muted">Nenhum evento encontrado.</p>}
-        {visible.slice(0, 80).map((item) => (
+        {visible.slice(start, start + 12).map((item) => (
           <button
             key={item.id}
+            style={{height: rowHeight, minHeight: rowHeight, overflow: "hidden", flexShrink: 0, margin: 0}}
             type="button"
             onClick={() => {
+              setFrozen((previous) => previous ?? entries);
               setSelected(item.id);
               setTab("stack");
             }}
@@ -145,6 +159,7 @@ export function DiagnosticWorkbench({
             <small>×{item.count}</small>
           </button>
         ))}
+        <div style={{height: Math.max(0, visible.length - start - 12) * rowHeight, flexShrink: 0}} />
       </div>
       {active && (
         <div className="devtools-detail">

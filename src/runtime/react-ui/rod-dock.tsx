@@ -150,8 +150,8 @@ const css = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 30px;
+    width: 52px;
+    height: 44px;
     padding: 0 2px 0 4px;
     border: 1px solid var(--rd-glass-border);
     border-right: 0;
@@ -160,7 +160,9 @@ const css = `
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
     color: rgba(250, 250, 250, 0.9);
-    font-size: 11px;
+    font-size: 23px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
     box-shadow: var(--rd-shadow-launcher);
     opacity: 0.92;
@@ -788,7 +790,7 @@ export function installRodDock({
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.textContent = "☰";
+  launcher.textContent = "165"; // Preview branch identifier; replace with build metadata before merge.
   launcher.setAttribute("aria-label", "Abrir Rod Dock");
 
   let savedPosition = NaN;
