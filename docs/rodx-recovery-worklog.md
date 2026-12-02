@@ -31,3 +31,7 @@ No functionality intentionally removed. No build or browser verification yet.
 - [ ] Dynamic selectors, element receivers, closest and optional chains: preserve evaluation order, receiver binding and short-circuiting.
 - [ ] Verify Inspector accepts and displays lifecycle events, including events emitted before Inspector startup.
 - [ ] Run compiler tests, typecheck, build and measure raw distribution. No browser mount or size success claimed.
+
+## RodVendor experiment
+
+Opt-in sandbox-only externalization: ROD_VENDOR=1, ROD_VENDOR_EDITOR=1, ROD_VENDOR_TYPESCRIPT=1. Page world stays bundled. Vendors use content-addressed IIFEs and generated @require metadata. Run pnpm test:vendor, then the experimental build and pnpm bundle:sizes. The 6 MB budget applies to the main standalone file, not total installation bytes. Safari compatibility, editor identity across all resolved versions, hosting retention, and full build results remain unverified.
