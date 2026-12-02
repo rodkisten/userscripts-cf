@@ -31,6 +31,8 @@ export class FeatureRuntime {
     if (parent) parent.cleanups.push(() => this.dispose());
   }
 
+  get diagnostics() { return this.registry.diagnostics; }
+
   register(feature: RouteFeature): () => void {
     if (this.closed || this.definitions.has(feature.id) || !feature.id.trim()) throw new Error("Invalid feature: " + feature.id);
     if (feature.scope === "element" && !feature.selector) throw new Error("Element scope requires a selector");

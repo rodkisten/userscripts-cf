@@ -1,4 +1,5 @@
 import { createOwnerScope, getOwner, onOwnerCleanup } from "@/runtime/broto/owner.js";
+import { FeatureJournal, type FeatureDiagnostic } from "@/runtime/broto/feature-diagnostics.js";
 import type { Owner, OwnerScope } from "@/runtime/broto/types.js";
 
 export type FeatureScope = "global" | "route" | "element" | "interaction";
@@ -27,6 +28,8 @@ interface Activation {
   scope: OwnerScope;
   cleanups: Cleanup[];
   ready: Promise<void>;
+  generation: number;
+  started: number;
 }
 
 interface Entry {
@@ -38,6 +41,8 @@ interface Entry {
 export class FeatureRegistry {
   private readonly entries = new Map<string, Entry>();
   private closed = false;
+  private generation = 0;
+  readonly diagnostics = new FeatureJournal();
 
   constructor(
     private readonly parent: Owner | null = getOwner(),
@@ -54,6 +59,7 @@ export class FeatureRegistry {
     }
     const entry: Entry = { definition: { ...definition }, state: "registered" };
     this.entries.set(definition.id, entry);
+    this.emit(entry, "registered", 0);
     return () => {
       if (this.entries.get(definition.id) !== entry) return;
       this.entries.delete(definition.id);
@@ -72,11 +78,12 @@ export class FeatureRegistry {
     }
     if (entry.activation) return entry.activation.ready;
     const controller = new AbortController();
-    const scope = createOwnerScope({ parent: this.parent, name: "feature:" + id });
-    const activation: Activation = { controller, scope, cleanups: [], ready: Promise.resolve() };
+    const scope = createOwnerScope({ parent: this.parent, name: "feature:" + id, onError: (error) => { this.report(id, error); return true; } });
+    const activation: Activation = { controller, scope, cleanups: [], ready: Promise.resolve(), generation: ++this.generation, started: performance.now() };
     entry.activation = activation;
-    scope.run(() => onOwnerCleanup(() => this.stop(entry, activation)));
+    scope.run(() => onOwnerCleanup(() => this.stop(entry, activation, true)));
     entry.state = "initializing";
+    this.emit(entry, "initializing", activation.generation);
     const context: FeatureContext = {
       signal: controller.signal,
       owner: scope.owner,
@@ -91,11 +98,17 @@ export class FeatureRegistry {
       try {
         const cleanup = await scope.run(() => entry.definition.setup(context));
         if (typeof cleanup === "function") context.onDispose(cleanup);
-        if (entry.activation === activation) entry.state = "active";
+        if (entry.activation === activation) {
+          entry.state = "active";
+          const duration = performance.now() - activation.started;
+          this.emit(entry, "ready", activation.generation, duration);
+          if (duration >= 50) this.emit(entry, "slow", activation.generation, duration);
+        }
       } catch (error) {
         if (entry.activation !== activation) return;
         this.stop(entry, activation);
         entry.state = "failed";
+        this.emit(entry, "failed", activation.generation, performance.now() - activation.started);
         this.report(id, error);
         throw error;
       }
@@ -115,15 +128,22 @@ export class FeatureRegistry {
     this.entries.clear();
   }
 
-  private stop(entry: Entry, expected = entry.activation): void {
+  private stop(entry: Entry, expected = entry.activation, fromOwner = false): void {
     if (!expected || entry.activation !== expected) return;
     entry.activation = undefined;
     entry.state = "dormant";
+    const started = performance.now();
+    const cleanupCount = expected.cleanups.length;
     expected.controller.abort();
     for (const cleanup of expected.cleanups.splice(0).reverse()) {
       this.clean(entry.definition.id, cleanup);
     }
-    expected.scope.dispose();
+    if (!fromOwner) expected.scope.dispose();
+    this.emit(entry, "disposed", expected.generation, performance.now() - started, cleanupCount);
+  }
+
+  private emit(entry: Entry, phase: FeatureDiagnostic["phase"], generation: number, durationMs?: number, cleanupCount?: number): void {
+    this.diagnostics.record({ id: entry.definition.id, scope: entry.definition.scope, priority: entry.definition.priority ?? "interactive", phase, generation, time: Date.now(), durationMs, cleanupCount });
   }
 
   private clean(id: string, cleanup: Cleanup): void {

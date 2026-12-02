@@ -1,9 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
+import { FeatureJournal } from "../src/runtime/broto/feature-diagnostics.js";
 import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
 import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("feature journal", () => {
+  it("bounds history and isolates failing subscribers", () => {
+    const journal = new FeatureJournal();
+    const listener = vi.fn();
+    journal.subscribe(() => { throw new Error("observer"); });
+    const unsubscribe = journal.subscribe(listener);
+    for (let i = 0; i < 300; i++) journal.record({ id: "feature", scope: "global", priority: "idle", phase: "ready", generation: i, time: i });
+    expect(journal.snapshot()).toHaveLength(256);
+    expect(journal.snapshot()[0]?.generation).toBe(44);
+    expect(listener).toHaveBeenCalledTimes(300);
+    unsubscribe();
+  });
+});
 
 describe("feature scheduler", () => {
   it("preempts pending idle work and cancels disposed jobs", () => {
