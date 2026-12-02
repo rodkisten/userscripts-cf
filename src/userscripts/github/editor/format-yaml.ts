@@ -18,10 +18,12 @@ const pendingPlugins = new Map<ParserPlugin, Promise<Plugin>>();
 function loadPlugin(name: ParserPlugin): Promise<Plugin> {
   const existing = pendingPlugins.get(name);
   if (existing) return existing;
-  const pending = loaders[name]().then((plugin) => plugin as Plugin).catch((error) => {
-    pendingPlugins.delete(name);
-    throw error;
-  });
+  const pending = loaders[name]()
+    .then((plugin) => plugin as Plugin)
+    .catch((error) => {
+      pendingPlugins.delete(name);
+      throw error;
+    });
   pendingPlugins.set(name, pending);
   return pending;
 }
