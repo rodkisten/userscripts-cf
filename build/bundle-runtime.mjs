@@ -448,7 +448,14 @@ export async function bundleRuntime(root, definitions, options = {}) {
       build: {
         write: false,
         lib: { entry: "userscripts-cf-entry" },
-        ...(options.vendorPlan ? { rollupOptions: { external: options.vendorPlan.external, output: { globals: options.vendorPlan.globals } } } : {}),
+        ...(options.vendorPlan
+          ? {
+              rollupOptions: {
+                external: options.vendorPlan.external,
+                output: { globals: options.vendorPlan.globals },
+              },
+            }
+          : {}),
       },
     });
   } finally {
