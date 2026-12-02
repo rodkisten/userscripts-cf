@@ -79,7 +79,9 @@ export async function publishVendors(root, out, baseURL, plan) {
                   }
                 },
                 resolveId(source) {
-                  return source === entryPath || source === "rod-vendor-entry.mjs" || source === entry ? entry : null;
+                  return source === entryPath || source === "rod-vendor-entry.mjs" || source === entry
+                    ? entry
+                    : null;
                 },
                 load(source) {
                   if (source === entry)
