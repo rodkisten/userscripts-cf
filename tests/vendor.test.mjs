@@ -7,7 +7,7 @@ describe("page runtime source preservation", () => {
     const source = readFileSync(new URL("../build/bundle-runtime.mjs", import.meta.url), "utf8");
     expect(source).not.toContain("ROD_COMPACT_PAGE");
     expect(source).not.toContain("rod-compact-page-entry");
-    expect(source).toContain("const bundled = cssPrelude + chunk.code;");
+    expect(source).toContain("let bundled = cssPrelude + chunk.code;");
   });
   it("keeps local banners independently from dependencies", () => {
     const source = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8");
