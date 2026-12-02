@@ -71,7 +71,7 @@ it("makes TypeScript externalization explicit", () => {
   expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(true);
 });
 
-import { formatDocument, formatterPlugins, supportsFormatting } from "../src/userscripts/github/editor/format-yaml.ts";
+import { formatDocument, formatterPlugins, supportsFormatting } from "@/userscripts/github/editor/format-yaml.ts";
 
 describe("formatter parser resolution", () => {
   it("selects only required parsers for simple formats", () => {
