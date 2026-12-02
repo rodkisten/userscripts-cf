@@ -8,7 +8,7 @@ export function getDeckState() {
   if (!deck) {
     throw new Error("RodX deck state has not been initialized");
   }
-  return useRuntime().state.deck;
+  return useRuntime().slice("deck", {});
 }
 
 export function initializeDeckState() {
