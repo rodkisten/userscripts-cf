@@ -1,3 +1,4 @@
+import { FeatureRuntime } from "@/runtime/broto/feature-runtime.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
@@ -397,26 +398,16 @@ export function initializeDeckScrollChrome(): ScrollChromeController {
       }
     }
 
-    window.addEventListener(
-      "scroll",
-      () => {
-        request();
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(settle, RUNTIME_LIMITS.layoutChrome.settleDelayMs);
-      },
-      {
-        passive: true,
-      },
-    );
+    const handleScroll = (): void => {
+      request();
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, RUNTIME_LIMITS.layoutChrome.settleDelayMs);
+    };
 
-    window.addEventListener("resize", request, {
-      passive: true,
-    });
-
-    document.addEventListener("focusin", () => {
+    const handleFocus = (): void => {
       setHidden(false);
       request();
-    });
+    };
 
     function scan(): void {
       const now = Date.now();
@@ -426,6 +417,46 @@ export function initializeDeckScrollChrome(): ScrollChromeController {
       }
       request();
     }
+
+    function disposeChrome(): void {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      clearTimeout(settleTimer);
+      settleTimer = undefined;
+      clearActive();
+      portal?.remove();
+      portal = undefined;
+      for (const node of chrome) {
+        delete node.dataset[DATA_ATTRS.rodxChrome];
+        node.style.removeProperty("--rodx-chrome-rise");
+      }
+      chrome.clear();
+      setHidden(false);
+      document.documentElement.style.removeProperty("--rodx-chrome-offset");
+      document.documentElement.style.removeProperty("--rodx-bar-bg");
+      document.documentElement.style.removeProperty("--rodx-bar-fg");
+    }
+
+    const runtime = new FeatureRuntime(window);
+    runtime.register({
+      id: "rodx.scroll-chrome",
+      scope: "global",
+      priority: "interactive",
+      setup(feature) {
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        window.addEventListener("resize", request, { passive: true });
+        document.addEventListener("focusin", handleFocus);
+        feature.onDispose(() => {
+          window.removeEventListener("scroll", handleScroll);
+          window.removeEventListener("resize", request);
+          document.removeEventListener("focusin", handleFocus);
+          disposeChrome();
+        });
+        scan();
+      },
+    });
+    Studio.ctx?.onDispose(() => runtime.dispose());
+    runtime.start();
 
     return Object.freeze({
       scan,
