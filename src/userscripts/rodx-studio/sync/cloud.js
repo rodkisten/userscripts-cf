@@ -314,7 +314,12 @@ export function initializeDeckCloudSync() {
       }
       try {
         const remote = await request("GET", `/snapshot?account=${encodeURIComponent(account)}`);
-        if (signal.aborted || !remote || state.account !== account || state.accountGeneration !== generation) {
+        if (
+          signal.aborted ||
+          !remote ||
+          state.account !== account ||
+          state.accountGeneration !== generation
+        ) {
           return;
         }
         revision.set(account, remote.revision);
