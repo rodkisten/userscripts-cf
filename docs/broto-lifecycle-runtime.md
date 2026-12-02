@@ -80,6 +80,14 @@ Non-goals: rewriting Broto reactivity, changing existing userscript behavior, re
 
 The branch-only workflow `.github/workflows/broto-lifecycle-temporary.yml` runs on every push to `feat/broto-lifecycle-runtime`, including draft PR development. It cancels superseded runs and checks lifecycle, related runtime/store tests and TypeScript without formatting, commits or deployment. Remove the temporary workflow before merging PR #161. Manual dispatch is available if GitHub recognizes the workflow on the default branch; branch pushes are the primary trigger.
 
+## DOM and Inspektor hardening (2026-12-02)
+
+- The shared document MutationObserver batches child-list and attribute changes. `IncrementalElements` caches matching elements per feature and updates the cache from added/removed subtrees. Simple selectors do not re-query the document on ordinary mutations; attribute changes to an ancestor rescan descendants only when the selector depends on ancestry.
+- Moves within the same mutation batch retain element identity. Removed nodes are discarded after checking final connectivity. Complex structural selectors (`:has`, positional siblings, `:empty`, and sibling combinators) intentionally fall back to a conservative full query on relevant mutations.
+- The Inspektor launcher and React panel use separate nonmodal manual-popover surfaces, each attached directly to `document.documentElement` with a maximum-z-index fallback. The panel stays in the shared React portal runtime and has its own isolated ShadowRoot stylesheet. The launcher restores its dragged position and a document observer reattaches a detached surface.
+- Top Layer is not an absolute guarantee against later native dialogs, browser chrome, fullscreen or user-agent restrictions. Later competing entries trigger best-effort promotion; user testing in Safari/Tampermonkey remains required.
+- The focused suite now exercises DOM mutation/reparenting, ancestor attributes, observer-driven element activation/disposal and Inspektor host self-repair using happy-dom. Explicit ShadowRoot feature subscriptions and native Safari integration are separate follow-ups.
+
 ## Working log
 
 - 2026-12-02: RFC created on a fresh branch from main. Recovery PR #160 was subsequently merged by the maintainer. PR #161 is synchronized with main and builds on those fixes.
