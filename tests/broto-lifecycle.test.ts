@@ -8,6 +8,7 @@ import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { IncrementalElements, ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+import { mountInspectorBroto, type InspectorHostLifecycle, type InspectorPanelLifecycle } from "../src/userscripts/inspektor/broto-runtime.js";
 
 describe("DOM hardening with a real DOM", () => {
   it("only scans added subtrees and preserves a moved element", async () => {
@@ -341,5 +342,90 @@ describe("FeatureRegistry", () => {
     expect(registry.state("test")).toBe("active");
     registry.dispose();
     expect(current).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("Inspektor on the Broto runtime", () => {
+  it("owns capture and panel independently across SPA navigation", async () => {
+    vi.useFakeTimers();
+    const win = fakeWindow();
+    const originalPush = win.history.pushState;
+    const abort = new AbortController();
+    const disposers: Array<() => void> = [];
+    const target = new EventTarget();
+    const onMessage = vi.fn();
+    const events: string[] = [];
+    let panel!: InspectorPanelLifecycle;
+    const setup = vi.fn((ctx: InspectorHostLifecycle, lifecycle: InspectorPanelLifecycle) => {
+      events.push("capture");
+      panel = lifecycle;
+      ctx.listen(target, "activity", onMessage);
+      ctx.onDispose(() => events.push("dispose-capture"));
+      lifecycle.setMount((feature) => {
+        events.push("panel");
+        feature.onDispose(() => events.push("dispose-panel"));
+      });
+    });
+    const ctx: InspectorHostLifecycle = {
+      signal: abort.signal,
+      onDispose: (cleanup) => disposers.push(cleanup),
+      listen: (node, type, callback, options) => node.addEventListener(type, callback, options),
+    };
+    const runtime = mountInspectorBroto(win, ctx, setup);
+    try {
+      await vi.runAllTimersAsync();
+      expect(setup).toHaveBeenCalledTimes(1);
+      target.dispatchEvent(new Event("activity"));
+      expect(onMessage).toHaveBeenCalledTimes(1);
+      expect(events).toEqual(["capture"]);
+
+      panel.open();
+      await vi.runAllTimersAsync();
+      expect(events).toEqual(["capture", "panel"]);
+      win.history.pushState(null, "", "/other");
+      await vi.runAllTimersAsync();
+      expect(setup).toHaveBeenCalledTimes(1);
+      expect(events).toEqual(["capture", "panel"]);
+
+      panel.close();
+      expect(events).toEqual(["capture", "panel", "dispose-panel"]);
+      panel.open();
+      await vi.runAllTimersAsync();
+      expect(events).toEqual(["capture", "panel", "dispose-panel", "panel"]);
+
+      abort.abort();
+      expect(events).toEqual(["capture", "panel", "dispose-panel", "panel", "dispose-panel", "dispose-capture"]);
+      expect(win.history.pushState).toBe(originalPush);
+      target.dispatchEvent(new Event("activity"));
+      expect(onMessage).toHaveBeenCalledTimes(1);
+      panel.open();
+      await vi.runAllTimersAsync();
+      expect(events).toHaveLength(6);
+    } finally {
+      disposers.forEach((cleanup) => cleanup());
+      runtime.dispose();
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not mount a capture or panel after host disposal before startup", async () => {
+    vi.useFakeTimers();
+    const win = fakeWindow();
+    const abort = new AbortController();
+    const setup = vi.fn();
+    const runtime = mountInspectorBroto(win, {
+      signal: abort.signal,
+      onDispose: () => {},
+      listen: (node: EventTarget, type: string, callback: EventListener) => node.addEventListener(type, callback),
+    }, setup);
+    try {
+      abort.abort();
+      await vi.runAllTimersAsync();
+      expect(setup).not.toHaveBeenCalled();
+    } finally {
+      runtime.dispose();
+      vi.useRealTimers();
+    }
   });
 });
