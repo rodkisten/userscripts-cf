@@ -1,3 +1,4 @@
+import { createInspectorTopLayer } from "@/userscripts/inspektor/top-layer.js";
 import { RingBuffer } from "@/shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "@/shared/inspector/structure";
 import {
@@ -641,6 +642,7 @@ export default {
     host.setAttribute("data-rod-inspektor-launcher", "");
     host.style.cssText =
       "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
+    const layer = createInspectorTopLayer(document, host);
     const shadow = host.attachShadow({ mode: "open" });
     const launcher = document.createElement("button");
     launcher.type = "button";
@@ -657,9 +659,7 @@ export default {
       host.style.bottom = "auto";
     };
     const attachLauncher = () => {
-      if (!ctx.signal.aborted && !host.isConnected) {
-        document.documentElement.append(host);
-      }
+      if (!ctx.signal.aborted) layer.ensure();
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
@@ -751,7 +751,7 @@ export default {
       stopXHR();
       stopConsole();
       hide();
-      host.remove();
+      layer.dispose();
       stylesOff();
       subscribers.clear();
     });

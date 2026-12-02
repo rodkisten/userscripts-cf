@@ -3,7 +3,7 @@ import { FeatureRuntime } from "../src/runtime/broto/feature-runtime.js";
 import { FeatureJournal } from "../src/runtime/broto/feature-diagnostics.js";
 import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
 import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
-import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
+import { IncrementalElements, ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
 
@@ -122,6 +122,20 @@ describe("visibility fallback", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("incremental DOM cache", () => {
+  it("retains one cached selection until invalidated", () => {
+    const querySelectorAll = vi.fn(() => [{ isConnected: true }] as unknown as NodeListOf<Element>);
+    const document = { querySelectorAll } as unknown as Document;
+    const cache = new IncrementalElements(document);
+    expect(cache.get("a", ".video").size).toBe(1);
+    expect(cache.get("a", ".video").size).toBe(1);
+    expect(querySelectorAll).toHaveBeenCalledTimes(1);
+    cache.clear("a");
+    cache.get("a", ".video");
+    expect(querySelectorAll).toHaveBeenCalledTimes(2);
   });
 });
 

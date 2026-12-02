@@ -2,7 +2,7 @@ import { FeatureRegistry, type FeatureDefinition } from "@/runtime/broto/lifecyc
 import { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
-import { ElementIdentity, observeFeatureDom } from "@/runtime/broto/feature-dom.js";
+import { ElementIdentity, IncrementalElements, observeFeatureDom } from "@/runtime/broto/feature-dom.js";
 import { whenVisible } from "@/runtime/broto/feature-visibility.js";
 import { getOwner } from "@/runtime/broto/owner.js";
 import type { Owner } from "@/runtime/broto/types.js";
@@ -23,11 +23,13 @@ export class FeatureRuntime {
   private unsubscribe?: () => void;
   private unsubscribeDom?: () => void;
   private readonly identities = new ElementIdentity();
+  private readonly elements: IncrementalElements;
   private domQueued = false;
   private closed = false;
 
   constructor(private readonly win: Window, parent: Owner | null = getOwner(), private readonly report: (id: string, error: unknown) => void = () => {}) {
     this.registry = new FeatureRegistry(parent, report);
+    this.elements = new IncrementalElements(win.document);
     if (parent) parent.cleanups.push(() => this.dispose());
   }
 
@@ -40,11 +42,13 @@ export class FeatureRuntime {
     if (feature.selector) this.win.document.querySelector(feature.selector);
     const definition = { ...feature, dependencies: [...(feature.dependencies ?? [])] };
     this.definitions.set(feature.id, definition);
+    this.elements.clear(feature.id);
     this.updateDomObserver();
     this.reconcile();
     return () => {
       if (this.definitions.get(feature.id) !== definition) return;
       this.definitions.delete(feature.id);
+      this.elements.clear(feature.id);
       this.demanded.delete(feature.id);
       this.updateDomObserver();
       this.reconcile(); 
@@ -53,7 +57,7 @@ export class FeatureRuntime {
 
   start(): void {
     if (this.closed || this.unsubscribe) return;
-    this.unsubscribe = observeNavigation(this.win, () => this.reconcile());
+    this.unsubscribe = observeNavigation(this.win, () => { this.elements.clear(); this.reconcile(); });
     this.updateDomObserver();
     this.reconcile();
   }
@@ -67,7 +71,8 @@ export class FeatureRuntime {
       this.unsubscribeDom?.();
       this.unsubscribeDom = undefined;
     } else if (!this.unsubscribeDom) {
-      this.unsubscribeDom = observeFeatureDom(this.win.document, () => {
+      this.unsubscribeDom = observeFeatureDom(this.win.document, (mutations) => {
+        this.elements.update([...this.definitions.values()].filter((feature) => feature.scope === "element").map((feature) => ({ id: feature.id, selector: feature.selector! })), mutations);
         if (this.domQueued) return;
         this.domQueued = true;
         queueMicrotask(() => {
@@ -87,7 +92,7 @@ export class FeatureRuntime {
         if ((feature.scope === "interaction" || feature.priority === "on-demand") && !this.demanded.has(id)) continue;
         if (feature.match && !feature.match(url)) continue;
         const ordered = resolveDependencies(feature, this.definitions);
-        const elements = feature.scope === "element" ? [...this.win.document.querySelectorAll(feature.selector!)] : [undefined];
+        const elements: readonly (Element | undefined)[] = feature.scope === "element" ? [...this.elements.get(feature.id, feature.selector!)] : [undefined];
         if (!elements.length) continue;
         for (const node of ordered) {
           const key = JSON.stringify(resolveDependencies(node, this.definitions).map((dep) => [dep.id, dep.routeKey?.(url) ?? ""]));
@@ -144,6 +149,7 @@ export class FeatureRuntime {
     this.registry.dispose();
     this.active.clear();
     this.definitions.clear();
+    this.elements.clear();
     this.demanded.clear();
   }
 }
