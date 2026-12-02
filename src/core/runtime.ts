@@ -657,6 +657,13 @@ export function createCoreRuntime(
       const parent = host.document.body || host.document.documentElement;
       if (!parent) throw new Error("Document root is not available");
 
+      // Reattach the owned host instead of discarding its shadow tree and portals.
+      if (uiHost && uiRoot) {
+        parent.append(uiHost);
+        reportLifecycle(definition.id, "ui.reattach", "Existing shadow host reattached");
+        return uiRoot;
+      }
+
       uiHost = host.document.createElement("div");
       uiHost.dataset[DATASET_UI_ATTR] = definition.id;
 
@@ -677,6 +684,7 @@ export function createCoreRuntime(
 
       uiRoot = uiHost.attachShadow({ mode: "open" });
       parent.append(uiHost);
+      reportLifecycle(definition.id, "ui.shadow", "Shadow root attached; connected=" + uiRoot.isConnected);
 
       onDispose(() => {
         uiHost?.remove();
@@ -1128,35 +1136,67 @@ export function createCoreRuntime(
     return resolvedContext;
   }
 
+  function reportLifecycle(script: string, source: string, message: string): void {
+    try {
+      host.document.dispatchEvent(
+        new host.CustomEvent("rod-diagnostics:event", {
+          detail: {
+            version: 1,
+            kind: "lifecycle",
+            script,
+            source,
+            message,
+            time: new Date().toISOString(),
+            url: host.location.origin + host.location.pathname,
+          },
+        }),
+      );
+    } catch {}
+  }
+
   async function reconcile(): Promise<void> {
     while (!closed) {
       const url = desiredURL;
       for (const [id, instance] of active) {
         if (permitted(instance.definition, url)) continue;
         active.delete(id);
-        await instance.context.dispose();
+        reportLifecycle(id, "module.dispose", "Module no longer matches route");
+        try {
+          await instance.context.dispose();
+        } catch (error) {
+          captureDiagnostic(error, "module.dispose", id, host);
+        }
       }
       for (const definition of definitions) {
         if (closed || desiredURL !== url) break;
         if (active.has(definition.id) || failures.get(definition.id) === url || !permitted(definition, url))
           continue;
-        const ctx = createContext(definition);
-        const runtimeScope = createScriptRuntimeScope(ctx as unknown as ScriptContext);
-        ctx.onDispose(() => runtimeScope.dispose());
+        reportLifecycle(definition.id, "module.init", "Starting module initialization");
+        let ctx: ReturnType<typeof createContext> | undefined;
         try {
+          const context = createContext(definition);
+          ctx = context;
+          reportLifecycle(definition.id, "module.context", "Script context created");
+          const runtimeScope = createScriptRuntimeScope(context as unknown as ScriptContext);
+          context.onDispose(() => runtimeScope.dispose());
           const cleanup = await runtimeScope.run(() =>
-            definition.module.init(ctx as unknown as ScriptContext),
+            definition.module.init(context as unknown as ScriptContext),
           );
           if (typeof cleanup === "function") ctx.onDispose(cleanup);
           if (closed || desiredURL !== url) await ctx.dispose();
           else {
             active.set(definition.id, { definition, context: ctx });
             failures.delete(definition.id);
+            reportLifecycle(definition.id, "module.ready", "Module initialization completed");
           }
         } catch (error: unknown) {
           captureDiagnostic(error, SOURCE_MODULE_INIT, definition.id, host);
-          await ctx.dispose();
           failures.set(definition.id, url);
+          try {
+            await ctx?.dispose();
+          } catch (cleanupError) {
+            captureDiagnostic(cleanupError, "module.cleanup", definition.id, host);
+          }
           console.error(`${LOG_TAG_SCRIPT_PREFIX}${definition.id}]`, error);
         }
       }

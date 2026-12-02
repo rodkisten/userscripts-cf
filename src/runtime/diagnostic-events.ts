@@ -2,10 +2,10 @@ export const RUNTIME_DIAGNOSTIC_EVENT = "rod-diagnostics:event";
 
 export type RuntimeDiagnosticDetail = {
   readonly version: 1;
-  readonly kind: "dom-miss" | "error";
+  readonly kind: "dom-miss" | "error" | "warning" | "lifecycle";
   readonly script: string;
   readonly source: string;
-  readonly operation?: "querySelector" | "querySelectorAll" | "closest";
+  readonly operation?: "querySelector" | "querySelectorAll" | "closest" | "getElementById";
   readonly selector?: string;
   readonly message?: string;
   readonly stack?: string;
@@ -19,7 +19,10 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
   const detail = value as Record<string, unknown>;
   if (
     detail.version !== 1 ||
-    (detail.kind !== "dom-miss" && detail.kind !== "error") ||
+    (detail.kind !== "dom-miss" &&
+      detail.kind !== "error" &&
+      detail.kind !== "warning" &&
+      detail.kind !== "lifecycle") ||
     typeof detail.script !== "string" ||
     detail.script.length > 200 ||
     typeof detail.source !== "string" ||
@@ -41,7 +44,8 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
     detail.operation !== undefined &&
     detail.operation !== "querySelector" &&
     detail.operation !== "querySelectorAll" &&
-    detail.operation !== "closest"
+    detail.operation !== "closest" &&
+    detail.operation !== "getElementById"
   ) {
     return null;
   }

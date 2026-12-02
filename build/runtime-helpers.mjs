@@ -25,8 +25,125 @@ function cacheKey(id, code) {
   return id + "\0" + createHash("sha1").update(code).digest("hex");
 }
 
-// Transform only inside functions that explicitly receive a context argument.
-// @keep on the same line or in the immediately preceding comment prevents rewriting.
+/*
+================================================================================
+SUMÁRIO DO PLUGIN: userscripts-cf:runtime-helpers
+================================================================================
+Plugin Vite/Rollup (fase "pre") que reescreve a AST via TypeScript para isolar,
+virtualizar e instrumentar chamadas de runtime dentro de userscripts:
+
+1. Rastreamento de contexto (ctx / context):
+   Identifica funções cujo primeiro parâmetro seja `ctx` ou `context` e propaga
+   esse vínculo pelos escopos internos, respeitando sombreamento de variáveis
+   (let/const/var/parâmetros/imports) e a diretiva `@keep`.
+
+2. Resolução de helpers em tempo de build:
+   - `useContext()` / `useRuntime()` -> `ctx`
+   - `useRuntimeWorld()` -> `ctx.events.shared`
+   - Lança erro de build se algum desses helpers for chamado fora de um escopo
+     com `ctx`/`context` (exceto se marcado com `@keep`).
+
+3. Virtualização de APIs globais, DOM e eventos:
+   - `fetch(...)` / `window.fetch(...)` -> `ctx.http.fetch(...)`
+   - `document.querySelector` / `querySelectorAll` / `getElementById` -> `ctx.dom.<método>`
+   - `el.querySelector` / `querySelectorAll` / `closest` (em variáveis tipadas ou
+     inferidas como elementos DOM) -> `ctx.dom.scope(el).<método>`
+   - `addEventListener` / `removeEventListener` (em window, document ou elementos
+     rastreados) -> `ctx.events.dom.add.bind(null, target)` (ou `.remove.bind(...)`)
+
+4. Reescrita de APIs Greasemonkey / Tampermonkey:
+   - `GM` -> `ctx.gm.modern`
+   - `GM_*` (ex: `GM_getValue`) -> `ctx.gm.legacy.getValue`
+
+5. Telemetria de DOM residual (`__rodLocalDomProbe`):
+   Em `src/userscripts/<owner>/...`, chamadas diretas restantes a
+   `document.querySelector`, `querySelectorAll` ou `getElementById` com string
+   literal fora de um `ctx` são envolvidas em `__rodLocalDomProbe(...)`, com o
+   import injetado no topo do arquivo.
+
+6. Transpilação JSX/TSX e Cache:
+   Converte `.jsx`/`.tsx` para JS (React automatic runtime, ES2022) e armazena
+   os resultados em cache global em memória indexado por `(id + sha1(code))`.
+
+================================================================================
+EXEMPLOS DE INPUT E OUTPUT
+================================================================================
+
+--- Exemplo 1: Função com `ctx` (Hooks, fetch, DOM, Eventos e GM_*) ---
+
+Input (src/userscripts/meu-script/main.ts):
+  export function init(ctx) {
+    const runtime = useRuntime();
+    const shared = useRuntimeWorld();
+
+    const btn = document.querySelector("#salvar");
+    const icon = btn.querySelector(".icon");
+
+    btn.addEventListener("click", async () => {
+      const token = await GM_getValue("token");
+      const info = await GM.info;
+      await fetch("/api/save", { headers: { Authorization: token } });
+    });
+
+    // @keep
+    fetch("/api/bypass");
+  }
+
+Output:
+  export function init(ctx) {
+    const runtime = ctx;
+    const shared = ctx.events.shared;
+
+    const btn = ctx.dom.querySelector("#salvar");
+    const icon = ctx.dom.scope(btn).querySelector(".icon");
+
+    ctx.events.dom.add.bind(null, btn)("click", async () => {
+      const token = await ctx.gm.legacy.getValue("token");
+      const info = await ctx.gm.modern.info;
+      await ctx.http.fetch("/api/save", { headers: { Authorization: token } });
+    });
+
+    // @keep
+    fetch("/api/bypass");
+  }
+
+--- Exemplo 2: Chamada DOM fora de `ctx` (Instrumentação com Probe) ---
+
+Input (src/userscripts/meu-script/fallback.ts):
+  export function getHeader() {
+    return document.querySelector("header.main");
+  }
+
+Output:
+  import { probeLocalDom as __rodLocalDomProbe } from "@/runtime/local-dom-probe.js";
+  export function getHeader() {
+    return __rodLocalDomProbe(() => document.querySelector("header.main"), "querySelector", "header.main", "meu-script", "userscripts/meu-script/fallback.ts:2");
+  }
+
+--- Exemplo 3: Arquivo `.tsx` com JSX ---
+
+Input (src/userscripts/meu-script/widget.tsx):
+  export function renderBadge(context) {
+    return <div className="badge">{useContext().id}</div>;
+  }
+
+Output:
+  import { jsx as _jsx } from "react/jsx-runtime";
+  export function renderBadge(context) {
+    return _jsx("div", { className: "badge", children: context.id });
+  }
+
+--- Exemplo 4: Erro de build (helper sem contexto) ---
+
+Input (src/shared/helper.ts):
+  export function getConfig() {
+    return useContext().config;
+  }
+
+Output (Build Error):
+  Error: Unbound useContext() in src/shared/helper.ts:2:10. Move the call into init(ctx) or pass context explicitly to this module.
+================================================================================
+*/
 export function runtimeHelpers() {
   return {
     name: "userscripts-cf:runtime-helpers",
@@ -150,7 +267,7 @@ export function runtimeHelpers() {
               initializer.expression.expression.text === "document";
             if (
               fromQuery ||
-              /^(?:HTMLElement|Element|SVGElement|HTML\\w+Element)(?:\\s*\\|\\s*null)?$/.test(declared)
+              /^(?:HTMLElement|Element|SVGElement|HTML\w+Element)(?:\s*\|\s*null)?$/.test(declared)
             ) {
               names.add(child.name.text);
             }
@@ -231,7 +348,13 @@ export function runtimeHelpers() {
             replacement =
               contextName + ".events.dom." + operation + ".bind(null, " + callee.expression.text + ")";
           }
-          if (!replacement && ts.isPropertyAccessExpression(callee)) {
+          if (
+            !replacement &&
+            ts.isPropertyAccessExpression(callee) &&
+            !node.questionDotToken &&
+            !callee.questionDotToken &&
+            !(callee.flags & ts.NodeFlags.OptionalChain)
+          ) {
             const receiver = callee.expression;
             const method = callee.name.text;
             if (ts.isIdentifier(receiver)) {
@@ -241,8 +364,12 @@ export function runtimeHelpers() {
               ) {
                 replacement = contextName + ".dom.scope(" + receiver.text + ")." + method;
               }
-              if (!shadowed.has(receiver.text) && receiver.text === "document" && method === "querySelector")
-                replacement = contextName + ".dom.querySelector";
+              if (
+                !shadowed.has(receiver.text) &&
+                receiver.text === "document" &&
+                ["querySelector", "getElementById"].includes(method)
+              )
+                replacement = contextName + ".dom." + method;
               if (
                 !shadowed.has(receiver.text) &&
                 receiver.text === "document" &&
@@ -294,6 +421,57 @@ export function runtimeHelpers() {
         ts.forEachChild(node, (child) => walk(child, contextName, shadowed, blocked || keep(node), elements));
       }
       walk(source, null);
+      // Instrument remaining direct DOM calls in owned userscript modules.
+      // Wrap the result, not the receiver, preserving native this and optional chains.
+      const owner = id.replaceAll("\\", "/").match(/\/src\/userscripts\/([^/]+)\//)?.[1];
+      let needsProbe = false;
+      if (owner) {
+        const scan = (node, shadowed = new Set(), blocked = false) => {
+          const scope = new Set([...shadowed, ...bindings(node)]);
+          if (blocked || keep(node)) return;
+          if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+            const callee = node.expression;
+            const method = callee.name.text;
+            const receiver = callee.expression;
+            if (
+              ["querySelector", "querySelectorAll", "getElementById"].includes(method) &&
+              ts.isIdentifier(receiver) &&
+              receiver.text === "document" &&
+              !scope.has("document") &&
+              !node.questionDotToken &&
+              !callee.questionDotToken &&
+              node.arguments.length === 1 &&
+              ts.isStringLiteral(node.arguments[0]) &&
+              !edits.some((e) => e.start < node.end && e.end > node.getStart(source))
+            ) {
+              const pos = source.getLineAndCharacterOfPosition(node.getStart(source));
+              const selector = node.arguments[0].text;
+              edits.push({
+                start: node.getStart(source),
+                end: node.getStart(source),
+                value: "__rodLocalDomProbe(() => ",
+              });
+              edits.push({
+                start: node.end,
+                end: node.end,
+                value:
+                  ", " +
+                  JSON.stringify(method) +
+                  ", " +
+                  JSON.stringify(selector) +
+                  ", " +
+                  JSON.stringify(owner) +
+                  ", " +
+                  JSON.stringify(id.replaceAll("\\", "/").split("/src/").pop() + ":" + (pos.line + 1)) +
+                  ")",
+              });
+              needsProbe = true;
+            }
+          }
+          ts.forEachChild(node, (child) => scan(child, scope, false));
+        };
+        scan(source);
+      }
       // Reject unresolved free helper calls. A shared module without an
       // explicit context cannot safely guess which userscript owns it.
       const covered = (node) =>
@@ -328,6 +506,9 @@ export function runtimeHelpers() {
       for (const edit of edits.sort((a, b) => b.start - a.start)) {
         output = output.slice(0, edit.start) + edit.value + output.slice(edit.end);
       }
+      if (needsProbe)
+        output =
+          'import { probeLocalDom as __rodLocalDomProbe } from "@/runtime/local-dom-probe.js";\n' + output;
       // Vite 8/Rolldown must receive plain JavaScript, not raw TSX.
       // Keep the context-aware AST rewrite and JSX lowering in one pre-transform,
       // with React automatic runtime. Do not add a Solid compiler or a second plugin.

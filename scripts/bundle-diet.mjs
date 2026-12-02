@@ -74,6 +74,14 @@ export async function createSnapshot() {
       brotliBytes,
       debugBytes: audit.debugBytes,
       modules: aggregateModules(runtimeAudit, id),
+      worlds: Object.fromEntries(
+        Object.entries(runtimeAudit.bundles || {})
+          .filter(([key]) => key.startsWith(id + ":"))
+          .map(([key, stats]) => [
+            key.slice(id.length + 1),
+            { bytes: stats.bytes, topModules: stats.topModules },
+          ]),
+      ),
     };
   }
   const values = Object.values(bundles);

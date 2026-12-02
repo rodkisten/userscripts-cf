@@ -86,6 +86,34 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     },
     { once: true },
   );
+  // DOM events cross the isolated userscript/page boundary; window expandos may not.
+  let acknowledged = false;
+  const report = (stage, message) => {
+    try {
+      document.dispatchEvent(
+        new CustomEvent("rod-diagnostics:event", {
+          detail: {
+            version: 1,
+            kind: "lifecycle",
+            script: key,
+            source: stage,
+            message,
+            url: location.origin + location.pathname,
+            time: new Date().toISOString(),
+          },
+        }),
+      );
+    } catch {}
+  };
+  document.addEventListener(channel + ":boot", (event) => {
+    acknowledged = true;
+    try {
+      const result = JSON.parse(event.detail);
+      report(result.stage, result.message);
+      if (result.error)
+        window.__rodScriptDiagnosticsV1?.capture?.(new Error(result.message), result.stage, key);
+    } catch {}
+  });
   let observer;
   const inject = () => {
     const root = document.documentElement;
@@ -93,15 +121,22 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     observer?.disconnect();
     const script = document.createElement("script");
     script.textContent = `(() => {
+      const signal = (stage, message, error = false) => document.dispatchEvent(new CustomEvent(${JSON.stringify(channel + ":boot")}, { detail: JSON.stringify({ stage, message, error }) }));
+      try {
+      signal("page.enter", "Page payload executing");
       const bridge = (${bridgeSource})(${JSON.stringify(channel)});
       const UserscriptsCF = (${factorySource})();
       const instances = window.__userscriptsCF ||= {};
-      if (instances[${JSON.stringify(key)}]) { bridge.dispose(); return; }
+      if (instances[${JSON.stringify(key)}]) { bridge.dispose(); signal("page.existing", "Runtime already installed"); return; }
       instances[${JSON.stringify(key)}] = UserscriptsCF.boot(bridge);
+      signal("page.boot", "Runtime boot returned");
+      } catch (error) { signal("page.error", String(error?.stack || error), true); }
     })();`;
+    report("page.inject", "Appending page payload");
     root.append(script);
     script.remove();
-    if (!window.__userscriptsCF?.[key]) {
+    if (!acknowledged) {
+      report("page.unconfirmed", "Page payload did not acknowledge execution");
       console.warn("[Userscripts CF] Page-world boot not confirmed", key);
     }
     return true;

@@ -3,7 +3,20 @@
 export function installSandbox(factory, key) {
   const root = document.documentElement;
   if (!root) {
-    document.addEventListener("DOMContentLoaded", () => installSandbox(factory, key), { once: true });
+    // Start as soon as the root exists, without waiting for the full document.
+    const observer = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      observer.disconnect();
+      try {
+        installSandbox(factory, key);
+      } catch (error) {
+        try {
+          window.__rodScriptDiagnosticsV1?.capture?.(error, "sandbox.deferred", key);
+        } catch {}
+        console.error("[Userscripts CF] Deferred sandbox boot failed", error);
+      }
+    });
+    observer.observe(document, { childList: true });
     return;
   }
 

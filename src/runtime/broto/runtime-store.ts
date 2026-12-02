@@ -76,6 +76,16 @@ export function createStoreFacade<State extends Record<string, unknown>>(source:
 
   const facade = new Proxy(source as unknown as Record<PropertyKey, unknown>, {
     get(target, property) {
+      // Proxy invariants require the exact value of frozen own data properties.
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, property);
+      if (descriptor && !descriptor.configurable) {
+        if ("value" in descriptor && !descriptor.writable) {
+          return descriptor.value;
+        }
+        if ("get" in descriptor && descriptor.get === undefined) {
+          return undefined;
+        }
+      }
       if (property === "toJSON") return () => source.snapshot();
       if (property === Symbol.toStringTag) return "BrotoStoreFacade";
 

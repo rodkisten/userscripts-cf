@@ -52,6 +52,33 @@ export function diagnosticPrelude(target, version, scripts) {
 
     state = { scripts: {}, history: initialHistory, capture: null };
 
+    // Keep a bounded, document-lifetime journal for inspectors that mount later.
+    const runtimeJournal = [];
+    root.document.addEventListener(diagnosticEvent, (event) => {
+      try {
+        const detail = event.detail;
+        if (
+          !detail ||
+          detail.version !== 1 ||
+          !["error", "warning", "dom-miss", "lifecycle"].includes(detail.kind)
+        )
+          return;
+        const serialized = JSON.stringify(detail);
+        if (serialized.length > 24000) return;
+        runtimeJournal.push(serialized);
+        if (runtimeJournal.length > 400) runtimeJournal.shift();
+      } catch {}
+    });
+    root.document.addEventListener("rod-diagnostics:replay-request", () => {
+      try {
+        root.document.dispatchEvent(
+          new CustomEvent("rod-diagnostics:replay", {
+            detail: JSON.stringify(runtimeJournal),
+          }),
+        );
+      } catch {}
+    });
+
     // Índice O(1) sincronizado com state.history para evitar .find() lineares
     const historyIndex = new Map();
     for (let i = 0; i < state.history.length; i++) {
@@ -136,6 +163,22 @@ export function diagnosticPrelude(target, version, scripts) {
         const failed = (reason) => {
           state.remoteDelivery = { status: "failed", reason: String(reason), at: Date.now() };
           remoteLastSent.delete(record.fingerprint);
+          // Report transport failures locally, never through capture() itself.
+          try {
+            root.document.dispatchEvent(
+              new root.CustomEvent(diagnosticEvent, {
+                detail: Object.freeze({
+                  version: 1,
+                  kind: "warning",
+                  script: record.script,
+                  source: "diagnostics.remote",
+                  message: redact(reason).slice(0, 4000),
+                  time: new Date().toISOString(),
+                  url: record.url || "",
+                }),
+              }),
+            );
+          } catch {}
         };
         if (!gmRequest) {
           failed("GM transport unavailable");
