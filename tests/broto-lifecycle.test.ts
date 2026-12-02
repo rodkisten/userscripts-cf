@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { Window as HappyWindow } from "happy-dom";
+import { createInspectorTopLayer } from "../src/userscripts/inspektor/top-layer.js";
 import { FeatureRuntime } from "../src/runtime/broto/feature-runtime.js";
 import { FeatureJournal } from "../src/runtime/broto/feature-diagnostics.js";
 import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
@@ -6,6 +8,118 @@ import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { IncrementalElements, ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("DOM hardening with a real DOM", () => {
+  it("only scans added subtrees and preserves a moved element", async () => {
+    const win = new HappyWindow({ url: "https://example.test/home" });
+    const doc = win.document as unknown as Document;
+    const parent = doc.createElement("section");
+    doc.body.append(parent);
+    const cache = new IncrementalElements(doc);
+    const scan = vi.spyOn(doc, "querySelectorAll");
+    try {
+      expect(cache.get("videos", "video").size).toBe(0);
+      expect(scan).toHaveBeenCalledTimes(1);
+      const video = doc.createElement("video");
+      parent.append(video);
+      cache.update([{ id: "videos", selector: "video" }], [{
+        type: "childList", target: parent, addedNodes: [video], removedNodes: [],
+      } as unknown as MutationRecord]);
+      expect(cache.get("videos", "video").has(video)).toBe(true);
+      expect(scan).toHaveBeenCalledTimes(1);
+
+      doc.body.append(video);
+      cache.update([{ id: "videos", selector: "video" }], [
+        { type: "childList", target: parent, addedNodes: [], removedNodes: [video] },
+        { type: "childList", target: doc.body, addedNodes: [video], removedNodes: [] },
+      ] as unknown as MutationRecord[]);
+      expect(cache.get("videos", "video").has(video)).toBe(true);
+
+      video.remove();
+      cache.update([{ id: "videos", selector: "video" }], [{
+        type: "childList", target: doc.body, addedNodes: [], removedNodes: [video],
+      } as unknown as MutationRecord]);
+      expect(cache.get("videos", "video").size).toBe(0);
+      expect(scan).toHaveBeenCalledTimes(1);
+    } finally {
+      scan.mockRestore();
+      await win.happyDOM.close();
+    }
+  });
+
+  it("recomputes descendants when an ancestor changes attributes", async () => {
+    const win = new HappyWindow();
+    const doc = win.document as unknown as Document;
+    const parent = doc.createElement("div");
+    const video = doc.createElement("video");
+    parent.append(video);
+    doc.body.append(parent);
+    const cache = new IncrementalElements(doc);
+    try {
+      expect(cache.get("nested", ".active video").size).toBe(0);
+      parent.classList.add("active");
+      cache.update([{ id: "nested", selector: ".active video" }], [{
+        type: "attributes", target: parent,
+      } as MutationRecord]);
+      expect(cache.get("nested", ".active video").has(video)).toBe(true);
+      parent.classList.remove("active");
+      cache.update([{ id: "nested", selector: ".active video" }], [{
+        type: "attributes", target: parent,
+      } as MutationRecord]);
+      expect(cache.get("nested", ".active video").size).toBe(0);
+    } finally {
+      await win.happyDOM.close();
+    }
+  });
+
+  it("mounts and disposes element features on real DOM mutations", async () => {
+    const win = new HappyWindow({ url: "https://example.test/" });
+    const runtime = new FeatureRuntime(win as unknown as Window, null);
+    const setup = vi.fn(() => cleanup);
+    const cleanup = vi.fn();
+    const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+    try {
+      runtime.register({ id: "video", scope: "element", selector: "video", setup });
+      runtime.start();
+      const video = win.document.createElement("video");
+      win.document.body.append(video);
+      await tick();
+      expect(setup).toHaveBeenCalledTimes(1);
+      win.document.body.append(video);
+      await tick();
+      expect(setup).toHaveBeenCalledTimes(1);
+      expect(cleanup).not.toHaveBeenCalled();
+      video.remove();
+      await tick();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+    } finally {
+      runtime.dispose();
+      await win.happyDOM.close();
+    }
+  });
+
+  it("restores an inspector host removed by the page and disconnects on disposal", async () => {
+    const win = new HappyWindow();
+    const doc = win.document as unknown as Document;
+    const host = doc.createElement("div");
+    const layer = createInspectorTopLayer(doc, host);
+    const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
+    try {
+      expect(host.parentElement).toBe(doc.documentElement);
+      host.remove();
+      await tick();
+      expect(host.parentElement).toBe(doc.documentElement);
+      expect(host.style.getPropertyValue("z-index")).toBe("2147483647");
+      layer.dispose();
+      host.remove();
+      await tick();
+      expect(host.isConnected).toBe(false);
+    } finally {
+      layer.dispose();
+      await win.happyDOM.close();
+    }
+  });
+});
 
 function fakeWindow() {
   const target = new EventTarget();
