@@ -510,7 +510,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
   if (process.env.ROD_COMPACT_PAGE === "1" && options.world === "page") {
     const compact = await transformWithOxc(bundled, "runtime-page.js", {
       target: "safari15",
-      minify: { compress: false, mangle: false, whitespace: true },
+      minify: { compress: true, mangle: false, whitespace: true },
       sourcemap: false,
     });
     bundled = compact.code;
