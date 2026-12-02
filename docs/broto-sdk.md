@@ -5,6 +5,7 @@ New userscripts should use `defineScript` from `@/runtime/broto/sdk.js`. The exi
 ```tsx
 export default defineScript({
   id: "example",
+  metadata: { name: "Example", matches: ["https://example.com/*"], unified: false },
   setup({ ui, log }) {
     log.info("ready");
     ui.mount(<App />);
@@ -16,7 +17,7 @@ export default defineScript({
 
 ## Migration and removal gates
 
-- X2 is the first consumer; validate its panel, navigation and profile mounts.
+- X2 is the first consumer of both SDK lifecycle and inline metadata. Its old manifest has been removed; all URL patterns, grants, connect hosts and sandbox settings are preserved. Validate its panel, navigation and profile mounts.
 - Migrate remaining scripts incrementally; do not remove legacy entrypoints or manifests until all consumers and build tooling have migrated.
 - Search for `!!! LEGACY COMPATIBILITY` to locate temporary contracts.
 - New scripts: `pnpm broto create example 'https://example.com/*'` generates one SDK entry and registers version 0.1.0. The old `pnpm new` command remains an alias.
