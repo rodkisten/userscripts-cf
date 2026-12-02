@@ -160,7 +160,7 @@ describe("formatter parser resolution", () => {
       ["decorator.ts", "@sealed class Example { constructor(public value:string){} }", "@sealed\nclass Example {\n  constructor(public value: string) {}\n}\n"],
       ["generic.ts", "const id=<T,>(value:T):T=>value;", "const id = <T>(value: T): T => value;\n"],
       ["module.mts", "export type Box<T>={value:T};", "export type Box<T> = { value: T };\n"],
-    ] as const;
+    ];
     for (const [filename, source, expected] of cases)
       expect(await formatDocument(source, filename)).toBe(expected);
   });
