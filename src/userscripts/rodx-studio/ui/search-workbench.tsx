@@ -40,13 +40,13 @@ import {
 import { QueryEngine, compileQuery } from "@/userscripts/rodx-studio/search/query-compiler.js";
 import { parseQueryBlocks } from "@/userscripts/rodx-studio/search/query-parser.js";
 import { analyzeDraft } from "@/userscripts/rodx-studio/search/validation.js";
-import { state } from "@/userscripts/rodx-studio/state/deck.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 import { useDeckSnapshot, useDeckStore, useStudioSnapshot } from "@/userscripts/rodx-studio/state/react.js";
 import { gmAvailable } from "@/userscripts/rodx-studio/storage/persistence.js";
 import { onClick, onFieldChange, onFileChange, onGroupToggle } from "@/userscripts/rodx-studio/ui/events.tsx";
 
 const cx = (value: string) => classNames(componentClasses, value);
-const rootShadow = (): ShadowRoot | null => state.rootShadow as ShadowRoot | null;
+const rootShadow = (): ShadowRoot | null => document.getElementById(`${IDENT}-root`)?.shadowRoot ?? null;
 
 // ============================================================================
 // 1. EXTRAÇÃO: theme-and-styles.ts (Tema dinâmico do X e cache de Shadow DOM)
@@ -162,6 +162,7 @@ export function inspectNativeQuery(query: unknown) {
 }
 
 export function displayPreview(): void {
+  const state = getDeckState();
   const root = rootShadow();
   if (!root || !state.draft) {
     return;
@@ -327,6 +328,7 @@ export function blankDraft() {
 }
 
 export function addChips(value: string, focus = true): void {
+  const state = getDeckState();
   const pasted = QueryEngine.tags(value, true);
   const parts =
     pasted.length > 1
@@ -372,6 +374,7 @@ export function addChips(value: string, focus = true): void {
 }
 
 export function modifyBlocks(action: string, id = ""): void {
+  const state = getDeckState();
   if (!state.draft) {
     return;
   }
@@ -441,6 +444,7 @@ export function modifyBlocks(action: string, id = ""): void {
 }
 
 export function editNativeSearch(): void {
+  const state = getDeckState();
   captureCurrent();
   state.message = "Busca convertida em blocos editáveis. Operadores desconhecidos ficam como blocos livres.";
   renderRoot();
@@ -450,8 +454,8 @@ export function editNativeSearch(): void {
 // 4. EXTRAÇÃO: components/fields-and-tags.tsx
 // ============================================================================
 
-export function renderField([key, title, type, data]: [string, string, string, any]): ReactNode {
-  const value = state.draft.fields[key] ?? "";
+export function renderField([key, title, type, data]: [string, string, string, any], draft: any): ReactNode {
+  const value = draft.fields[key] ?? "";
   const attr = { "data-field": key };
 
   let ctrl: ReactNode;
@@ -553,6 +557,7 @@ export function TagTray() {
 }
 
 export function renderTags(): void {
+  const state = getDeckState();
   const container = rootShadow()?.querySelector<HTMLElement>(RODX_SELECTORS.tagTray);
   if (container && state.draft) {
     mountView(container, () => <TagTray />);
@@ -929,6 +934,7 @@ export function BlockBuilder() {
 }
 
 export function renderBlockEditor(): void {
+  const state = getDeckState();
   const container = rootShadow()?.querySelector<HTMLElement>(RODX_SELECTORS.blocksContainer);
   if (container && state.draft) {
     mountView(container, () => blockHTML(state.draft.blocks, 0, true));
@@ -1009,7 +1015,7 @@ export function SearchEditor() {
           Filtro global aplicado à query inteira. Para mídias alternativas, use um grupo OU no builder.
         </p>
         <div className={cx("priority-grid")}>
-          {renderField(["media", "Tipo de mídia", "select", [["any", "Qualquer postagem"], ...BLOCK_MEDIA]])}
+          {renderField(["media", "Tipo de mídia", "select", [["any", "Qualquer postagem"], ...BLOCK_MEDIA]], draft)}
         </div>
       </section>
 
@@ -1664,6 +1670,7 @@ export function Workspace() {
 // ============================================================================
 
 export function renderRoot(): void {
+  const state = getDeckState();
   const root = rootShadow();
   if (!root) {
     return;
@@ -1757,6 +1764,7 @@ function DockNavigation({ active, onSearch }: { active: any; onSearch: boolean }
 }
 
 export function renderDock(): void {
+  const state = getDeckState();
   const dock = state.dockShadow as ShadowRoot | null;
   if (!dock) {
     return;
@@ -1778,6 +1786,7 @@ export function renderDock(): void {
 }
 
 export function initializeRoot(): void {
+  const state = getDeckState();
   // Evita duplicar o host caso initializeRoot seja chamado na restauração
   document.getElementById(`${IDENT}-root`)?.remove();
 
