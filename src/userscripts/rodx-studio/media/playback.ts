@@ -117,6 +117,9 @@ export function initializeDeckVideoExperience(): VideoExperienceController {
   }
 
   function scan(): void {
+    if (signal.aborted) {
+      return;
+    }
     // Quality UI intentionally disabled: the X-managed HLS/MSE player must
     // own its adaptive resolution and progress timeline.
     document.querySelectorAll(RODX_SELECTORS.videoQualityControl).forEach((el) => el.remove());
@@ -129,6 +132,9 @@ export function initializeDeckVideoExperience(): VideoExperienceController {
   }
 
   function enableAudio(video: HTMLVideoElement, audible: boolean): void {
+    if (signal.aborted) {
+      return;
+    }
     setAudioPreference(video, audible);
 
     if (audible) {

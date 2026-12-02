@@ -187,7 +187,7 @@ export function initializeDeckCloudSync() {
     }
     async function sendSnapshot(account, payload) {
       const cfg = await config();
-      if (!cfg?.token) {
+      if (signal.aborted || !cfg?.token) {
         return;
       }
       const prev = running.get(account) || Promise.resolve();
@@ -201,16 +201,22 @@ export function initializeDeckCloudSync() {
             // Never overwrite a remote snapshot before observing its revision.
             await onAccountLoaded(account, state.accountGeneration);
           }
-          if (!revision.has(account)) {
+          if (signal.aborted || !revision.has(account)) {
             return;
           }
           try {
             const database = await Studio.services.lists?.exportDatabase();
+            if (signal.aborted) {
+              return;
+            }
             const result = await request("PUT", "/snapshot", {
               account,
               baseRevision: revision.get(account),
               data: { ...payload, studioDatabase: database, runtimePreferences: { ...Studio.config } },
             });
+            if (signal.aborted || !result) {
+              return;
+            }
             revision.set(account, result.revision);
             const verified = await request("GET", `/snapshot?account=${encodeURIComponent(account)}`);
             if (

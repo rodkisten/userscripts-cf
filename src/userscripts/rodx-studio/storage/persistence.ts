@@ -311,6 +311,9 @@ export async function saveState() {
     throw new Error("Conta não identificada. Use o botão Definir conta.");
   }
   const handle = state.account;
+  if (signal.aborted) {
+    return;
+  }
   const runtimePreferences = { ...Studio.config };
   const key = PREFIX + handle;
   const payload = {
@@ -333,11 +336,17 @@ export async function saveState() {
     studioDatabase: await Studio.services.lists?.exportDatabase(),
     runtimePreferences,
   };
+  if (signal.aborted || state.account !== handle) {
+    return;
+  }
   // Persist a snapshot, and verify round-trip before reporting success.
   // Keep a local recovery copy if the GM bridge fails (common on iOS).
   state.pendingWrites = state.pendingWrites
     .catch(() => {})
     .then(async () => {
+      if (signal.aborted || state.account !== handle) {
+        return;
+      }
       const backedUp = recoveryWrite(key, payload);
       try {
         await storage.set(key, payload);
