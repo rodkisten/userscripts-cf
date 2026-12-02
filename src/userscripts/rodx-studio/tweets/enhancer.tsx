@@ -493,8 +493,6 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
             if (!article.isConnected || !btn.isConnected) finish();
             return;
           }
-            return;
-          }
           const options = Array.from(
             document.querySelectorAll<HTMLElement>(NATIVE_X_SELECTORS.bookmarkMenuItems),
           ).filter((el) => !article.contains(el) && el.getClientRects().length > 0);
