@@ -483,10 +483,27 @@ async function publishReport() {
   const b = previous.indexOf(end);
   if ((a >= 0) !== (b >= 0) || (a >= 0 && b < a)) throw new Error('Invalid managed section markers');
 
-  const managed = start + '\n' + section + '\n' + end;
-  const body =
-    a < 0 ? previous + '\n\n' + managed : previous.slice(0, a) + managed + previous.slice(b + end.length);
-  if (body.length > 65000) throw new Error('PR description exceeds safe size; artifacts preserved');
+  // GitHub caps the PR body in UTF-8 bytes, not JavaScript string length.
+  // Keep large graphs in workflow artifacts rather than rejecting the entire CI job.
+  const assemble = (content) => {
+    const managed = start + '\n' + content + '\n' + end;
+    return a < 0
+      ? previous + '\n\n' + managed
+      : previous.slice(0, a) + managed + previous.slice(b + end.length);
+  };
+  let body = assemble(section);
+  if (Buffer.byteLength(body, 'utf8') > 64000) {
+    section = new Comment()
+      .banner('architecture')
+      .info('Dependency graphs exceed the PR description limit. Full graphs and analysis are preserved in the workflow artifacts.')
+      .link('Workflow logs', url)
+      .link('All artifacts', url + '#artifacts')
+      .render();
+    body = assemble(section);
+  }
+  if (Buffer.byteLength(body, 'utf8') > 64000) {
+    throw new Error('Existing PR description leaves no space for architecture summary; artifacts preserved');
+  }
 
   const latest = (await github.rest.pulls.get(params)).data;
   if (latest.state !== 'open' || latest.head.sha !== pr.head.sha || latest.body !== pr.body) {
