@@ -68,6 +68,8 @@ export async function publishVendors(root, out, baseURL, plan) {
           const result = await build({
             root,
             configFile: false,
+            mode: "production",
+            define: { "process.env.NODE_ENV": JSON.stringify("production") },
             publicDir: false,
             logLevel: "warn",
             plugins: [
