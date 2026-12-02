@@ -1,18 +1,25 @@
 /** @jsxImportSource react */
-import { useEffect, useMemo, useState } from "react";
-import { createTopLayer } from "./top-layer.js";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { createTopLayer } from "@/runtime/react-ui/top-layer.js";
 import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
-import { Button } from "./uai/button.js";
+import { Button } from "@/runtime/react-ui/uai/button.js";
 import * as Dialog from "@radix-ui/react-dialog";
-import { DockPanel, DockSearch } from "./dock-primitives.js";
+import { DockPanel, DockSearch } from "@/runtime/react-ui/dock-primitives.js";
 import {
   matches,
   readScriptRules,
   saveScriptRules,
   type ScriptRulesRecord,
-} from "../../core/script-manager.js";
-import { getDiagnostics } from "../diagnostics.js";
+} from "@/core/script-manager.js";
+import { getDiagnostics } from "@/runtime/diagnostics.js";
+import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
+
+const DiagnosticWorkbench = lazy(() =>
+  import("@/runtime/react-ui/diagnostic-workbench.js").then((module) => ({
+    default: module.DiagnosticWorkbench,
+  })),
+);
 
 export type DockAction = {
   id: string;
@@ -143,8 +150,8 @@ const css = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 30px;
+    width: 52px;
+    height: 44px;
     padding: 0 2px 0 4px;
     border: 1px solid var(--rd-glass-border);
     border-right: 0;
@@ -153,7 +160,9 @@ const css = `
     -webkit-backdrop-filter: blur(14px) saturate(160%);
     backdrop-filter: blur(14px) saturate(160%);
     color: rgba(250, 250, 250, 0.9);
-    font-size: 11px;
+    font-size: 23px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
     box-shadow: var(--rd-shadow-launcher);
     opacity: 0.92;
@@ -163,6 +172,18 @@ const css = `
       transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
       background-color 0.18s ease,
       border-color 0.18s ease;
+  }
+
+  .launcher[data-errors]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px var(--rd-bg-panel);
   }
 
   .launcher.launcher--scrolling {
@@ -358,6 +379,22 @@ const css = `
   }
   .checkbox:focus-visible { outline: 2px solid var(--rd-accent-soft); }
 
+  .devtools { display: grid; gap: 12px; }
+  .devtools-title, .devtools-detail-header, .devtools-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .devtools-title small, .devtools-event-text small, .devtools-muted { color: var(--rd-text-secondary); font-size: 12px; }
+  .devtools-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+  .devtools-query { width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--rd-border-strong); background: var(--rd-bg-panel); padding: 8px 10px; }
+  .devtools-list { display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+  .devtools-event { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--rd-border-subtle); border-radius: 8px; background: var(--rd-bg-surface); padding: 10px 8px; }
+  .devtools-event.is-selected { border-color: var(--rd-accent-soft); background: var(--rd-bg-control); }
+  .devtools-severity { flex: none; margin-top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #71717a; }
+  .devtools-severity.error { background: #f87171; }
+  .devtools-severity.warning, .devtools-severity.dom-miss { background: #fbbf24; }
+  .devtools-event-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .devtools-event-text strong { font-size: 12px; font-weight: 550; }
+  .devtools-detail { border-top: 1px solid var(--rd-border-subtle); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+  .devtools-code { overflow: hidden; border: 1px solid var(--rd-border-subtle); border-radius: 8px; max-height: 360px; overflow-y: auto; }
+  .devtools-code .cm-editor { font-size: 12px; min-height: 70px; }
   .diagnostic-item {
     margin: 8px 0 0;
     padding: 8px 10px;
@@ -408,6 +445,8 @@ function DockView({ controller }: { controller: DockController }) {
   const { scripts, modules, open, setOpen, portal } = controller;
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
+  const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
+  const [devtoolsOpen, setDevtoolsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
@@ -418,11 +457,34 @@ function DockView({ controller }: { controller: DockController }) {
   useEffect(() => {
     const refresh = () => setDiagnostics([...(getDiagnostics()?.history ?? [])]);
     const onRulesChange = () => setPreferences(readScriptRules(localStorage));
+    const onRuntime = (event: Event) => {
+      const detail = readRuntimeDiagnostic((event as CustomEvent).detail);
+      if (detail) setLiveDiagnostics((items) => [...items.slice(-149), detail]);
+    };
+    const onReplay = (event: Event) => {
+      try {
+        const payload = JSON.parse((event as CustomEvent<string>).detail);
+        if (!Array.isArray(payload)) return;
+        const events: RuntimeDiagnosticDetail[] = [];
+        for (const item of payload.slice(-150)) {
+          const detail = readRuntimeDiagnostic(JSON.parse(item));
+          if (detail) events.push(detail);
+        }
+        setLiveDiagnostics(events);
+      } catch {
+        /* Ignore malformed replay. */
+      }
+    };
+    document.addEventListener("rod-diagnostics:event", onRuntime);
+    document.addEventListener("rod-diagnostics:replay", onReplay);
+    document.dispatchEvent(new CustomEvent("rod-diagnostics:replay-request"));
 
     document.addEventListener("rod-diagnostics:change", refresh);
     document.addEventListener("rod-script-manager:change", onRulesChange);
 
     return () => {
+      document.removeEventListener("rod-diagnostics:event", onRuntime);
+      document.removeEventListener("rod-diagnostics:replay", onReplay);
       document.removeEventListener("rod-diagnostics:change", refresh);
       document.removeEventListener("rod-script-manager:change", onRulesChange);
     };
@@ -607,8 +669,9 @@ function DockView({ controller }: { controller: DockController }) {
           </details>
         ))}
 
-        <details className="module">
-          <summary>Diagnósticos ({diagnostics.length})</summary>
+        <details className="module" open={devtoolsOpen} onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}>
+          <summary>DevTools · Erros ({diagnostics.length + liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length})</summary>
+          {devtoolsOpen && <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}><DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} /></Suspense>}
           <div className="actions">
             <Button
               variant="outline"
@@ -630,7 +693,7 @@ function DockView({ controller }: { controller: DockController }) {
             </Button>
           </div>
 
-          {diagnostics.slice(0, 30).map((item, index) => (
+          {!devtoolsOpen && diagnostics.slice(0, 0).map((item, index) => (
             <details className="diagnostic-item" key={index}>
               <summary>{item.message}</summary>
               <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
@@ -727,7 +790,7 @@ export function installRodDock({
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.textContent = "☰";
+  launcher.textContent = "165"; // Preview branch identifier; replace with build metadata before merge.
   launcher.setAttribute("aria-label", "Abrir Rod Dock");
 
   let savedPosition = NaN;
@@ -741,6 +804,20 @@ export function installRodDock({
   launcher.style.top = `${initialTop}%`;
 
   shadow.append(style, mountPoint, portalPoint, launcher);
+  let unread = (getDiagnostics()?.history ?? []).length > 0;
+  const refreshErrorDot = () => {
+    launcher.toggleAttribute("data-errors", unread);
+    launcher.setAttribute("aria-label", unread ? "Abrir Rod Dock: erros não lidos" : "Abrir Rod Dock");
+  };
+  const onDiagnostic = (event: Event) => {
+    const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+    if (kind === "error" || kind === "warning") {
+      unread = true;
+      refreshErrorDot();
+    }
+  };
+  document.addEventListener("rod-diagnostics:event", onDiagnostic);
+  refreshErrorDot();
 
   let suppressLauncherClick = false;
   let scrollFadeTimer: number | null = null;
@@ -850,6 +927,8 @@ export function installRodDock({
     isOpen = next;
     launcher.hidden = next;
     if (next) {
+      unread = false;
+      refreshErrorDot();
       launcher.classList.remove("launcher--scrolling");
     }
     render();
@@ -915,6 +994,7 @@ export function installRodDock({
       window.clearTimeout(scrollFadeTimer);
     }
     window.removeEventListener("scroll", onPageScroll, { capture: true });
+    document.removeEventListener("rod-diagnostics:event", onDiagnostic);
     document.removeEventListener("rod-dock:registry", onRegistration);
     document.removeEventListener("rod-dock:menu", onMenu);
     host.removeEventListener("rod-dock:dispose", dispose);

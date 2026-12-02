@@ -89,7 +89,7 @@ export interface CodeEditorProps {
   completionDescription?: string;
   language?: CodeEditorLanguage;
   extensions?: readonly Extension[];
-  theme?: "dark" | "light";
+  theme?: "dark" | "light" | "material-darker";
   onViewReady?: (view: EditorView | null) => void;
   // ✨ Optional enhanced capabilities (default values preserve 100% of existing behavior):
   toolbar?: boolean;
@@ -201,7 +201,7 @@ export function CodeEditor({
   };
 
   const resolveTheme = (): Extension => [
-    theme === "dark" ? oneDark : syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+    theme !== "light" ? oneDark : syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
     EditorView.theme(
       {
         "&": { backgroundColor: "var(--background)", color: "var(--foreground)" },
@@ -229,8 +229,26 @@ export function CodeEditor({
           borderRadius: "6px",
         },
       },
-      { dark: theme === "dark" },
+      { dark: theme !== "light" },
     ),
+    ...(theme === "material-darker"
+      ? [
+          EditorView.theme(
+            {
+              "&": { backgroundColor: "#212121", color: "#eeffff" },
+              ".cm-gutters": {
+                backgroundColor: "#212121",
+                color: "#616161",
+                borderRight: "1px solid #303030",
+              },
+              ".cm-activeLine,.cm-activeLineGutter": { backgroundColor: "#303030" },
+              ".cm-cursor": { borderLeftColor: "#ffcc00" },
+              ".cm-selectionBackground": { backgroundColor: "#424242" },
+            },
+            { dark: true },
+          ),
+        ]
+      : []),
   ];
 
   useEffect(() => {

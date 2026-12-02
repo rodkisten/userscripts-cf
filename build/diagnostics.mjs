@@ -198,6 +198,11 @@ export function diagnosticPrelude(target, version, scripts) {
               headers: { "Content-Type": "text/plain;charset=UTF-8" },
               data: JSON.stringify(payload),
               onload: (response) => {
+                const finalUrl = String(response.finalUrl || "");
+                if (/cloudflareaccess\.com|\/cdn-cgi\/access\/login/i.test(finalUrl)) {
+                  failed("ACCESS_REDIRECT: capture endpoint requires interactive login");
+                  return;
+                }
                 if (response.status >= 200 && response.status < 300) {
                   state.remoteDelivery = { status: "sent", at: Date.now() };
                   remoteLastSent.set(record.fingerprint, Date.now());
