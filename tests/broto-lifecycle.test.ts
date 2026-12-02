@@ -1,10 +1,76 @@
 import { describe, expect, it, vi } from "vitest";
+import { FeatureRuntime } from "../src/runtime/broto/feature-runtime.js";
 import { FeatureJournal } from "../src/runtime/broto/feature-diagnostics.js";
 import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
 import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+function fakeWindow() {
+  const target = new EventTarget();
+  const location = { href: "https://example.test/home" };
+  const navigate = (_state: unknown, _title: string, url?: string | URL | null) => {
+    if (url != null) location.href = new URL(url, location.href).href;
+  };
+  const history = { pushState: navigate, replaceState: navigate };
+  return Object.assign(target, { location, history }) as unknown as Window;
+}
+
+describe("integrated feature runtime", () => {
+  it("shares dependencies across routes and restores history on disposal", async () => {
+    vi.useFakeTimers();
+    const win = fakeWindow();
+    const original = win.history.pushState;
+    const runtime = new FeatureRuntime(win, null);
+    const order: string[] = [];
+    try {
+      runtime.register({ id: "service", scope: "global", priority: "on-demand", setup: () => {
+        order.push("service");
+        return () => { order.push("-service"); };
+      } });
+      for (const id of ["a", "b"]) runtime.register({
+        id, scope: "route", dependencies: ["service"],
+        match: (url) => url.pathname === "/home",
+        setup: () => { order.push(id); return () => { order.push("-" + id); }; },
+      });
+      expect(order).toEqual([]);
+      runtime.start();
+      await vi.runAllTimersAsync();
+      expect(order).toEqual(["service", "a", "b"]);
+      win.history.pushState(null, "", "/home?q=1");
+      await vi.runAllTimersAsync();
+      expect(order).toEqual(["service", "a", "b"]);
+      win.history.pushState(null, "", "/other");
+      expect(order).toEqual(["service", "a", "b", "-b", "-a", "-service"]);
+      runtime.dispose();
+      expect(win.history.pushState).toBe(original);
+    } finally { runtime.dispose(); vi.useRealTimers(); }
+  });
+
+  it("cancels queued route work and isolates a failed dependency", async () => {
+    vi.useFakeTimers();
+    const win = fakeWindow();
+    const report = vi.fn();
+    const runtime = new FeatureRuntime(win, null, report);
+    const stale = vi.fn();
+    const blocked = vi.fn();
+    const independent = vi.fn();
+    try {
+      runtime.register({ id: "stale", scope: "route", match: (url) => url.pathname === "/home", setup: stale });
+      runtime.register({ id: "broken", scope: "global", priority: "on-demand", setup: () => { throw new Error("broken"); } });
+      runtime.register({ id: "blocked", scope: "route", dependencies: ["broken"], match: (url) => url.pathname === "/other", setup: blocked });
+      runtime.register({ id: "independent", scope: "global", setup: independent });
+      runtime.start();
+      win.history.replaceState(null, "", "/other");
+      await vi.runAllTimersAsync();
+      expect(stale).not.toHaveBeenCalled();
+      expect(blocked).not.toHaveBeenCalled();
+      expect(independent).toHaveBeenCalledTimes(1);
+      expect(report).toHaveBeenCalled();
+    } finally { runtime.dispose(); vi.useRealTimers(); }
+  });
+});
 
 describe("feature journal", () => {
   it("bounds history and isolates failing subscribers", () => {
