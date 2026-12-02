@@ -9,23 +9,26 @@ const allowed =
   /^prettier\/(?:standalone|plugins\/(?:babel|estree|typescript|markdown|html|postcss|yaml|graphql|acorn|angular|flow|meriyah|glimmer))(?:\.mjs)?$/;
 const globalName = (id) => "__rodVendor_" + createHash("sha256").update(id).digest("hex").slice(0, 16);
 
+const reactPackage = /^(?:react(?:\/jsx(?:-dev)?-runtime)?|react-dom(?:\/client)?|scheduler)$/;
 const editorPackage = /^(?:@codemirror|@lezer)\/[a-z0-9-]+$/;
 
 export function groupVendorImports(imports) {
   const ids = [...new Set(imports)].sort();
   const editor = ids.filter((id) => editorPackage.test(id));
+  const react = ids.filter((id) => reactPackage.test(id));
   return [
-    ...ids.filter((id) => !editorPackage.test(id)).map((id) => ({ id, imports: [id] })),
+    ...ids.filter((id) => !editorPackage.test(id) && !reactPackage.test(id)).map((id) => ({ id, imports: [id] })),
+    ...(react.length ? [{ id: "react", imports: react }] : []),
     ...(editor.length ? [{ id: "codemirror", imports: editor }] : []),
   ];
 }
 
-export function createVendorPlan({ editor = false, typescript = false } = {}) {
+export function createVendorPlan({ editor = false, typescript = false, react = false } = {}) {
   const imports = new Set();
   return {
     imports,
     external(id) {
-      if (!allowed.test(id) && !(editor && editorPackage.test(id)) && !(typescript && id === "typescript"))
+      if (!allowed.test(id) && !(editor && editorPackage.test(id)) && !(typescript && id === "typescript") && !(react && reactPackage.test(id)))
         return false;
       imports.add(id);
       return true;
@@ -36,6 +39,11 @@ export function createVendorPlan({ editor = false, typescript = false } = {}) {
         /(?:^|\/)node_modules\/(?:@codemirror|@lezer)\//.test(id.replaceAll("\\", "/")),
       );
       if (retained.length) throw new Error("RodVendor editor identity overlap: " + retained.join(", "));
+    },
+    assertNoReactOverlap(moduleIds) {
+      if (![...imports].some((id) => reactPackage.test(id))) return;
+      const retained = [...moduleIds].filter((id) => /(?:^|\/)node_modules\/(?:react|react-dom|scheduler)\//.test(id.replaceAll("\\", "/")));
+      if (retained.length) throw new Error("RodVendor React identity overlap: " + retained.join(", "));
     },
     globals(id) {
       return "globalThis." + globalName(id);
