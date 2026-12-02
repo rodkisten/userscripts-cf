@@ -1,8 +1,34 @@
 import { describe, expect, it, vi } from "vitest";
+import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
 import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("feature scheduler", () => {
+  it("preempts pending idle work and cancels disposed jobs", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const scheduler = new FeatureScheduler();
+    const order: string[] = [];
+    try {
+      scheduler.enqueue("idle", "idle", () => order.push("idle"));
+      scheduler.enqueue("critical", "critical", () => order.push("critical"));
+      vi.advanceTimersByTime(0);
+      expect(order).toEqual(["critical"]);
+      vi.advanceTimersByTime(32);
+      expect(order).toEqual(["critical", "idle"]);
+      scheduler.enqueue("cancelled", "idle", () => order.push("cancelled"));
+      scheduler.dispose();
+      vi.runAllTimers();
+      expect(order).toEqual(["critical", "idle"]);
+    } finally {
+      scheduler.dispose();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe("visibility fallback", () => {
   it("activates without IntersectionObserver", () => {
