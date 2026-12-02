@@ -93,7 +93,7 @@ describe("RodX Deck Broto ownership", () => {
     }
   });
 
-  it("isolates deferred callbacks even after another owner is initialized", () => {
+  it("isolates deferred callbacks even after another owner is initialized", async () => {
     const first = createDeckHarness("rodx-async-owner");
     const second = createDeckHarness("rodx-async-other");
     try {
@@ -102,13 +102,12 @@ describe("RodX Deck Broto ownership", () => {
       first.read().account = "async";
       second.read().account = "other";
       const callback = first.scope.run(() => bindRuntimeCallback(() => getDeckState().account));
-      return Promise.resolve().then(() => {
-        expect(callback()).toBe("async");
-        expect(second.read().account).toBe("other");
-      });
+      await Promise.resolve();
+      expect(callback()).toBe("async");
+      expect(second.read().account).toBe("other");
     } finally {
-      // The promise continuation uses the captured owner; the synchronous
-      // cleanup must not dispose it before the assertion runs.
+      first.dispose();
+      second.dispose();
     }
   });
 
