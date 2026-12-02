@@ -1,3 +1,4 @@
+import { FeatureRuntime } from "@/runtime/broto/feature-runtime.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import styles, { css as filterCSS } from "@/userscripts/rodx-studio/ui/components.module.css";
 import { useStudioRuntime } from "@/userscripts/rodx-studio/core/react.js";
@@ -18,8 +19,7 @@ export function initializeDeckFeedFilters() {
       signature = "",
       expanded = false,
       lastPublished = "";
-    function scope() {
-      const p = location.pathname;
+    function scope(p = location.pathname) {
       if (p === "/home" || p === "/") {
         return "home";
       }
@@ -170,9 +170,30 @@ export function initializeDeckFeedFilters() {
       signature = "";
       expanded = false;
     }
-    Studio.ctx?.onDispose(disposeSurface);
+    let activeRoute = false;
+    const runtime = new FeatureRuntime(window);
+    runtime.register({
+      id: "rodx.feed-filter-surface",
+      scope: "route",
+      match: (url) => Boolean(scope(url.pathname)),
+      routeKey: (url) => scope(url.pathname),
+      setup(feature) {
+        activeRoute = true;
+        feature.onDispose(() => {
+          activeRoute = false;
+          disposeSurface();
+        });
+        scan();
+      },
+    });
+    Studio.ctx?.onDispose(() => {
+      runtime.dispose();
+      disposeSurface();
+    });
+    runtime.start();
     function scan() {
       publish();
+      if (!activeRoute) return;
       const current = scope();
       if (!current) {
         disposeSurface();
