@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createTopLayer } from "./top-layer.js";
 import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
@@ -13,6 +13,9 @@ import {
   type ScriptRulesRecord,
 } from "../../core/script-manager.js";
 import { getDiagnostics } from "../diagnostics.js";
+import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "../diagnostic-events.js";
+
+const DiagnosticWorkbench = lazy(() => import("./diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })));
 
 export type DockAction = {
   id: string;
@@ -370,6 +373,22 @@ const css = `
   }
   .checkbox:focus-visible { outline: 2px solid var(--rd-accent-soft); }
 
+  .devtools { display: grid; gap: 12px; }
+  .devtools-title, .devtools-detail-header, .devtools-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .devtools-title small, .devtools-event-text small, .devtools-muted { color: var(--rd-text-secondary); font-size: 12px; }
+  .devtools-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+  .devtools-query { width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid var(--rd-border-strong); background: var(--rd-bg-panel); padding: 8px 10px; }
+  .devtools-list { display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
+  .devtools-event { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--rd-border-subtle); border-radius: 8px; background: var(--rd-bg-surface); padding: 10px 8px; }
+  .devtools-event.is-selected { border-color: var(--rd-accent-soft); background: var(--rd-bg-control); }
+  .devtools-severity { flex: none; margin-top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #71717a; }
+  .devtools-severity.error { background: #f87171; }
+  .devtools-severity.warning, .devtools-severity.dom-miss { background: #fbbf24; }
+  .devtools-event-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .devtools-event-text strong { font-size: 12px; font-weight: 550; }
+  .devtools-detail { border-top: 1px solid var(--rd-border-subtle); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+  .devtools-code { overflow: hidden; border: 1px solid var(--rd-border-subtle); border-radius: 8px; max-height: 360px; overflow-y: auto; }
+  .devtools-code .cm-editor { font-size: 12px; min-height: 70px; }
   .diagnostic-item {
     margin: 8px 0 0;
     padding: 8px 10px;
@@ -420,6 +439,8 @@ function DockView({ controller }: { controller: DockController }) {
   const { scripts, modules, open, setOpen, portal } = controller;
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
+  const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
+  const [devtoolsOpen, setDevtoolsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
@@ -430,11 +451,32 @@ function DockView({ controller }: { controller: DockController }) {
   useEffect(() => {
     const refresh = () => setDiagnostics([...(getDiagnostics()?.history ?? [])]);
     const onRulesChange = () => setPreferences(readScriptRules(localStorage));
+    const onRuntime = (event: Event) => {
+      const detail = readRuntimeDiagnostic((event as CustomEvent).detail);
+      if (detail) setLiveDiagnostics((items) => [...items.slice(-149), detail]);
+    };
+    const onReplay = (event: Event) => {
+      try {
+        const payload = JSON.parse((event as CustomEvent<string>).detail);
+        if (!Array.isArray(payload)) return;
+        const events: RuntimeDiagnosticDetail[] = [];
+        for (const item of payload.slice(-150)) {
+          const detail = readRuntimeDiagnostic(JSON.parse(item));
+          if (detail) events.push(detail);
+        }
+        setLiveDiagnostics(events);
+      } catch { /* Ignore malformed replay. */ }
+    };
+    document.addEventListener("rod-diagnostics:event", onRuntime);
+    document.addEventListener("rod-diagnostics:replay", onReplay);
+    document.dispatchEvent(new CustomEvent("rod-diagnostics:replay-request"));
 
     document.addEventListener("rod-diagnostics:change", refresh);
     document.addEventListener("rod-script-manager:change", onRulesChange);
 
     return () => {
+      document.removeEventListener("rod-diagnostics:event", onRuntime);
+      document.removeEventListener("rod-diagnostics:replay", onReplay);
       document.removeEventListener("rod-diagnostics:change", refresh);
       document.removeEventListener("rod-script-manager:change", onRulesChange);
     };
@@ -619,8 +661,9 @@ function DockView({ controller }: { controller: DockController }) {
           </details>
         ))}
 
-        <details className="module">
-          <summary>Diagnósticos ({diagnostics.length})</summary>
+        <details className="module" open={devtoolsOpen} onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}>
+          <summary>DevTools · Erros ({diagnostics.length + liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length})</summary>
+          {devtoolsOpen && <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}><DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} /></Suspense>}
           <div className="actions">
             <Button
               variant="outline"
@@ -642,7 +685,7 @@ function DockView({ controller }: { controller: DockController }) {
             </Button>
           </div>
 
-          {diagnostics.slice(0, 30).map((item, index) => (
+          {!devtoolsOpen && diagnostics.slice(0, 0).map((item, index) => (
             <details className="diagnostic-item" key={index}>
               <summary>{item.message}</summary>
               <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
