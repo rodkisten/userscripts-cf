@@ -30,7 +30,8 @@ for (const file of files) {
   for (const artifact of manifest?.vendors || []) {
     if (!unique.has(artifact.file)) {
       const buffer = await fs.readFile(path.join(root, "vendor", artifact.file));
-      if (createHash("sha256").update(buffer).digest("hex") !== artifact.sha256) throw new Error("Vendor integrity mismatch: " + artifact.file);
+      if (createHash("sha256").update(buffer).digest("hex") !== artifact.sha256)
+        throw new Error("Vendor integrity mismatch: " + artifact.file);
       unique.set(artifact.file, size(buffer));
     }
     for (const moduleId of Object.keys(artifact.graph || {})) {
@@ -42,7 +43,8 @@ for (const file of files) {
     const measured = unique.get(artifact.file);
     for (const key of Object.keys(vendors)) vendors[key] += measured[key];
   }
-  for (const [moduleId, owners] of modules) if (owners.size > 1) overlaps.push({ target: id, module: moduleId, vendors: [...owners].join(", ") });
+  for (const [moduleId, owners] of modules)
+    if (owners.size > 1) overlaps.push({ target: id, module: moduleId, vendors: [...owners].join(", ") });
   rows.push({
     target: id,
     "main MB": mb(main.raw),
@@ -51,7 +53,9 @@ for (const file of files) {
     "gzip MB": mb(main.gzip + vendors.gzip),
     "brotli MB": mb(main.brotli + vendors.brotli),
     "main savings": baseline[id] ? ((1 - main.raw / baseline[id]) * 100).toFixed(2) + "%" : "n/a",
-    "total savings": baseline[id] ? ((1 - (main.raw + vendors.raw) / baseline[id]) * 100).toFixed(2) + "%" : "n/a",
+    "total savings": baseline[id]
+      ? ((1 - (main.raw + vendors.raw) / baseline[id]) * 100).toFixed(2) + "%"
+      : "n/a",
     budget: main.raw < 6000000 ? "PASS" : "OVER",
   });
 }
