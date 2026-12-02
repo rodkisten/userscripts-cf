@@ -32,7 +32,6 @@ export function createX2State() {
     for (const listener of [...listeners]) {
       listener();
     }
-
   });
   return {
     data,

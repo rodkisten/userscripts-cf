@@ -147,15 +147,12 @@ function start(ctx: ScriptContext): () => void {
           );
           if (handle && username && !username.closest("article")) {
             if (!profileHost.isConnected || profileHost.previousElementSibling !== username) {
-
               username.after(profileHost);
-
             }
 
             if (!state.get().open) {
               state.patch({ activeUser: handle });
             }
-
           } else {
             profileHost.remove();
           }
@@ -185,7 +182,6 @@ function start(ctx: ScriptContext): () => void {
       if (validated.length && !state.get().lists.length) {
         state.patch({ lists: validated.slice(-250) });
       }
-
     })
     .catch(() => {});
   return stop;
@@ -198,7 +194,6 @@ export default {
         if (!ctx.signal.aborted) {
           start(ctx);
         }
-
       };
       ctx.listen(document, "DOMContentLoaded", launch, { once: true });
       return;

@@ -25,7 +25,7 @@ export function listFromHref(href: string, origin: string): string | null {
   }
 }
 export function profileFromPath(path: string): string | null {
-  const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/); 
+  const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/);
   const reserved =
     /^(?:home|explore|search|i|messages|notifications|settings|lists|compose|login|signup|bookmarks|premium|communities|jobs)$/i;
 
