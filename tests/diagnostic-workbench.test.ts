@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { buildDiagnosticEntries } from "@/runtime/react-ui/diagnostic-workbench-model.js";
+
+describe("buildDiagnosticEntries", () => {
+  it("coalesces the same runtime error and keeps the cumulative count", () => {
+    const live = [
+      {
+        version: 1 as const,
+        kind: "error" as const,
+        script: "rodx-studio",
+        source: "bootstrap",
+        message: "boom",
+        time: "2026-12-02T20:00:00.000Z",
+        url: "https://x.com/home",
+        count: 1,
+      },
+      {
+        version: 1 as const,
+        kind: "error" as const,
+        script: "rodx-studio",
+        source: "bootstrap",
+        message: "boom",
+        time: "2026-12-02T20:00:05.000Z",
+        url: "https://x.com/home",
+        count: 10,
+      },
+    ];
+
+    const entries = buildDiagnosticEntries([], live);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ count: 10, time: "2026-12-02T20:00:05.000Z" });
+  });
+
+  it("does not double count a persistent record mirrored by the live journal", () => {
+    const records = [{
+      fingerprint: "persisted",
+      script: "rodx-studio",
+      source: "bootstrap",
+      message: "boom",
+      stack: "Error: boom",
+      count: 10,
+      firstSeen: "2026-12-02T20:00:00.000Z",
+      lastSeen: "2026-12-02T20:00:05.000Z",
+      url: "https://x.com/home",
+    }];
+    const live = [{
+      version: 1 as const,
+      kind: "error" as const,
+      script: "rodx-studio",
+      source: "bootstrap",
+      message: "boom",
+      stack: "Error: boom",
+      time: "2026-12-02T20:00:05.000Z",
+      url: "https://x.com/home",
+      count: 10,
+    }];
+
+    const entries = buildDiagnosticEntries(records, live);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].count).toBe(10);
+  });
+});

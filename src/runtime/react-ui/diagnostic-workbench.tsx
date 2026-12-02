@@ -5,20 +5,7 @@ import { Button } from "@/runtime/react-ui/uai/button.js";
 import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
 import { getDiagnostics } from "@/runtime/diagnostics.js";
 import type { RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
-
-type Entry = {
-  id: string;
-  kind: string;
-  script: string;
-  source: string;
-  message: string;
-  stack?: string;
-  url?: string;
-  time: string;
-  count: number;
-  request?: unknown;
-  response?: unknown;
-};
+import { buildDiagnosticEntries, type DiagnosticEntry } from "@/runtime/react-ui/diagnostic-workbench-model.js";
 
 export function safeDiagnosticText(value: unknown): string {
   let raw: string;
@@ -48,37 +35,11 @@ export function DiagnosticWorkbench({
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
-  const [frozen, setFrozen] = useState<Entry[] | null>(null);
+  const [frozen, setFrozen] = useState<DiagnosticEntry[] | null>(null);
   const [copyStatus, setCopyStatus] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"stack" | "payload" | "response" | "context">("stack");
-  const entries = useMemo<Entry[]>(() => {
-    const persisted: Entry[] = records.map((item) => ({
-      id: item.fingerprint,
-      kind: "error",
-      script: item.script,
-      source: item.source,
-      message: item.message,
-      stack: item.stack,
-      url: item.url,
-      time: item.lastSeen,
-      count: item.count,
-      request: item.request,
-      response: item.response,
-    }));
-    const current: Entry[] = live.map((item, index) => ({
-      id: "live:" + item.time + ":" + index,
-      kind: item.kind,
-      script: item.script,
-      source: item.source,
-      message: item.message ?? item.source,
-      stack: item.stack,
-      url: item.url,
-      time: item.time,
-      count: item.count ?? 1,
-    }));
-    return [...current, ...persisted].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 250);
-  }, [records, live]);
+  const entries = useMemo(() => buildDiagnosticEntries(records, live), [records, live]);
   const visible = (frozen ?? entries).filter(
     (item) =>
       (filter === "all" || item.kind === filter) &&
