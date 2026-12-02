@@ -77,6 +77,41 @@ describe("RodX Deck Broto ownership", () => {
     }
   });
 
+  it("rejects access after disposal and keeps surviving owners intact", () => {
+    const first = createDeckHarness("rodx-disposed");
+    const second = createDeckHarness("rodx-surviving");
+    try {
+      first.initialize();
+      second.initialize();
+      first.read().account = "disposed";
+      second.read().account = "surviving";
+      first.dispose();
+      expect(first.read).toThrow();
+      expect(second.read().account).toBe("surviving");
+    } finally {
+      second.dispose();
+    }
+  });
+
+  it("isolates deferred callbacks even after another owner is initialized", () => {
+    const first = createDeckHarness("rodx-async-owner");
+    const second = createDeckHarness("rodx-async-other");
+    try {
+      first.initialize();
+      second.initialize();
+      first.read().account = "async";
+      second.read().account = "other";
+      const callback = first.scope.run(() => bindRuntimeCallback(() => getDeckState().account));
+      return Promise.resolve().then(() => {
+        expect(callback()).toBe("async");
+        expect(second.read().account).toBe("other");
+      });
+    } finally {
+      // The promise continuation uses the captured owner; the synchronous
+      // cleanup must not dispose it before the assertion runs.
+    }
+  });
+
   it("keeps the captured Deck owner for deferred callbacks", () => {
     const first = createDeckHarness("rodx-callback-first");
     const second = createDeckHarness("rodx-callback-second");
