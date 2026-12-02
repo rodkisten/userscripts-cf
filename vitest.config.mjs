@@ -12,6 +12,7 @@ const runtime = [
   "runtime-network-interceptors",
   "runtime-portal-registry",
   "runtime-scope",
+  "broto-lifecycle",
 ];
 const compiler = [
   "rod-ast",

@@ -73,6 +73,7 @@ export class FeatureRegistry {
     const scope = createOwnerScope({ parent: this.parent, name: "feature:" + id });
     const activation: Activation = { controller, scope, cleanups: [], ready: Promise.resolve() };
     entry.activation = activation;
+    scope.run(() => onOwnerCleanup(() => this.stop(entry, activation)));
     entry.state = "initializing";
     const context: FeatureContext = {
       signal: controller.signal,
@@ -86,10 +87,7 @@ export class FeatureRegistry {
     activation.ready = Promise.resolve().then(async () => {
       if (controller.signal.aborted) return;
       try {
-        const cleanup = await scope.run(() => {
-          onOwnerCleanup(() => this.stop(entry, activation));
-          return entry.definition.setup(context);
-        });
+        const cleanup = await scope.run(() => entry.definition.setup(context));
         if (typeof cleanup === "function") context.onDispose(cleanup);
         if (entry.activation === activation) entry.state = "active";
       } catch (error) {
