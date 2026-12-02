@@ -1,3 +1,6 @@
+import { type FeatureContext } from "@/runtime/broto/lifecycle.js";
+import { mountInspectorBroto, type InspectorPanelLifecycle } from "@/userscripts/inspektor/broto-runtime.js";
+import { createInspectorTopLayer } from "@/userscripts/inspektor/top-layer.js";
 import { RingBuffer } from "@/shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "@/shared/inspector/structure";
 import {
@@ -87,8 +90,7 @@ function selectorFor(node: Element): string {
   return parts.join(" > ");
 }
 
-export default {
-  init(ctx: InspectorContext) {
+function setupInspector(ctx: InspectorContext, panel: InspectorPanelLifecycle) {
     if (
       location.origin === ORIGIN &&
       (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))
@@ -104,7 +106,6 @@ export default {
     let popup: Window | null = null;
     let picking = false;
     let selection: { selector: string; tag: string; attributes: readonly string[] } | null = null;
-    let visible = false;
     let revision = 0;
     let notifyScheduled = false;
 
@@ -123,12 +124,15 @@ export default {
 
     const flushNotify = () => {
       notifyScheduled = false;
+      if (ctx.signal.aborted) {
+        return;
+      }
       revision++;
       subscribers.forEach((listener) => listener());
     };
 
     const scheduleNotify = () => {
-      if (notifyScheduled || !visible) {
+      if (ctx.signal.aborted || notifyScheduled || !visible) {
         return;
       }
       notifyScheduled = true;
@@ -167,27 +171,42 @@ export default {
       document.removeEventListener("keydown", onPickKeydown, true);
     };
 
-    const stylesOff = ctx.ui.registerStyles(inspektorStyles);
-    let unmount: (() => void) | undefined;
-
+    let visible = false;
     const hide = () => {
       cancelPick();
       if (!visible) {
         return;
       }
       visible = false;
-      unmount?.();
-      unmount = undefined;
+      panel.close();
     };
 
     const show = () => {
       cancelPick();
-      if (visible) {
+      if (ctx.signal.aborted || visible) {
         return;
       }
       visible = true;
+      panel.open();
+    };
+
+    panel.setMount((feature) => {
+      if (feature.signal.aborted || !visible) {
+        return;
+      }
       revision++;
-      unmount = ctx.ui.mountReact(
+      const panelHost = document.createElement("div");
+      panelHost.setAttribute("data-rod-inspektor-panel-layer", "");
+      panelHost.style.cssText =
+        "all:initial;position:fixed;right:0;bottom:0;width:0;height:0;pointer-events:none;z-index:2147483647;";
+      const panelShadow = panelHost.attachShadow({ mode: "open" });
+      const style = document.createElement("style");
+      style.textContent = inspektorStyles + "\n.inspektor-panel{pointer-events:auto!important}";
+      const panelTarget = document.createElement("div");
+      panelShadow.append(style, panelTarget);
+      const layer = createInspectorTopLayer(document, panelHost);
+      feature.onDispose(() => layer.dispose());
+      const unmount = ctx.ui.mountReact(
         renderInspektor({
           subscribe,
           getSnapshot: () => revision,
@@ -200,8 +219,10 @@ export default {
           close: hide,
           openExternal: () => open(),
         }),
+        panelTarget,
       );
-    };
+      feature.onDispose(unmount);
+    });
 
     const send = (payload: InspectorEvent) => {
       if (popup && !popup.closed) {
@@ -641,6 +662,7 @@ export default {
     host.setAttribute("data-rod-inspektor-launcher", "");
     host.style.cssText =
       "all:initial;position:fixed;right:12px;bottom:76px;z-index:2147483647;pointer-events:auto;touch-action:none;";
+    const layer = createInspectorTopLayer(document, host);
     const shadow = host.attachShadow({ mode: "open" });
     const launcher = document.createElement("button");
     launcher.type = "button";
@@ -651,14 +673,14 @@ export default {
     shadow.append(launcher);
     const key = "rod-inspektor-launcher-position";
     const place = (x: number, y: number) => {
-      host.style.left = Math.max(0, Math.min(innerWidth - 46, x)) + "px";
-      host.style.top = Math.max(0, Math.min(innerHeight - 46, y)) + "px";
-      host.style.right = "auto";
-      host.style.bottom = "auto";
+      host.style.setProperty("left", Math.max(0, Math.min(innerWidth - 46, x)) + "px", "important");
+      host.style.setProperty("top", Math.max(0, Math.min(innerHeight - 46, y)) + "px", "important");
+      host.style.setProperty("right", "auto", "important");
+      host.style.setProperty("bottom", "auto", "important");
     };
     const attachLauncher = () => {
-      if (!ctx.signal.aborted && !host.isConnected) {
-        document.documentElement.append(host);
+      if (!ctx.signal.aborted) {
+        layer.ensure();
       }
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
@@ -751,9 +773,14 @@ export default {
       stopXHR();
       stopConsole();
       hide();
-      host.remove();
-      stylesOff();
+      layer.dispose();
       subscribers.clear();
     });
+}
+
+/** The script host retains its entrypoint; Broto owns capture and panel features. */
+export default {
+  init(ctx: InspectorContext) {
+    mountInspectorBroto(window, ctx, setupInspector);
   },
 };
