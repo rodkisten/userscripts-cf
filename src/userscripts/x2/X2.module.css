@@ -15,6 +15,7 @@
 .itemRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .button { min-height: 34px; border: 1px solid #475569; border-radius: 9px; background: #1e293b; color: #f8fafc; padding: 7px 10px; cursor: pointer; }
+.ghost { background: transparent; border-color: transparent; }
 .button[disabled] { opacity: .45; cursor: progress; }
 .primary { border-color: #2563eb; background: #2563eb; }
 .input { min-height: 42px; width: 100%; border: 1px solid #475569; border-radius: 9px; padding: 9px; background: #020617; color: #fff; font-size: 16px; }

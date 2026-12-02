@@ -5,6 +5,7 @@ import type { X2State } from "@/userscripts/x2/state.js";
 import type { X2Http } from "@/userscripts/x2/api.js";
 import { HANDLE, postAddMember, searchHref } from "@/userscripts/x2/api.js";
 import styles from "@/userscripts/x2/X2.module.css";
+import { Button, Input } from "@/userscripts/x2/primitives.js";
 
 interface Props {
   state: X2State;
@@ -50,29 +51,29 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             Experimento independente · {current.lists.length} listas encontradas no DOM
           </Dialog.Description>
           <div className={styles.actions}>
-            <button type="button" className={styles.button} onClick={onNativeLists}>Abrir listas do X</button>
-            <button type="button" className={styles.button} onClick={() => state.patch({ error: "", message: "" })}>Limpar status</button>
+            <Button type="button" onClick={onNativeLists}>Abrir listas do X</Button>
+            <Button type="button" variant="ghost" onClick={() => state.patch({ error: "", message: "" })}>Limpar status</Button>
           </div>
           <label className={styles.muted} htmlFor="x2-filter">Buscar lista</label>
-          <input id="x2-filter" className={styles.input} value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Nome ou ID" type="search" />
+          <Input id="x2-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Nome ou ID" type="search" />
           <label className={styles.muted} htmlFor="x2-user">Usuário para adicionar</label>
-          <input id="x2-user" className={styles.input} value={current.activeUser || manualHandle} onChange={(event) => {
+          <Input id="x2-user" value={current.activeUser || manualHandle} onChange={(event) => {
             const value = event.target.value.replace(/^@/, "");
             state.patch({ activeUser: value });
             setManualHandle(value);
           }} placeholder="@usuario" autoCapitalize="none" />
           <label className={styles.muted} htmlFor="x2-user-id">User ID numérico (opcional, ativa GraphQL)</label>
-          <input id="x2-user-id" className={styles.input} value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="Caso conhecido" inputMode="numeric" />
+          <Input id="x2-user-id" value={userId} onChange={(event) => setUserId(event.target.value)} placeholder="Caso conhecido" inputMode="numeric" />
           {current.error && <p role="alert" className={styles.error}>{current.error}</p>}
           {current.message && <p role="status" className={styles.success}><CheckCircle2 size={14} /> {current.message}</p>}
           <ul className={styles.list}>
             {lists.map((item) => <li className={styles.item} key={item.id}>
               <div className={styles.itemRow}><strong>{item.name}</strong><small className={styles.muted}>#{item.id}</small></div>
               <div className={styles.actions}>
-                <a className={styles.button} href={searchHref(item.id)}><ExternalLink size={13}/> Ver timeline</a>
-                <button className={styles.button + " " + styles.primary} type="button" disabled={current.busy || !HANDLE.test(handle)} onClick={() => void add(item.id)}>
+                <Button asChild><a href={searchHref(item.id)}><ExternalLink size={13}/> Ver timeline</a></Button>
+                <Button variant="default" type="button" disabled={current.busy || !HANDLE.test(handle)} onClick={() => void add(item.id)}>
                   <ListPlus size={14}/> {current.busy ? "Enviando…" : "Adicionar usuário"}
-                </button>
+                </Button>
               </div>
             </li>)}
             {!lists.length && <li className={styles.muted}>Abra a página de listas do X. O X2 registra as listas visíveis automaticamente.</li>}
@@ -85,9 +86,9 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
 export function X2Trigger({ state, profile = false }: { state: X2State; profile?: boolean }) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   return (
-    <button className={styles.trigger} type="button" onClick={() => state.patch({ open: true })} aria-label={profile ? "Adicionar usuário a uma lista" : "Abrir listas X2"}>
+    <Button className={styles.trigger} variant="ghost" type="button" onClick={() => state.patch({ open: true })} aria-label={profile ? "Adicionar usuário a uma lista" : "Abrir listas X2"}>
       {profile ? <ListPlus size={17}/> : <List size={17}/>}
       {profile ? "Adicionar à lista" : "Listas X2"}
-    </button>
+    </Button>
   );
 }
