@@ -53,7 +53,7 @@ describe("AST diagnostic aggregation", () => {
     vi.stubGlobal("document", target);
     vi.stubGlobal("window", { CustomEvent, location: { origin: "https://x.com", pathname: "/" } });
     try {
-      const { reportCaught } = await import("@/runtime/ast-diagnostics.ts");
+      const { reportCaught } = await import("../src/runtime/ast-diagnostics.ts");
       for (let i = 0; i < 10; i++) reportCaught("failure", "test-flush", "test:1");
       expect(received.map((event) => event.count)).toEqual([1]);
       await vi.advanceTimersByTimeAsync(5000);
