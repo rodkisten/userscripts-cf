@@ -11,7 +11,21 @@ export function fileBanners(options = {}) {
   let rootDir = process.cwd();
 
   const makeBanner = (filePath, boundary) => {
-    return `/* [${boundary}] ${filePath} */`;
+    const width = Math.max(84, filePath.length + 28);
+    const block = "█".repeat(width);
+    const line = "═".repeat(width - 2);
+    const label = `  [${boundary}] ${filePath}`.padEnd(width - 2, " ");
+
+    return [
+      `/*${block}`,
+      `╔${line}╗`,
+      `║${label}║`,
+      `╚${line}╝`,
+      `${block}*/`,
+    ].join("\n");
+
+    
+ //   return `/* [${boundary}] ${filePath} */`;
   };
 
   return {
