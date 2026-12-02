@@ -100,12 +100,13 @@ export async function publishVendors(root, out, baseURL, plan) {
               minify: true,
               sourcemap: false,
               lib: { entry: entryPath, name, formats: ["iife"] },
-              rollupOptions: { output: { inlineDynamicImports: true } },
             },
           });
           const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
           if (outputs.length !== 1 || outputs[0].type !== "chunk")
             throw new Error("Unexpected vendor output: " + id);
+          if (outputs[0].imports.length || outputs[0].dynamicImports.length)
+            throw new Error("RodVendor must be self-contained: " + id);
           const code =
             outputs[0].code +
             "\n" +
