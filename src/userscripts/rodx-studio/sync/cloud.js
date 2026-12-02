@@ -32,6 +32,9 @@ export function initializeDeckCloudSync() {
     };
     async function request(method, path, body) {
       const cfg = await config();
+      if (signal.aborted) {
+        throw new DOMException("Runtime disposed", "AbortError");
+      }
       if (!cfg?.token) {
         return null;
       }
@@ -45,34 +48,62 @@ export function initializeDeckCloudSync() {
         throw new Error("GM_xmlhttpRequest indisponível para sincronização");
       }
       return new Promise((resolve, reject) => {
-        gm({
-          method,
-          url: API + path,
-          headers: {
-            Authorization: "Bearer " + cfg.token,
-            "Content-Type": "application/json",
-          },
-          data: body == null ? undefined : JSON.stringify(body),
-          timeout: RUNTIME_LIMITS.syncCloud.requestTimeout,
-          onload: (response) => {
-            let data;
-            try {
-              data = JSON.parse(response.responseText || "{}");
-            } catch (_) {
-              return reject(new Error("Resposta não JSON do relay"));
-            }
-            if (response.status >= 200 && response.status < 300) {
-              resolve(data);
-            } else {
-              const error = new Error(data.error || `Relay HTTP ${response.status}`);
-              error.status = response.status;
-              error.remote = data;
-              reject(error);
-            }
-          },
-          onerror: () => reject(new Error("Sem conexão com o relay")),
-          ontimeout: () => reject(new Error("Tempo limite de sincronização excedido")),
-        });
+        let handle;
+        let settled = false;
+        const finish = (callback, value) => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          signal.removeEventListener("abort", abort);
+          callback(value);
+        };
+        const abort = () => {
+          finish(reject, new DOMException("Runtime disposed", "AbortError"));
+          handle?.abort?.();
+        };
+        if (signal.aborted) {
+          abort();
+          return;
+        }
+        signal.addEventListener("abort", abort, { once: true });
+        try {
+          handle = gm({
+            method,
+            url: API + path,
+            headers: {
+              Authorization: "Bearer " + cfg.token,
+              "Content-Type": "application/json",
+            },
+            data: body == null ? undefined : JSON.stringify(body),
+            timeout: RUNTIME_LIMITS.syncCloud.requestTimeout,
+            onload: (response) => {
+              let data;
+              try {
+                data = JSON.parse(response.responseText || "{}");
+              } catch (_) {
+                finish(reject, new Error("Resposta não JSON do relay"));
+                return;
+              }
+              if (response.status >= 200 && response.status < 300) {
+                finish(resolve, data);
+              } else {
+                const error = new Error(data.error || `Relay HTTP ${response.status}`);
+                error.status = response.status;
+                error.remote = data;
+                finish(reject, error);
+              }
+            },
+            onerror: () => finish(reject, new Error("Sem conexão com o relay")),
+            ontimeout: () => finish(reject, new Error("Tempo limite de sincronização excedido")),
+            onabort: () => finish(reject, new DOMException("Request aborted", "AbortError")),
+          });
+          if (signal.aborted) {
+            handle?.abort?.();
+          }
+        } catch (error) {
+          finish(reject, error);
+        }
       });
     }
     async function configure() {
@@ -133,6 +164,9 @@ export function initializeDeckCloudSync() {
             return;
           }
           void sendSnapshot(account, payload).catch((error) => {
+            if (signal.aborted) {
+              return;
+            }
             console.warn("[RodX cloud] Backup local preservado:", error);
             state.storageWarning = `Sincronização não concluída: ${error.message}. Dados locais preservados.`;
           });
@@ -326,6 +360,9 @@ export function initializeDeckCloudSync() {
         void reconcileHistory(account).catch((err) => console.warn("[RodX cloud history]", err));
         void reconcileSeen(account).catch((err) => console.warn("[RodX cloud seen]", err));
       } catch (error) {
+        if (signal.aborted) {
+          return;
+        }
         console.warn("[RodX cloud] Sem conexão; usando dados locais:", error);
         if (state.account === account) {
           state.storageWarning = `Nuvem indisponível: ${error.message}`;
