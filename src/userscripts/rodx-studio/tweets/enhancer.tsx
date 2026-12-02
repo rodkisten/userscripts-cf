@@ -1,3 +1,4 @@
+import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
@@ -521,6 +522,28 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       article.dataset[DATA_ATTRS.seen] = state.seen.has(id) ? "1" : "0";
     }
 
+    const observedArticles = new Set<HTMLElement>();
+    function disposeReader(): void {
+      state.readTimers.forEach(clearTimeout);
+      state.readTimers.clear();
+      state.readObserver?.disconnect();
+      state.readObserver = null;
+      state.readProgress = new WeakMap<HTMLElement, ReadProgress>();
+      for (const article of observedArticles) delete article.dataset.rodxObserved;
+      observedArticles.clear();
+    }
+    const stopNavigation = observeNavigation(window, disposeReader);
+    const visibilityChanged = () => {
+      if (document.visibilityState !== "visible") disposeReader();
+    };
+    document.addEventListener("visibilitychange", visibilityChanged);
+    Studio.ctx?.onDispose(() => {
+      stopNavigation();
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      disposeReader();
+      style?.remove();
+    });
+
     function setupReader(): void {
       if (state.readObserver || document.visibilityState !== "visible") {
         return;
@@ -641,25 +664,20 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
         },
       );
 
-      if (!state.readVisibilityHandlerInstalled) {
-        state.readVisibilityHandlerInstalled = true;
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") {
-            return;
-          }
-          state.readTimers.forEach(clearTimeout);
-          state.readTimers.clear();
-          state.readObserver?.disconnect();
-          state.readObserver = null;
-          state.readProgress = new WeakMap<HTMLElement, ReadProgress>();
-          document.querySelectorAll<HTMLElement>(RODX_SELECTORS.observedElements).forEach((article) => {
-            delete article.dataset.rodxObserved;
-          });
-        });
-      }
+
     }
 
     function scan(_force: boolean = false): void {
+      for (const article of observedArticles) {
+        if (article.isConnected) continue;
+        state.readObserver?.unobserve(article);
+        const timer = state.readTimers.get(article);
+        if (timer != null) clearTimeout(timer);
+        state.readTimers.delete(article);
+        state.readProgress.delete(article);
+        delete article.dataset.rodxObserved;
+        observedArticles.delete(article);
+      }
       flushPendingNativeTags();
       const current = nativeSearch();
       ensureStyle();
@@ -779,6 +797,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
 
         if (state.readObserver && article.dataset.rodxObserved !== "1") {
           state.readObserver.observe(article);
+          observedArticles.add(article);
           article.dataset.rodxObserved = "1";
         }
       }
