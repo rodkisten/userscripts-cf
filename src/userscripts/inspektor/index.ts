@@ -168,8 +168,8 @@ export default {
       document.removeEventListener("keydown", onPickKeydown, true);
     };
 
-    const stylesOff = ctx.ui.registerStyles(inspektorStyles);
     let unmount: (() => void) | undefined;
+    let panelLayer: ReturnType<typeof createInspectorTopLayer> | undefined;
 
     const hide = () => {
       cancelPick();
@@ -179,6 +179,8 @@ export default {
       visible = false;
       unmount?.();
       unmount = undefined;
+      panelLayer?.dispose();
+      panelLayer = undefined;
     };
 
     const show = () => {
@@ -188,7 +190,18 @@ export default {
       }
       visible = true;
       revision++;
-      unmount = ctx.ui.mountReact(
+      const panelHost = document.createElement("div");
+      panelHost.setAttribute("data-rod-inspektor-panel-layer", "");
+      panelHost.style.cssText =
+        "all:initial;position:fixed;right:0;bottom:0;width:0;height:0;pointer-events:none;z-index:2147483647;";
+      const panelShadow = panelHost.attachShadow({ mode: "open" });
+      const style = document.createElement("style");
+      style.textContent = inspektorStyles + "\n.inspektor-panel{pointer-events:auto!important}";
+      const panelTarget = document.createElement("div");
+      panelShadow.append(style, panelTarget);
+      const layer = createInspectorTopLayer(document, panelHost);
+      try {
+        unmount = ctx.ui.mountReact(
         renderInspektor({
           subscribe,
           getSnapshot: () => revision,
@@ -201,7 +214,14 @@ export default {
           close: hide,
           openExternal: () => open(),
         }),
+        panelTarget,
       );
+        panelLayer = layer;
+      } catch (error) {
+        layer.dispose();
+        visible = false;
+        throw error;
+      }
     };
 
     const send = (payload: InspectorEvent) => {
@@ -752,7 +772,6 @@ export default {
       stopConsole();
       hide();
       layer.dispose();
-      stylesOff();
       subscribers.clear();
     });
   },
