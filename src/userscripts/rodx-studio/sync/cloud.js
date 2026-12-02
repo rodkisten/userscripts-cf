@@ -262,12 +262,12 @@ export function initializeDeckCloudSync() {
         return;
       }
       let offset = 0;
-      for (let i = 0; i < 1000; i++) {
+      for (let i = 0; i < 1000 && !signal.aborted && state.account === account; i++) {
         const remote = await request(
           "GET",
           `/history?account=${encodeURIComponent(account)}&limit=500&offset=${offset}`,
         );
-        if (!remote) {
+        if (signal.aborted || state.account !== account || !remote) {
           return;
         }
         await searchHistory.importRemote(account, remote.entries || []);
@@ -278,9 +278,9 @@ export function initializeDeckCloudSync() {
       }
       // Upload current local history after remote merge. Batched, idempotent.
       offset = 0;
-      for (let i = 0; i < 1000; i++) {
+      for (let i = 0; i < 1000 && !signal.aborted && state.account === account; i++) {
         const local = await searchHistory.exportPage(account, offset, 100);
-        if (!local.rows.length) {
+        if (signal.aborted || state.account !== account || !local.rows.length) {
           break;
         }
         await request("POST", "/history", {
@@ -295,12 +295,15 @@ export function initializeDeckCloudSync() {
     }
     async function reconcileSeen(account) {
       let offset = 0;
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 100 && !signal.aborted && state.account === account; i++) {
         const result = await request(
           "GET",
           `/seen?account=${encodeURIComponent(account)}&limit=1000&offset=${offset}`,
         );
-        const entries = result?.entries || [];
+        if (signal.aborted || state.account !== account || !result) {
+          return;
+        }
+        const entries = result.entries || [];
         if (signal.aborted || state.account !== account) {
           return;
         }
@@ -316,7 +319,7 @@ export function initializeDeckCloudSync() {
       }
       Studio.services.seen?.flushSoon();
       const local = [...state.seen.entries()];
-      for (let i = 0; i < local.length; i += 100) {
+      for (let i = 0; i < local.length && !signal.aborted && state.account === account; i += 100) {
         await request("POST", "/seen", {
           account,
           entries: local.slice(i, i + 100).map(([id, at]) => ({
@@ -363,8 +366,10 @@ export function initializeDeckCloudSync() {
             if (remote.data.studioDatabase) {
               await Studio.services.lists?.importDatabase(remote.data.studioDatabase);
             }
-            if (remote.data.runtimePreferences) {
-              Studio.configure(remote.data.runtimePreferences);
+            if (signal.aborted || state.account !== account || state.accountGeneration !== generation) {
+              return;
+            }
+            if (remote.data.runtimePreferences) {(remote.data.runtimePreferences);
             }
             state.selectionList = (remote.data.selectionList || []).slice(0, 150);
             if (remote.data.relayPreferences) {
