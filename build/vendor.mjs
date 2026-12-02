@@ -25,7 +25,7 @@ export function groupVendorImports(imports) {
   ];
 }
 
-export function createVendorPlan({ editor = false, typescript = false, react = false } = {}) {
+export function createVendorPlan({ editor = false, typescript = false, react = false, utilities = false } = {}) {
   const imports = new Set();
   return {
     imports,
@@ -34,7 +34,8 @@ export function createVendorPlan({ editor = false, typescript = false, react = f
         !allowed.test(id) &&
         !(editor && editorPackage.test(id)) &&
         !(typescript && id === "typescript") &&
-        !(react && reactPackage.test(id))
+        !(react && reactPackage.test(id)) &&
+        !(utilities && id === "tailwind-merge")
       )
         return false;
       imports.add(id);
