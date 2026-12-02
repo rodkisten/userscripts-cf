@@ -69,7 +69,10 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       document.querySelector("nav[role='navigation']") ||
       document.body,
     updateHost: (host, target) => {
-      host.dataset.x2Position = target === document.body ? "floating" : "navigation";
+      const position = target === document.body ? "floating" : "navigation";
+      if (host.dataset.x2Position !== position) {
+        host.dataset.x2Position = position;
+      }
     },
   });
   ui.mount(<X2Trigger state={state} profile />, {
