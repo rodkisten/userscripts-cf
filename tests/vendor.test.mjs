@@ -88,7 +88,7 @@ describe("formatter parser resolution", () => {
       formatDocument("a{color:red}", "style.css"),
       formatDocument("const x:number=1", "main.ts"),
     ]);
-    expect(results).toEqual(["a: 1\n", "b: 2\n", '{ "a": 1 }\n', "a {\n  color: red;\n}\n", "const x: number = 1;\n"]);
+    expect(results).toEqual(["a: 1\n", "b: 2\n", '{\n  "a": 1\n}\n', "a {\n  color: red;\n}\n", "const x: number = 1;\n"]);
     await expect(formatDocument("x", "image.png")).rejects.toThrow("Unsupported formatter");
   });
 });
