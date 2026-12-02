@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useEffect, useMemo, useState } from "react";
+import { createTopLayer } from "./top-layer.js";
 import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Button } from "./uai/button.js";
@@ -708,6 +709,8 @@ export function installRodDock({
 
   const host = document.createElement("div");
   host.dataset.rodDock = "";
+  host.style.cssText = "position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;";
+  const layer = createTopLayer(document, host);
 
   const shadow = host.attachShadow({ mode: "open" });
 
@@ -739,6 +742,7 @@ export function installRodDock({
 
   shadow.append(style, mountPoint, portalPoint, launcher);
 
+  let suppressLauncherClick = false;
   let scrollFadeTimer: number | null = null;
   let dragStart: { x: number; y: number; top: number; moved: boolean } | null = null;
 
@@ -758,6 +762,8 @@ export function installRodDock({
 
   launcher.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.stopPropagation();
+    suppressLauncherClick = false;
     launcher.classList.remove("launcher--scrolling");
     dragStart = {
       x: event.clientX,
@@ -765,7 +771,11 @@ export function installRodDock({
       top: parseFloat(launcher.style.top) || 46,
       moved: false,
     };
-    launcher.setPointerCapture(event.pointerId);
+    try {
+      launcher.setPointerCapture(event.pointerId);
+    } catch {
+      // Click remains available when pointer capture is unsupported.
+    }
   });
 
   launcher.addEventListener("pointermove", (event) => {
@@ -781,10 +791,12 @@ export function installRodDock({
     launcher.style.top = `${nextTop}%`;
   });
 
-  launcher.addEventListener("pointerup", () => {
+  launcher.addEventListener("pointerup", (event) => {
+    event.stopPropagation();
     if (!dragStart) return;
     const { moved } = dragStart;
     dragStart = null;
+    suppressLauncherClick = moved;
     if (moved) {
       try {
         localStorage.setItem(DOCK_POSITION_KEY, String(parseFloat(launcher.style.top)));
@@ -801,7 +813,11 @@ export function installRodDock({
   });
 
   launcher.addEventListener("click", (event) => {
-    if (event.detail === 0) setOpen(true);
+    event.stopPropagation();
+    if (!suppressLauncherClick || event.detail === 0) {
+      setOpen(true);
+    }
+    suppressLauncherClick = false;
   });
 
   let sharedMount: ReturnType<typeof mountSharedReact> | undefined;
@@ -884,7 +900,7 @@ export function installRodDock({
   document.addEventListener("rod-dock:registry", onRegistration);
   document.addEventListener("rod-dock:menu", onMenu);
 
-  (document.body ?? document.documentElement).append(host);
+  layer.ensure();
   render();
 
   document.dispatchEvent(new CustomEvent("rod-dock:ready"));
@@ -903,7 +919,7 @@ export function installRodDock({
     document.removeEventListener("rod-dock:menu", onMenu);
     host.removeEventListener("rod-dock:dispose", dispose);
     sharedMount?.dispose();
-    host.remove();
+    layer.dispose();
     if (command != null && typeof gmMenu.GM_unregisterMenuCommand === "function") {
       gmMenu.GM_unregisterMenuCommand(command);
     }
