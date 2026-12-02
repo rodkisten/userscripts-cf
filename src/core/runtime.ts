@@ -72,6 +72,7 @@ export const QUERY_RETRY_COUNT = 1;
 export const QUERY_GC_TIME = 300_000;
 export const Z_INDEX_MAX = "2147483647";
 
+// !!! LEGACY COMPATIBILITY: REMOVE DIRECT MODULE.INIT CONTRACT ONLY AFTER ALL USERSCRIPTS MIGRATE TO BROTO SDK AND BUILD ADAPTER IS REPLACED !!!
 export interface ScriptDefinition {
   readonly id: string;
   readonly name?: string;
