@@ -27,6 +27,7 @@ export function createVendorPlan() {
 const builds = new Map();
 export async function publishVendors(root, out, baseURL, plan) {
   const urls = [];
+  const manifest = [];
   for (const id of [...plan.imports].sort()) {
     const key = JSON.stringify([root, out, id]);
     if (!builds.has(key)) {
@@ -74,14 +75,17 @@ export async function publishVendors(root, out, baseURL, plan) {
           const file = id.replaceAll("/", "-") + "." + hash + ".js";
           await fs.mkdir(path.join(out, "vendor"), { recursive: true });
           await fs.writeFile(path.join(out, "vendor", file), code);
-          return file;
+          return { id, file, sha256: hash, bytes: Buffer.byteLength(code), global: name };
         })().catch((error) => {
           builds.delete(key);
           throw error;
         }),
       );
     }
-    urls.push(baseURL + "/vendor/" + (await builds.get(key)));
+    const artifact = await builds.get(key);
+    const url = baseURL.replace(/\/+$/, "") + "/vendor/" + artifact.file;
+    urls.push(url);
+    manifest.push({ ...artifact, url });
   }
-  return urls;
+  return { urls, manifest };
 }
