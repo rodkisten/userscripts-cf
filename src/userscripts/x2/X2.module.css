@@ -1,0 +1,22 @@
+:host { color-scheme: dark; font: 13px/1.4 system-ui,-apple-system,sans-serif; }
+:host([data-x2-position="floating"]) { position: fixed; bottom: max(74px, env(safe-area-inset-bottom)); right: 14px; z-index: 2147483646; }
+:host([data-x2-position="navigation"]) { display: block; min-width: 0; }
+:host([data-x2-position="profile"]) { display: block; margin: 8px 0; }
+.trigger, .button, .input { font: inherit; box-sizing: border-box; }
+.trigger { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; gap: 7px; border: 1px solid hsl(215 16% 46% / .55); border-radius: 999px; padding: 8px 13px; background: #0b1220; color: #f8fafc; cursor: pointer; font-weight: 650; white-space: nowrap; }
+.trigger:focus-visible, .button:focus-visible, .input:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.panel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 24px)); max-height: min(80dvh, 680px); overflow-y: auto; padding: 18px; border: 1px solid #334155; border-radius: 20px; box-sizing: border-box; background: #0b1220; color: #f8fafc; box-shadow: 0 25px 100px #000b; z-index: 2147483647; }
+.overlay { position: fixed; inset: 0; z-index: 2147483646; background: #0009; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.title { font-size: 18px; font-weight: 750; margin: 0; }
+.muted { color: #94a3b8; font-size: 12px; margin: 4px 0 12px; }
+.list { display: flex; flex-direction: column; gap: 8px; padding: 0; margin: 10px 0; list-style: none; }
+.item { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: #172033; border: 1px solid #334155; border-radius: 12px; }
+.itemRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.button { min-height: 34px; border: 1px solid #475569; border-radius: 9px; background: #1e293b; color: #f8fafc; padding: 7px 10px; cursor: pointer; }
+.button[disabled] { opacity: .45; cursor: progress; }
+.primary { border-color: #2563eb; background: #2563eb; }
+.input { min-height: 42px; width: 100%; border: 1px solid #475569; border-radius: 9px; padding: 9px; background: #020617; color: #fff; font-size: 16px; }
+.error { color: #fca5a5; overflow-wrap: anywhere; }
+.success { color: #86efac; overflow-wrap: anywhere; }
