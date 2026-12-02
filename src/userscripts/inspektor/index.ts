@@ -1,3 +1,4 @@
+import { FeatureRegistry, type FeatureContext } from "@/runtime/broto/lifecycle.js";
 import { createInspectorTopLayer } from "@/userscripts/inspektor/top-layer.js";
 import { RingBuffer } from "@/shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "@/shared/inspector/structure";
@@ -88,8 +89,7 @@ function selectorFor(node: Element): string {
   return parts.join(" > ");
 }
 
-export default {
-  init(ctx: InspectorContext) {
+function setupInspector(ctx: InspectorContext) {
     if (
       location.origin === ORIGIN &&
       (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))
@@ -124,12 +124,15 @@ export default {
 
     const flushNotify = () => {
       notifyScheduled = false;
+      if (ctx.signal.aborted) {
+        return;
+      }
       revision++;
       subscribers.forEach((listener) => listener());
     };
 
     const scheduleNotify = () => {
-      if (notifyScheduled || !visible) {
+      if (ctx.signal.aborted || notifyScheduled || !visible) {
         return;
       }
       notifyScheduled = true;
@@ -776,5 +779,33 @@ export default {
       layer.dispose();
       subscribers.clear();
     });
+}
+
+/** Capture is critical: activate immediately rather than waiting for a scheduler tick. */
+export default {
+  init(ctx: InspectorContext) {
+    const registry = new FeatureRegistry(null, (id, error) => console.error("[Broto]", id, error));
+    ctx.onDispose(() => registry.dispose());
+    if (ctx.signal.aborted) {
+      registry.dispose();
+      return;
+    }
+    registry.register({
+      id: "inspektor.capture",
+      scope: "global",
+      priority: "critical",
+      setup(feature: FeatureContext) {
+        setupInspector({
+          ...ctx,
+          signal: feature.signal,
+          onDispose: feature.onDispose,
+          listen(target, type, callback, options) {
+            target.addEventListener(type, callback, options);
+            feature.onDispose(() => target.removeEventListener(type, callback, options));
+          },
+        });
+      },
+    });
+    void registry.activate("inspektor.capture").catch(() => {});
   },
 };
