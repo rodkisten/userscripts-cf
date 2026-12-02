@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createVendorPlan, groupVendorImports, publishVendors } from "../build/vendor.mjs";
+import { readFileSync } from "node:fs";
+
+describe("page runtime source preservation", () => {
+  it("does not enable whole-page minification even when requested", () => {
+    const source = readFileSync(new URL("../build/bundle-runtime.mjs", import.meta.url), "utf8");
+    expect(source).not.toContain("ROD_COMPACT_PAGE");
+    expect(source).not.toContain("rod-compact-page-entry");
+    expect(source).toContain("const bundled = cssPrelude + chunk.code;");
+  });
+  it("keeps local banners independently from dependencies", () => {
+    const source = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8");
+    expect(source).toContain("fileBanners({ ignoreNodeModules: true })");
+    expect(source).toContain("minify: false");
+  });
+});
 
 describe("RodVendor discovery", () => {
   it("collects eligible imports once, including parser subpaths", () => {
