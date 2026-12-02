@@ -1,7 +1,7 @@
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { PREFIX } from "@/userscripts/rodx-studio/config/search.js";
-import { state } from "@/userscripts/rodx-studio/state/deck.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 import { normalizeVisual } from "@/userscripts/rodx-studio/state/deck.js";
 import { gmAvailable, recoveryWrite, storage } from "@/userscripts/rodx-studio/storage/persistence.js";
 import { normalizedPreset, normalizedSearch } from "@/userscripts/rodx-studio/storage/persistence.js";
@@ -9,6 +9,7 @@ import { repaint } from "@/userscripts/rodx-studio/ui/dock.tsx";
 import { showRodxToast } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 
 export function initializeDeckCloudSync() {
+  const state = getDeckState();
   const Studio = useRuntime();
   const cloudSync = (() => {
     const STORAGE_KEY = PREFIX + "personal-cloud-v1";

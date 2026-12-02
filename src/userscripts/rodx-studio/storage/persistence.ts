@@ -6,7 +6,7 @@ import { normalizeLimit } from "@/userscripts/rodx-studio/feeds/local-limits.js"
 import { copyFields, normalizeBlockTree } from "@/userscripts/rodx-studio/search/blocks.js";
 import { QueryEngine, compileQuery } from "@/userscripts/rodx-studio/search/query-compiler.js";
 import { uid } from "@/userscripts/rodx-studio/shared/text.js";
-import { state, normalizeVisual } from "@/userscripts/rodx-studio/state/deck.js";
+import { getDeckState, normalizeVisual } from "@/userscripts/rodx-studio/state/deck.js";
 import { repaint } from "@/userscripts/rodx-studio/ui/dock.tsx";
 
 type ChangeListener = (key: string, previous: unknown, value: unknown, remote: boolean) => void;
@@ -158,6 +158,7 @@ export function verifyStateStored(actual, desired) {
 }
 
 export async function loadAccount(identity) {
+  const state = getDeckState();
   const generation = ++state.accountGeneration;
   const previousId = state.account?.startsWith("uid-") ? state.account : "";
   const keyId = identity.key;
@@ -284,6 +285,7 @@ export async function loadAccount(identity) {
 }
 
 export async function saveState() {
+  const state = getDeckState();
   if (!state.account) {
     throw new Error("Conta não identificada. Use o botão Definir conta.");
   }
