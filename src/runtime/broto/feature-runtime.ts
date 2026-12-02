@@ -3,6 +3,7 @@ import { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
 import { ElementIdentity, observeFeatureDom } from "@/runtime/broto/feature-dom.js";
+import { whenVisible } from "@/runtime/broto/feature-visibility.js";
 import { getOwner } from "@/runtime/broto/owner.js";
 import type { Owner } from "@/runtime/broto/types.js";
 
@@ -17,7 +18,7 @@ export class FeatureRuntime {
   private readonly registry: FeatureRegistry;
   private readonly scheduler = new FeatureScheduler();
   private readonly definitions = new Map<string, RouteFeature>();
-  private readonly active = new Map<string, { key: string; unregister: () => void }>();
+  private readonly active = new Map<string, { key: string; unregister: () => void; cancelVisibility?: () => void }>();
   private readonly demanded = new Set<string>();
   private unsubscribe?: () => void;
   private unsubscribeDom?: () => void;
@@ -98,6 +99,7 @@ export class FeatureRuntime {
     }
     for (const [id, instance] of [...this.active].reverse()) {
       if (desired.get(id)?.key === instance.key) continue;
+      instance.cancelVisibility?.();
       this.scheduler.cancel(id);
       instance.unregister();
       this.active.delete(id);
@@ -117,10 +119,16 @@ export class FeatureRuntime {
           return ctx.run(() => feature.setup(Object.assign(ctx, { url, element }))); 
         },
       });
-      this.active.set(id, { key, unregister });
-      this.scheduler.enqueue(id, feature.priority ?? "interactive", () => {
-        void this.registry.activate(id).catch(() => {});
-      });
+      const instance: { key: string; unregister: () => void; cancelVisibility?: () => void } = { key, unregister };
+      this.active.set(id, instance);
+      const enqueue = () => {
+        if (this.closed || this.active.get(id) !== instance) return;
+        this.scheduler.enqueue(id, feature.priority ?? "interactive", () => {
+          void this.registry.activate(id).catch(() => {});
+        });
+      };
+      if (element && feature.priority === "visible") instance.cancelVisibility = whenVisible(element, enqueue);
+      else enqueue();
     }
   }
 
@@ -129,6 +137,7 @@ export class FeatureRuntime {
     this.closed = true;
     this.unsubscribe?.();
     this.unsubscribeDom?.();
+    for (const instance of this.active.values()) instance.cancelVisibility?.();
     this.scheduler.dispose();
     this.registry.dispose();
     this.active.clear();

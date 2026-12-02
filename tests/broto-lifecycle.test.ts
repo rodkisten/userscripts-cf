@@ -1,7 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
+import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
 import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("visibility fallback", () => {
+  it("activates without IntersectionObserver", () => {
+    const callback = vi.fn();
+    vi.stubGlobal("IntersectionObserver", undefined);
+    try {
+      const cancel = whenVisible({} as Element, callback);
+      expect(callback).toHaveBeenCalledTimes(1);
+      cancel();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("element identity", () => {
   it("preserves identity across moves and distinguishes separate elements", () => {
