@@ -518,7 +518,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
         load(id) { return id === entryId ? bundled : null; },
       }],
     });
-    const output = await compactBuild.generate({ format: "iife", minify: { compress: false, mangle: false } });
+    const output = await compactBuild.generate({ format: "iife", entryFileNames: "page-compact.js", minify: { compress: false, mangle: false } });
     const chunk = output.output.find((item) => item.type === "chunk");
     if (!chunk?.code) throw new Error("Page runtime minification produced no JavaScript");
     bundled = chunk.code;
