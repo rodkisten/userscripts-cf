@@ -99,4 +99,11 @@ export {
 } from "@/runtime/broto/store.js";
 
 export { flattenOwnerGraph, inspectLeaks, inspectRuntime } from "@/runtime/broto/devtools.js";
-export { FeatureRegistry, type FeatureContext, type FeatureDefinition, type FeatureScope, type FeaturePriority, type FeatureState } from "@/runtime/broto/lifecycle.js";
+export {
+  FeatureRegistry,
+  type FeatureContext,
+  type FeatureDefinition,
+  type FeatureScope,
+  type FeaturePriority,
+  type FeatureState,
+} from "@/runtime/broto/lifecycle.js";

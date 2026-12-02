@@ -25,12 +25,12 @@ Registration returns an unregister handle. IDs are unique per runtime. Setup may
 
 ## Scope and scheduling
 
-| Scope | Activation | Disposal |
-| --- | --- | --- |
-| global | Runtime start or demand | Runtime shutdown |
-| route | URL predicate matches | Predicate ceases to match or explicit route key changes |
-| element | Matching connected element | Element removed or owner disposed |
-| interaction | Explicit activation/open | Close or owner disposal |
+| Scope       | Activation                 | Disposal                                                |
+| ----------- | -------------------------- | ------------------------------------------------------- |
+| global      | Runtime start or demand    | Runtime shutdown                                        |
+| route       | URL predicate matches      | Predicate ceases to match or explicit route key changes |
+| element     | Matching connected element | Element removed or owner disposed                       |
+| interaction | Explicit activation/open   | Close or owner disposal                                 |
 
 Idle is a scheduling priority, not a lifetime. Priorities: critical, interactive, visible, on-demand, idle. Visible uses shared IntersectionObserver when available. Critical capture and Dock shell must not wait for unrelated features. Cooperative batches target 8 ms, not a hard guarantee; use task yields and idle fallback compatible with Safari. No remote ESM imports required.
 

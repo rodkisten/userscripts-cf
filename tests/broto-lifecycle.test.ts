@@ -21,8 +21,14 @@ describe("FeatureRegistry", () => {
     let finish!: (cleanup: () => void) => void;
     const late = vi.fn();
     const current = vi.fn();
-    const setup = vi.fn()
-      .mockImplementationOnce(() => new Promise<void | (() => void)>((resolve) => { finish = resolve; }))
+    const setup = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void | (() => void)>((resolve) => {
+            finish = resolve;
+          }),
+      )
       .mockImplementationOnce(() => current);
     registry.register({ id: "test", scope: "route", setup });
     const first = registry.activate("test");
