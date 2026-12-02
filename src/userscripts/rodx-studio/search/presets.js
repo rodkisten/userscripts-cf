@@ -13,12 +13,21 @@ import {
 } from "@/userscripts/rodx-studio/search/blocks.js";
 import { diagnosticSpans } from "@/userscripts/rodx-studio/search/highlight.tsx";
 import { parseQueryBlocks } from "@/userscripts/rodx-studio/search/query-parser.js";
-import { analyzeDraft, canonicalizeQuery, synchronizeDraftForSave } from "@/userscripts/rodx-studio/search/validation.js";
+import {
+  analyzeDraft,
+  canonicalizeQuery,
+  synchronizeDraftForSave,
+} from "@/userscripts/rodx-studio/search/validation.js";
 import { uid } from "@/userscripts/rodx-studio/shared/text.js";
 import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 import { saveState } from "@/userscripts/rodx-studio/storage/persistence.js";
 import { normalizedPreset } from "@/userscripts/rodx-studio/storage/persistence.js";
-import { blankDraft, renderBlockEditor, renderRoot, renderTags } from "@/userscripts/rodx-studio/ui/search-workbench.tsx";
+import {
+  blankDraft,
+  renderBlockEditor,
+  renderRoot,
+  renderTags,
+} from "@/userscripts/rodx-studio/ui/search-workbench.tsx";
 
 export function resolvePreset(id) {
   const state = getDeckState();

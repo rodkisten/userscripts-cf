@@ -1014,7 +1014,10 @@ export function SearchEditor() {
           Filtro global aplicado à query inteira. Para mídias alternativas, use um grupo OU no builder.
         </p>
         <div className={cx("priority-grid")}>
-          {renderField(["media", "Tipo de mídia", "select", [["any", "Qualquer postagem"], ...BLOCK_MEDIA]], draft)}
+          {renderField(
+            ["media", "Tipo de mídia", "select", [["any", "Qualquer postagem"], ...BLOCK_MEDIA]],
+            draft,
+          )}
         </div>
       </section>
 
