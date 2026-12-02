@@ -263,11 +263,14 @@ export async function compileTarget(target, context) {
       const paths = [...new Set(selected.flatMap(({ id }) => runtimeFeatureAudit.scripts[id].paths || []))];
       const dynamic = selected.some(({ id }) => runtimeFeatureAudit.scripts[id].dynamic);
 
+      const pageVendorPlan = world === "page" && process.env.ROD_VENDOR_PAGE === "1"
+        ? createVendorPlan({ editor: true })
+        : undefined;
       const runtime = await bundleRuntime(root, selected, {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
         release: { id: target.id, version: target.version, manifestURL: `${baseURL}/manifest.json` },
         catalog,
-        vendorPlan: world === "sandbox" ? vendorPlan : undefined,
+        vendorPlan: world === "sandbox" ? vendorPlan : pageVendorPlan,
         features,
         paths,
         dynamic,
@@ -279,7 +282,14 @@ export async function compileTarget(target, context) {
       if (world === "sandbox") {
         return `(${installSandbox.toString()})(function sandboxRuntime() { ${runtime}; return UserscriptsCF; }, ${JSON.stringify(target.id)});`;
       }
-      const factorySource = `function pageRuntime() {\n${runtime}\n; return UserscriptsCF;\n}`;
+      // Keep the vendor in the same realm as its consumer, without remote evaluation.
+      const pageVendors = pageVendorPlan ? await publishVendors(root, out, baseURL, pageVendorPlan) : { manifest: [] };
+      const vendorPrelude = (await Promise.all(pageVendors.manifest.map(async (artifact) => {
+        const code = await fs.readFile(path.join(out, "vendor", artifact.file), "utf8");
+        if (createHash("sha256").update(code).digest("hex") !== artifact.sha256) throw new Error("Page vendor integrity mismatch: " + artifact.file);
+        return code;
+      }))).join("\n;\n");
+      const factorySource = `function pageRuntime() {\n${vendorPrelude}\n;\n${runtime}\n; return UserscriptsCF;\n}`;
       // Validate the actual page payload, not only the outer userscript wrapper.
       new Script(`(${factorySource})`, { filename: `${target.id}.page.js` });
       new Script(`(${pageBridge.toString()})`, { filename: `${target.id}.bridge.js` });
