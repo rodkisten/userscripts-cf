@@ -103,6 +103,29 @@ describe("React vendor identity", () => {
   }, 60000);
 });
 
+it("externalizes tailwind-merge only when opted in and runs its real IIFE", async () => {
+  expect(createVendorPlan().external("tailwind-merge")).toBe(false);
+  const plan = createVendorPlan({ utilities: true });
+  expect(plan.external("tailwind-merge")).toBe(true);
+  expect(plan.external("tailwind-merge")).toBe(true);
+  expect(groupVendorImports(plan.imports)).toEqual([
+    { id: "tailwind-merge", imports: ["tailwind-merge"] },
+  ]);
+  const out = await mkdtemp(path.join(tmpdir(), "rod-utilities-"));
+  try {
+    const { manifest } = await publishVendors(process.cwd(), out, "https://example.com", plan);
+    expect(manifest).toHaveLength(1);
+    expect(manifest[0].imports).toEqual(["tailwind-merge"]);
+    const realm = vm.createContext({ console });
+    vm.runInContext(await readFile(path.join(out, "vendor", manifest[0].file), "utf8"), realm);
+    const twMerge = vm.runInContext(plan.globals("tailwind-merge"), realm).twMerge;
+    expect(twMerge("p-2 p-4")).toBe("p-4");
+    expect(twMerge("hover:p-2 hover:p-4")).toBe("hover:p-4");
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
+}, 60000);
+
 it("makes TypeScript externalization explicit", () => {
   expect(createVendorPlan().external("typescript")).toBe(false);
   expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(true);
