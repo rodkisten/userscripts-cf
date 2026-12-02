@@ -165,6 +165,18 @@ const css = `
       border-color 0.18s ease;
   }
 
+  .launcher[data-errors]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px var(--rd-bg-panel);
+  }
+
   .launcher.launcher--scrolling {
     opacity: 0.14;
     transform: translateX(4px);
@@ -741,6 +753,20 @@ export function installRodDock({
   launcher.style.top = `${initialTop}%`;
 
   shadow.append(style, mountPoint, portalPoint, launcher);
+  let unread = (getDiagnostics()?.history ?? []).length > 0;
+  const refreshErrorDot = () => {
+    launcher.toggleAttribute("data-errors", unread);
+    launcher.setAttribute("aria-label", unread ? "Abrir Rod Dock: erros não lidos" : "Abrir Rod Dock");
+  };
+  const onDiagnostic = (event: Event) => {
+    const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
+    if (kind === "error" || kind === "warning") {
+      unread = true;
+      refreshErrorDot();
+    }
+  };
+  document.addEventListener("rod-diagnostics:event", onDiagnostic);
+  refreshErrorDot();
 
   let suppressLauncherClick = false;
   let scrollFadeTimer: number | null = null;
@@ -850,6 +876,8 @@ export function installRodDock({
     isOpen = next;
     launcher.hidden = next;
     if (next) {
+      unread = false;
+      refreshErrorDot();
       launcher.classList.remove("launcher--scrolling");
     }
     render();
@@ -915,6 +943,7 @@ export function installRodDock({
       window.clearTimeout(scrollFadeTimer);
     }
     window.removeEventListener("scroll", onPageScroll, { capture: true });
+    document.removeEventListener("rod-diagnostics:event", onDiagnostic);
     document.removeEventListener("rod-dock:registry", onRegistration);
     document.removeEventListener("rod-dock:menu", onMenu);
     host.removeEventListener("rod-dock:dispose", dispose);
