@@ -1685,7 +1685,9 @@ export function renderRoot(): void {
   mountView(root, () => (state.open ? <Workspace /> : ""));
   ensureWorkbenchStyles(root, "workspace");
 
-  if (state.open) applyComponentStyle(state.rootHost, "rx-search-workbench-rootHost", false);
+  if (state.open) {
+    applyComponentStyle(state.rootHost, "rx-search-workbench-rootHost", false);
+  }
 
   if (restoreScroll) {
     const body = root.querySelector<HTMLElement>(RODX_SELECTORS.workspaceScrollArea);
