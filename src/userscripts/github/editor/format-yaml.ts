@@ -13,6 +13,19 @@ const loaders = {
 
 type ParserPlugin = keyof typeof loaders;
 
+const pendingPlugins = new Map<ParserPlugin, Promise<Plugin>>();
+
+function loadPlugin(name: ParserPlugin): Promise<Plugin> {
+  const existing = pendingPlugins.get(name);
+  if (existing) return existing;
+  const pending = loaders[name]().then((plugin) => plugin as Plugin).catch((error) => {
+    pendingPlugins.delete(name);
+    throw error;
+  });
+  pendingPlugins.set(name, pending);
+  return pending;
+}
+
 export function formatterPlugins(path: string): ParserPlugin[] {
   if (/\.(?:ya?ml)$/i.test(path)) return ["yaml"];
   if (/\.(?:[cm]?ts|tsx)$/i.test(path))
@@ -36,9 +49,9 @@ export async function formatDocument(source: string, filepath: string): Promise<
   if (!selected.length) throw new Error("Unsupported formatter for this file.");
   const [{ format }, plugins] = await Promise.all([
     import("prettier/standalone"),
-    Promise.all(selected.map((name) => loaders[name]())),
+    Promise.all(selected.map(loadPlugin)),
   ]);
-  return format(source, { filepath, plugins: plugins as Plugin[] });
+  return format(source, { filepath, plugins });
 }
 
 export function formatYaml(source: string): Promise<string> {
