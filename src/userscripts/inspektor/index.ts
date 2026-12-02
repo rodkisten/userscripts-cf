@@ -673,10 +673,10 @@ export default {
     shadow.append(launcher);
     const key = "rod-inspektor-launcher-position";
     const place = (x: number, y: number) => {
-      host.style.left = Math.max(0, Math.min(innerWidth - 46, x)) + "px";
-      host.style.top = Math.max(0, Math.min(innerHeight - 46, y)) + "px";
-      host.style.right = "auto";
-      host.style.bottom = "auto";
+      host.style.setProperty("left", Math.max(0, Math.min(innerWidth - 46, x)) + "px", "important");
+      host.style.setProperty("top", Math.max(0, Math.min(innerHeight - 46, y)) + "px", "important");
+      host.style.setProperty("right", "auto", "important");
+      host.style.setProperty("bottom", "auto", "important");
     };
     const attachLauncher = () => {
       if (!ctx.signal.aborted) layer.ensure();

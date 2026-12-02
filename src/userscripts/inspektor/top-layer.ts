@@ -1,6 +1,6 @@
 /**
- * Keeps the inspector surface in the document top layer where supported.
- * Browsers do not guarantee absolute precedence over a later top-layer entry.
+ * Owns a nonmodal top-layer surface for the Inspektor. Later modal dialogs can
+ * still outrank it, so a bounded observer re-promotes after relevant changes.
  */
 export function createInspectorTopLayer(document: Document, host: HTMLElement): {
   ensure(): void;
@@ -8,45 +8,79 @@ export function createInspectorTopLayer(document: Document, host: HTMLElement): 
 } {
   let closed = false;
   let pending = false;
-  const supportsPopover = typeof host.showPopover === "function";
+  const supportsPopover = typeof host.showPopover === "function" && typeof host.hidePopover === "function";
   if (supportsPopover) host.setAttribute("popover", "manual");
 
   host.style.setProperty("position", "fixed", "important");
   host.style.setProperty("z-index", "2147483647", "important");
-  host.style.setProperty("pointer-events", "auto", "important");
   host.style.setProperty("visibility", "visible", "important");
+  host.style.setProperty("margin", "0", "important");
+  host.style.setProperty("padding", "0", "important");
+  host.style.setProperty("border", "0", "important");
+  host.style.setProperty("background", "transparent", "important");
+  host.style.setProperty("left", "auto", "important");
+  host.style.setProperty("top", "auto", "important");
 
+  const isOpen = () => {
+    try { return host.matches(":popover-open"); } catch { return false; }
+  };
   const ensure = () => {
     if (closed || !document.documentElement) return;
-    if (!host.isConnected || host.parentElement !== document.documentElement) document.documentElement.append(host);
-    if (supportsPopover && !host.matches(":popover-open")) {
-      try { host.showPopover(); } catch { /* Unsupported state, retain maximum z-index fallback. */ }
+    if (host.parentElement !== document.documentElement) document.documentElement.append(host);
+    if (supportsPopover && !isOpen()) {
+      try { host.showPopover(); } catch { /* Fixed-position fallback. */ }
     }
   };
-  const observer = new (document.defaultView?.MutationObserver ?? MutationObserver)((mutations) => {
+  const promote = () => {
+    if (closed) return;
+    ensure();
+    if (!supportsPopover || !isOpen()) return;
+    try {
+      host.hidePopover();
+      host.showPopover();
+    } catch { /* Do not interrupt the inspected page. */ }
+  };
+  const schedule = (promoteLater: boolean) => {
     if (closed || pending) return;
-    if (!mutations.some((record) => record.type === "childList" && (
-      !host.isConnected ||
-      [...record.addedNodes].some((node) => node.nodeType === 1 && (node as Element).matches?.("[popover], dialog[open]"))
-    ))) return;
     pending = true;
     queueMicrotask(() => {
       pending = false;
-      ensure();
-    });
-  });
-
-  const onToggle = () => {
-    if (closed || pending || !supportsPopover || host.matches(":popover-open")) return;
-    pending = true;
-    queueMicrotask(() => {
-      pending = false;
-      ensure();
+      if (promoteLater) promote();
+      else ensure();
     });
   };
+  const relevant = (node: Node): boolean => {
+    if (node.nodeType !== 1 || node === host) return false;
+    const element = node as Element;
+    if (element.closest("[data-rod-inspektor-launcher], [data-rod-inspektor-panel-layer]")) return false;
+    try {
+      return element.matches("dialog[open], [popover]:popover-open") ||
+        !!element.querySelector("dialog[open], [popover]:popover-open");
+    } catch { return false; }
+  };
+  const observer = new (document.defaultView?.MutationObserver ?? MutationObserver)((mutations) => {
+    if (closed) return;
+    if (!host.isConnected || host.parentElement !== document.documentElement) {
+      schedule(false);
+      return;
+    }
+    if (mutations.some((m) =>
+      m.type === "attributes" ? relevant(m.target) :
+        [...m.addedNodes].some(relevant)
+    )) schedule(true);
+  });
+  const onToggle = (event: Event) => {
+    if (event.target && (event.target as Node).nodeType === 1 && relevant(event.target as Node)) {
+      schedule(true);
+    }
+  };
+  const onOwnToggle = () => {
+    if (!closed && supportsPopover && !isOpen()) schedule(false);
+  };
 
-  host.addEventListener("toggle", onToggle);
-  observer.observe(document, { childList: true, subtree: true });
+  observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+  document.addEventListener("toggle", onToggle, true);
+  host.addEventListener("toggle", onOwnToggle);
   ensure();
 
   return {
@@ -55,9 +89,10 @@ export function createInspectorTopLayer(document: Document, host: HTMLElement): 
       if (closed) return;
       closed = true;
       observer.disconnect();
-      host.removeEventListener("toggle", onToggle);
-      if (supportsPopover && host.matches(":popover-open")) {
-        try { host.hidePopover(); } catch { /* Browser may already have dismissed the popover. */ }
+      document.removeEventListener("toggle", onToggle, true);
+      host.removeEventListener("toggle", onOwnToggle);
+      if (supportsPopover && isOpen()) {
+        try { host.hidePopover(); } catch { /* Already dismissed. */ }
       }
       host.remove();
     },
