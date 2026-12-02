@@ -504,25 +504,6 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   // Preserve the bundler's original string escapes across userscript manager injection.
   let bundled = cssPrelude + chunk.code;
-  // Compact only the page-world payload after linking. It is serialized as a
-  // JavaScript string by the sandbox installer, so source whitespace is costly.
-  // Leave the sandbox runtime untouched to preserve application readability.
-  if (process.env.ROD_COMPACT_PAGE === "1" && options.world === "page") {
-    const { rolldown } = await import("rolldown");
-    const entryId = "\\0rod-compact-page";
-    const compactBuild = await rolldown({
-      input: { page: entryId },
-      plugins: [{
-        name: "rod-compact-page-entry",
-        resolveId(id) { return id === entryId ? id : null; },
-        load(id) { return id === entryId ? bundled : null; },
-      }],
-    });
-    const output = await compactBuild.generate({ format: "iife", entryFileNames: "page-compact.js", minify: { compress: false, mangle: false } });
-    const chunk = output.output.find((item) => item.type === "chunk");
-    if (!chunk?.code) throw new Error("Page runtime minification produced no JavaScript");
-    bundled = chunk.code;
-  }
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;
