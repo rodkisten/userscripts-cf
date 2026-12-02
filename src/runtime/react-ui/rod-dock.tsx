@@ -15,7 +15,9 @@ import {
 import { getDiagnostics } from "../diagnostics.js";
 import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "../diagnostic-events.js";
 
-const DiagnosticWorkbench = lazy(() => import("./diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })));
+const DiagnosticWorkbench = lazy(() =>
+  import("./diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })),
+);
 
 export type DockAction = {
   id: string;
@@ -465,7 +467,9 @@ function DockView({ controller }: { controller: DockController }) {
           if (detail) events.push(detail);
         }
         setLiveDiagnostics(events);
-      } catch { /* Ignore malformed replay. */ }
+      } catch {
+        /* Ignore malformed replay. */
+      }
     };
     document.addEventListener("rod-diagnostics:event", onRuntime);
     document.addEventListener("rod-diagnostics:replay", onReplay);
