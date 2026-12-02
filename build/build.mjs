@@ -256,6 +256,7 @@ export async function compileTarget(target, context) {
       : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
+  let embeddedVendors = [];
   const worldInstallers = await Promise.all(
     ["sandbox", "page"].map(async (world) => {
       const selected = target.definitions.filter((item) => (item.world || "page") === world);
@@ -293,6 +294,7 @@ export async function compileTarget(target, context) {
       const pageVendors = pageVendorPlan
         ? await publishVendors(root, out, baseURL, pageVendorPlan)
         : { manifest: [] };
+      embeddedVendors = pageVendors.manifest;
       const vendorPrelude = (
         await Promise.all(
           pageVendors.manifest.map(async (artifact) => {
@@ -409,7 +411,26 @@ export async function compileTarget(target, context) {
   ]);
   log.info("Compression metrics " + target.id, fmt.duration(performance.now() - compressionStart));
 
+  // Embedded vendor source is already included in scriptBytes; never add it twice.
+  const requireBytes = vendors.manifest.reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const embeddedBytes = embeddedVendors.reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const externalHashes = new Set(vendors.manifest.map((vendor) => vendor.sha256));
+  const duplicateBytes = embeddedVendors.filter((vendor) => externalHashes.has(vendor.sha256))
+    .reduce((sum, vendor) => sum + vendor.bytes, 0);
+  const knownURLs = new Set(vendorURLs);
+  const unmeasuredRequires = [...new Set(target.definitions.flatMap((item) => item.requires || []))]
+    .filter((url) => !knownURLs.has(url));
+  const distributionBytes = {
+    scriptBytes: sourceBuffer.byteLength,
+    requireBytes,
+    embeddedBytes,
+    duplicateBytes,
+    totalBytes: sourceBuffer.byteLength + requireBytes,
+    unmeasuredRequires,
+    complete: unmeasuredRequires.length === 0,
+  };
   const auditEntry = {
+    ...distributionBytes,
     debugBytes: bodyBuffer.byteLength,
     debugGzipBytes: debugGzip.byteLength,
     staticClasses: references.classes.length,
@@ -454,6 +475,7 @@ export async function compileTarget(target, context) {
       debugFile,
       metaFile,
       metaSha256,
+      distributionBytes,
       version: target.version,
       includes:
         target.id === "standalone"
@@ -535,6 +557,13 @@ export function finalizePostBuildAudits(runtimeFeatureAudit, classAudit) {
       .map(([world, stats]) => ({ world: world.slice(prefix.length), ...stats }));
 
     runtimeFeatureAudit.targets[target].output = {
+      scriptBytes: measurements.scriptBytes,
+      requireBytes: measurements.requireBytes,
+      embeddedBytes: measurements.embeddedBytes,
+      duplicateBytes: measurements.duplicateBytes,
+      totalBytes: measurements.totalBytes,
+      unmeasuredRequires: measurements.unmeasuredRequires,
+      complete: measurements.complete,
       bytes: measurements.bytes,
       gzipBytes: measurements.gzipBytes,
       brotliBytes: measurements.brotliBytes,
