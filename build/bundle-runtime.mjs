@@ -15,7 +15,7 @@
 import path from "node:path";
 import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
-import { build, transformWithOxc } from "vite";
+import { build } from "vite";
 
 import { instrumentErrorsPlugin } from "./instrument-errors.mjs";
 import { inspectReactRootCalls } from "./react-root-audit.mjs";
@@ -508,12 +508,15 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // JavaScript string by the sandbox installer, so source whitespace is costly.
   // Leave the sandbox runtime untouched to preserve application readability.
   if (process.env.ROD_COMPACT_PAGE === "1" && options.world === "page") {
-    const compact = await transformWithOxc(bundled, "runtime-page.js", {
-      target: "safari15",
-      minify: { compress: true, mangle: false, whitespace: true },
-      sourcemap: false,
+    const minify = (await import("terser")).minify;
+    const result = await minify(bundled, {
+      ecma: 2021,
+      compress: false,
+      mangle: false,
+      format: { comments: false },
     });
-    bundled = compact.code;
+    if (!result.code) throw new Error("Page runtime minification produced no JavaScript");
+    bundled = result.code;
   }
 
   if (options.log) {
