@@ -75,6 +75,7 @@ function getLeadingCommentsText(code, pos) {
  * // import { reportCaught as __rodReportCaught } from "@/runtime/ast-diagnostics.js";
  */
 export function instrumentCaught(code, filename, owner) {
+  if (code.includes("@rod-diag-serialized")) return null;
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true);
   const edits = [];
 
