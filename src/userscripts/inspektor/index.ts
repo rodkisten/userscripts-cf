@@ -679,7 +679,9 @@ export default {
       host.style.setProperty("bottom", "auto", "important");
     };
     const attachLauncher = () => {
-      if (!ctx.signal.aborted) layer.ensure();
+      if (!ctx.signal.aborted) {
+        layer.ensure();
+      }
       try {
         const saved = JSON.parse(localStorage.getItem(key) || "null");
         if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
