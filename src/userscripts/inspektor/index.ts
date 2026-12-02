@@ -1,4 +1,5 @@
-import { FeatureRegistry, type FeatureContext } from "@/runtime/broto/lifecycle.js";
+import { type FeatureContext } from "@/runtime/broto/lifecycle.js";
+import { mountInspectorBroto, type InspectorPanelLifecycle } from "@/userscripts/inspektor/broto-runtime.js";
 import { createInspectorTopLayer } from "@/userscripts/inspektor/top-layer.js";
 import { RingBuffer } from "@/shared/inspector/ring-buffer";
 import { captureStructure, elementPath } from "@/shared/inspector/structure";
@@ -89,7 +90,7 @@ function selectorFor(node: Element): string {
   return parts.join(" > ");
 }
 
-function setupInspector(ctx: InspectorContext) {
+function setupInspector(ctx: InspectorContext, panel: InspectorPanelLifecycle) {
     if (
       location.origin === ORIGIN &&
       (location.pathname === "/design-system.html" || location.pathname.startsWith("/playground/inspector"))
@@ -105,7 +106,6 @@ function setupInspector(ctx: InspectorContext) {
     let popup: Window | null = null;
     let picking = false;
     let selection: { selector: string; tag: string; attributes: readonly string[] } | null = null;
-    let visible = false;
     let revision = 0;
     let notifyScheduled = false;
 
@@ -171,27 +171,29 @@ function setupInspector(ctx: InspectorContext) {
       document.removeEventListener("keydown", onPickKeydown, true);
     };
 
-    let unmount: (() => void) | undefined;
-    let panelLayer: ReturnType<typeof createInspectorTopLayer> | undefined;
-
+    let visible = false;
     const hide = () => {
       cancelPick();
       if (!visible) {
         return;
       }
       visible = false;
-      unmount?.();
-      unmount = undefined;
-      panelLayer?.dispose();
-      panelLayer = undefined;
+      panel.close();
     };
 
     const show = () => {
       cancelPick();
-      if (visible) {
+      if (ctx.signal.aborted || visible) {
         return;
       }
       visible = true;
+      panel.open();
+    };
+
+    panel.setMount((feature) => {
+      if (feature.signal.aborted || !visible) {
+        return;
+      }
       revision++;
       const panelHost = document.createElement("div");
       panelHost.setAttribute("data-rod-inspektor-panel-layer", "");
@@ -203,8 +205,8 @@ function setupInspector(ctx: InspectorContext) {
       const panelTarget = document.createElement("div");
       panelShadow.append(style, panelTarget);
       const layer = createInspectorTopLayer(document, panelHost);
-      try {
-        unmount = ctx.ui.mountReact(
+      feature.onDispose(() => layer.dispose());
+      const unmount = ctx.ui.mountReact(
         renderInspektor({
           subscribe,
           getSnapshot: () => revision,
@@ -219,13 +221,8 @@ function setupInspector(ctx: InspectorContext) {
         }),
         panelTarget,
       );
-        panelLayer = layer;
-      } catch (error) {
-        layer.dispose();
-        visible = false;
-        throw error;
-      }
-    };
+      feature.onDispose(unmount);
+    });
 
     const send = (payload: InspectorEvent) => {
       if (popup && !popup.closed) {
@@ -781,31 +778,9 @@ function setupInspector(ctx: InspectorContext) {
     });
 }
 
-/** Capture is critical: activate immediately rather than waiting for a scheduler tick. */
+/** The script host retains its entrypoint; Broto owns capture and panel features. */
 export default {
   init(ctx: InspectorContext) {
-    const registry = new FeatureRegistry(null, (id, error) => console.error("[Broto]", id, error));
-    ctx.onDispose(() => registry.dispose());
-    if (ctx.signal.aborted) {
-      registry.dispose();
-      return;
-    }
-    registry.register({
-      id: "inspektor.capture",
-      scope: "global",
-      priority: "critical",
-      setup(feature: FeatureContext) {
-        setupInspector({
-          ...ctx,
-          signal: feature.signal,
-          onDispose: feature.onDispose,
-          listen(target, type, callback, options) {
-            target.addEventListener(type, callback, options);
-            feature.onDispose(() => target.removeEventListener(type, callback, options));
-          },
-        });
-      },
-    });
-    void registry.activate("inspektor.capture").catch(() => {});
+    mountInspectorBroto(window, ctx, setupInspector);
   },
 };
