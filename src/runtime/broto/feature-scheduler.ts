@@ -1,7 +1,11 @@
 import type { FeaturePriority } from "@/runtime/broto/lifecycle.js";
 
 const rank: Record<FeaturePriority, number> = {
-  critical: 0, interactive: 1, visible: 2, "on-demand": 3, idle: 4,
+  critical: 0,
+  interactive: 1,
+  visible: 2,
+  "on-demand": 3,
+  idle: 4,
 };
 
 export class FeatureScheduler {
@@ -42,7 +46,11 @@ export class FeatureScheduler {
       if (!next) return;
       this.jobs.delete(next[0]);
       // One activation per task allows setup microtasks to run before the next job.
-      try { next[1].run(); } finally { this.schedule(); }
+      try {
+        next[1].run();
+      } finally {
+        this.schedule();
+      }
     };
     if (idle && typeof requestIdleCallback === "function" && typeof cancelIdleCallback === "function") {
       const handle = requestIdleCallback(run, { timeout: 1000 });

@@ -2,7 +2,10 @@
  * Owns a nonmodal top-layer surface for the Inspektor. Later modal dialogs can
  * still outrank it, so the observer re-promotes after relevant changes.
  */
-export function createInspectorTopLayer(document: Document, host: HTMLElement): {
+export function createInspectorTopLayer(
+  document: Document,
+  host: HTMLElement,
+): {
   ensure(): void;
   dispose(): void;
 } {
@@ -87,8 +90,10 @@ export function createInspectorTopLayer(document: Document, host: HTMLElement): 
       return false;
     }
     try {
-      return element.matches("dialog[open], [popover]:popover-open") ||
-        !!element.querySelector("dialog[open], [popover]:popover-open");
+      return (
+        element.matches("dialog[open], [popover]:popover-open") ||
+        !!element.querySelector("dialog[open], [popover]:popover-open")
+      );
     } catch {
       return false;
     }
@@ -102,10 +107,11 @@ export function createInspectorTopLayer(document: Document, host: HTMLElement): 
       schedule(false);
       return;
     }
-    if (mutations.some((mutation) =>
-      mutation.type === "attributes" ? relevant(mutation.target) :
-        [...mutation.addedNodes].some(relevant)
-    )) {
+    if (
+      mutations.some((mutation) =>
+        mutation.type === "attributes" ? relevant(mutation.target) : [...mutation.addedNodes].some(relevant),
+      )
+    ) {
       schedule(true);
     }
   });

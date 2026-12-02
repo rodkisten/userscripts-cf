@@ -20,14 +20,22 @@ export class FeatureJournal {
     this.events.push(entry);
     if (this.events.length > 256) this.events.shift();
     for (const listener of [...this.listeners]) {
-      try { listener(entry); } catch { /* Diagnostics are isolated. */ }
+      try {
+        listener(entry);
+      } catch {
+        /* Diagnostics are isolated. */
+      }
     }
   }
 
-  snapshot(): readonly FeatureDiagnostic[] { return this.events.slice(); }
+  snapshot(): readonly FeatureDiagnostic[] {
+    return this.events.slice();
+  }
 
   subscribe(listener: (event: FeatureDiagnostic) => void): () => void {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 }

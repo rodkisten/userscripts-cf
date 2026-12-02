@@ -78,8 +78,22 @@ export class FeatureRegistry {
     }
     if (entry.activation) return entry.activation.ready;
     const controller = new AbortController();
-    const scope = createOwnerScope({ parent: this.parent, name: "feature:" + id, onError: (error) => { this.report(id, error); return true; } });
-    const activation: Activation = { controller, scope, cleanups: [], ready: Promise.resolve(), generation: ++this.generation, started: performance.now() };
+    const scope = createOwnerScope({
+      parent: this.parent,
+      name: "feature:" + id,
+      onError: (error) => {
+        this.report(id, error);
+        return true;
+      },
+    });
+    const activation: Activation = {
+      controller,
+      scope,
+      cleanups: [],
+      ready: Promise.resolve(),
+      generation: ++this.generation,
+      started: performance.now(),
+    };
     entry.activation = activation;
     scope.run(() => onOwnerCleanup(() => this.stop(entry, activation, true)));
     entry.state = "initializing";
@@ -142,8 +156,23 @@ export class FeatureRegistry {
     this.emit(entry, "disposed", expected.generation, performance.now() - started, cleanupCount);
   }
 
-  private emit(entry: Entry, phase: FeatureDiagnostic["phase"], generation: number, durationMs?: number, cleanupCount?: number): void {
-    this.diagnostics.record({ id: entry.definition.id, scope: entry.definition.scope, priority: entry.definition.priority ?? "interactive", phase, generation, time: Date.now(), durationMs, cleanupCount });
+  private emit(
+    entry: Entry,
+    phase: FeatureDiagnostic["phase"],
+    generation: number,
+    durationMs?: number,
+    cleanupCount?: number,
+  ): void {
+    this.diagnostics.record({
+      id: entry.definition.id,
+      scope: entry.definition.scope,
+      priority: entry.definition.priority ?? "interactive",
+      phase,
+      generation,
+      time: Date.now(),
+      durationMs,
+      cleanupCount,
+    });
   }
 
   private clean(id: string, cleanup: Cleanup): void {

@@ -8,7 +8,11 @@ import { whenVisible } from "@/runtime/broto/feature-visibility.js";
 import { IncrementalElements, ElementIdentity } from "@/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
-import { mountInspectorBroto, type InspectorHostLifecycle, type InspectorPanelLifecycle } from "@/userscripts/inspektor/broto-runtime.js";
+import {
+  mountInspectorBroto,
+  type InspectorHostLifecycle,
+  type InspectorPanelLifecycle,
+} from "@/userscripts/inspektor/broto-runtime.js";
 
 describe("DOM hardening with a real DOM", () => {
   it("only scans added subtrees and preserves a moved element", async () => {
@@ -23,9 +27,17 @@ describe("DOM hardening with a real DOM", () => {
       expect(scan).toHaveBeenCalledTimes(1);
       const video = doc.createElement("video");
       parent.append(video);
-      cache.update([{ id: "videos", selector: "video" }], [{
-        type: "childList", target: parent, addedNodes: [video], removedNodes: [],
-      } as unknown as MutationRecord]);
+      cache.update(
+        [{ id: "videos", selector: "video" }],
+        [
+          {
+            type: "childList",
+            target: parent,
+            addedNodes: [video],
+            removedNodes: [],
+          } as unknown as MutationRecord,
+        ],
+      );
       expect(cache.get("videos", "video").has(video)).toBe(true);
       expect(scan).toHaveBeenCalledTimes(1);
 
@@ -37,9 +49,17 @@ describe("DOM hardening with a real DOM", () => {
       expect(cache.get("videos", "video").has(video)).toBe(true);
 
       video.remove();
-      cache.update([{ id: "videos", selector: "video" }], [{
-        type: "childList", target: doc.body, addedNodes: [], removedNodes: [video],
-      } as unknown as MutationRecord]);
+      cache.update(
+        [{ id: "videos", selector: "video" }],
+        [
+          {
+            type: "childList",
+            target: doc.body,
+            addedNodes: [],
+            removedNodes: [video],
+          } as unknown as MutationRecord,
+        ],
+      );
       expect(cache.get("videos", "video").size).toBe(0);
       expect(scan).toHaveBeenCalledTimes(1);
     } finally {
@@ -57,9 +77,15 @@ describe("DOM hardening with a real DOM", () => {
     try {
       expect(cache.get("video", "video").size).toBe(1);
       doc.body.classList.add("unrelated");
-      cache.update([{ id: "video", selector: "video" }], [{
-        type: "attributes", target: doc.body,
-      } as unknown as MutationRecord]);
+      cache.update(
+        [{ id: "video", selector: "video" }],
+        [
+          {
+            type: "attributes",
+            target: doc.body,
+          } as unknown as MutationRecord,
+        ],
+      );
       expect(cache.get("video", "video").size).toBe(1);
       expect(scanBody).not.toHaveBeenCalled();
     } finally {
@@ -79,14 +105,26 @@ describe("DOM hardening with a real DOM", () => {
     try {
       expect(cache.get("nested", ".active video").size).toBe(0);
       parent.classList.add("active");
-      cache.update([{ id: "nested", selector: ".active video" }], [{
-        type: "attributes", target: parent,
-      } as unknown as MutationRecord]);
+      cache.update(
+        [{ id: "nested", selector: ".active video" }],
+        [
+          {
+            type: "attributes",
+            target: parent,
+          } as unknown as MutationRecord,
+        ],
+      );
       expect(cache.get("nested", ".active video").has(video)).toBe(true);
       parent.classList.remove("active");
-      cache.update([{ id: "nested", selector: ".active video" }], [{
-        type: "attributes", target: parent,
-      } as unknown as MutationRecord]);
+      cache.update(
+        [{ id: "nested", selector: ".active video" }],
+        [
+          {
+            type: "attributes",
+            target: parent,
+          } as unknown as MutationRecord,
+        ],
+      );
       expect(cache.get("nested", ".active video").size).toBe(0);
     } finally {
       await win.happyDOM.close();
@@ -160,15 +198,30 @@ describe("integrated feature runtime", () => {
     const runtime = new FeatureRuntime(win, null);
     const order: string[] = [];
     try {
-      runtime.register({ id: "service", scope: "global", priority: "on-demand", setup: () => {
-        order.push("service");
-        return () => { order.push("-service"); };
-      } });
-      for (const id of ["a", "b"]) runtime.register({
-        id, scope: "route", dependencies: ["service"],
-        match: (url) => url.pathname === "/home",
-        setup: () => { order.push(id); return () => { order.push("-" + id); }; },
+      runtime.register({
+        id: "service",
+        scope: "global",
+        priority: "on-demand",
+        setup: () => {
+          order.push("service");
+          return () => {
+            order.push("-service");
+          };
+        },
       });
+      for (const id of ["a", "b"])
+        runtime.register({
+          id,
+          scope: "route",
+          dependencies: ["service"],
+          match: (url) => url.pathname === "/home",
+          setup: () => {
+            order.push(id);
+            return () => {
+              order.push("-" + id);
+            };
+          },
+        });
       expect(order).toEqual([]);
       runtime.start();
       await vi.runAllTimersAsync();
@@ -180,7 +233,10 @@ describe("integrated feature runtime", () => {
       expect(order).toEqual(["service", "a", "b", "-b", "-a", "-service"]);
       runtime.dispose();
       expect(win.history.pushState).toBe(original);
-    } finally { runtime.dispose(); vi.useRealTimers(); }
+    } finally {
+      runtime.dispose();
+      vi.useRealTimers();
+    }
   });
 
   it("cancels queued route work and isolates a failed dependency", async () => {
@@ -192,9 +248,27 @@ describe("integrated feature runtime", () => {
     const blocked = vi.fn();
     const independent = vi.fn();
     try {
-      runtime.register({ id: "stale", scope: "route", match: (url) => url.pathname === "/home", setup: stale });
-      runtime.register({ id: "broken", scope: "global", priority: "on-demand", setup: () => { throw new Error("broken"); } });
-      runtime.register({ id: "blocked", scope: "route", dependencies: ["broken"], match: (url) => url.pathname === "/other", setup: blocked });
+      runtime.register({
+        id: "stale",
+        scope: "route",
+        match: (url) => url.pathname === "/home",
+        setup: stale,
+      });
+      runtime.register({
+        id: "broken",
+        scope: "global",
+        priority: "on-demand",
+        setup: () => {
+          throw new Error("broken");
+        },
+      });
+      runtime.register({
+        id: "blocked",
+        scope: "route",
+        dependencies: ["broken"],
+        match: (url) => url.pathname === "/other",
+        setup: blocked,
+      });
       runtime.register({ id: "independent", scope: "global", setup: independent });
       runtime.start();
       win.history.replaceState(null, "", "/other");
@@ -203,7 +277,10 @@ describe("integrated feature runtime", () => {
       expect(blocked).not.toHaveBeenCalled();
       expect(independent).toHaveBeenCalledTimes(1);
       expect(report).toHaveBeenCalled();
-    } finally { runtime.dispose(); vi.useRealTimers(); }
+    } finally {
+      runtime.dispose();
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -211,9 +288,19 @@ describe("feature journal", () => {
   it("bounds history and isolates failing subscribers", () => {
     const journal = new FeatureJournal();
     const listener = vi.fn();
-    journal.subscribe(() => { throw new Error("observer"); });
+    journal.subscribe(() => {
+      throw new Error("observer");
+    });
     const unsubscribe = journal.subscribe(listener);
-    for (let i = 0; i < 300; i++) journal.record({ id: "feature", scope: "global", priority: "idle", phase: "ready", generation: i, time: i });
+    for (let i = 0; i < 300; i++)
+      journal.record({
+        id: "feature",
+        scope: "global",
+        priority: "idle",
+        phase: "ready",
+        generation: i,
+        time: i,
+      });
     expect(journal.snapshot()).toHaveLength(256);
     expect(journal.snapshot()[0]?.generation).toBe(44);
     expect(listener).toHaveBeenCalledTimes(300);
@@ -345,7 +432,6 @@ describe("FeatureRegistry", () => {
   });
 });
 
-
 describe("Inspektor on the Broto runtime", () => {
   it("owns capture and panel independently across SPA navigation", async () => {
     vi.useFakeTimers();
@@ -395,7 +481,14 @@ describe("Inspektor on the Broto runtime", () => {
       expect(events).toEqual(["capture", "panel", "dispose-panel", "panel"]);
 
       abort.abort();
-      expect(events).toEqual(["capture", "panel", "dispose-panel", "panel", "dispose-panel", "dispose-capture"]);
+      expect(events).toEqual([
+        "capture",
+        "panel",
+        "dispose-panel",
+        "panel",
+        "dispose-panel",
+        "dispose-capture",
+      ]);
       expect(win.history.pushState).toBe(originalPush);
       target.dispatchEvent(new Event("activity"));
       expect(onMessage).toHaveBeenCalledTimes(1);
@@ -414,11 +507,16 @@ describe("Inspektor on the Broto runtime", () => {
     const win = fakeWindow();
     const abort = new AbortController();
     const setup = vi.fn();
-    const runtime = mountInspectorBroto(win, {
-      signal: abort.signal,
-      onDispose: () => {},
-      listen: (node: EventTarget, type: string, callback: EventListener) => node.addEventListener(type, callback),
-    }, setup);
+    const runtime = mountInspectorBroto(
+      win,
+      {
+        signal: abort.signal,
+        onDispose: () => {},
+        listen: (node: EventTarget, type: string, callback: EventListener) =>
+          node.addEventListener(type, callback),
+      },
+      setup,
+    );
     try {
       abort.abort();
       await vi.runAllTimersAsync();

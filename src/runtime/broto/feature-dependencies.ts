@@ -4,12 +4,16 @@ export interface DependencyNode {
   readonly dependencies?: readonly string[];
 }
 
-export function resolveDependencies<T extends DependencyNode>(root: T, definitions: ReadonlyMap<string, T>): T[] {
+export function resolveDependencies<T extends DependencyNode>(
+  root: T,
+  definitions: ReadonlyMap<string, T>,
+): T[] {
   const ordered: T[] = [];
   const visiting = new Set<string>();
   const visited = new Set<string>();
   function visit(node: T): void {
-    if (visiting.has(node.id)) throw new Error("Feature dependency cycle: " + [...visiting, node.id].join(" -> "));
+    if (visiting.has(node.id))
+      throw new Error("Feature dependency cycle: " + [...visiting, node.id].join(" -> "));
     if (visited.has(node.id)) return;
     visiting.add(node.id);
     for (const id of node.dependencies ?? []) {

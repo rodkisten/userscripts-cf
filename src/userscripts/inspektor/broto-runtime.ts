@@ -20,7 +20,8 @@ export function mountInspectorBroto<Context extends InspectorHostLifecycle>(
   win: Window,
   context: Context,
   setupCapture: (context: Context, panel: InspectorPanelLifecycle) => void,
-  onError: (id: string, error: unknown) => void = (id, error) => console.error("[Inspektor Broto]", id, error),
+  onError: (id: string, error: unknown) => void = (id, error) =>
+    console.error("[Inspektor Broto]", id, error),
 ): FeatureRuntime {
   const runtime = new FeatureRuntime(win, null, onError);
   let closed = false;
@@ -51,7 +52,12 @@ export function mountInspectorBroto<Context extends InspectorHostLifecycle>(
         ...context,
         signal: feature.signal,
         onDispose: (cleanup: Dispose) => feature.onDispose(cleanup),
-        listen(target: EventTarget, type: string, callback: EventListener, options?: AddEventListenerOptions) {
+        listen(
+          target: EventTarget,
+          type: string,
+          callback: EventListener,
+          options?: AddEventListenerOptions,
+        ) {
           if (feature.signal.aborted) {
             return;
           }

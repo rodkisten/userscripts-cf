@@ -9,7 +9,11 @@ export function observeFeatureDom(document: Document, listener: Listener): () =>
     const Observer = document.defaultView?.MutationObserver ?? MutationObserver;
     const observer = new Observer((mutations) => {
       for (const notify of [...listeners]) {
-        try { notify(mutations); } catch (error) { console.error("[Broto DOM]", error); }
+        try {
+          notify(mutations);
+        } catch (error) {
+          console.error("[Broto DOM]", error);
+        }
       }
     });
     observer.observe(document, { childList: true, subtree: true, attributes: true });
@@ -46,7 +50,10 @@ export class IncrementalElements {
     else this.matches.clear();
   }
 
-  update(definitions: readonly { id: string; selector: string }[], mutations: readonly MutationRecord[]): void {
+  update(
+    definitions: readonly { id: string; selector: string }[],
+    mutations: readonly MutationRecord[],
+  ): void {
     if (!mutations.length || !definitions.length) return;
     for (const { id, selector } of definitions) {
       const found = this.get(id, selector) as Set<Element>;

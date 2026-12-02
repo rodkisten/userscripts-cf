@@ -19,7 +19,11 @@ export function whenVisible(element: Element, callback: Callback): Callback {
         callbacks.delete(entry.target);
         observer.unobserve(entry.target);
         for (const notify of pending) {
-          try { notify(); } catch (error) { console.error("[Broto visibility]", error); }
+          try {
+            notify();
+          } catch (error) {
+            console.error("[Broto visibility]", error);
+          }
         }
       }
       if (!callbacks.size) {
