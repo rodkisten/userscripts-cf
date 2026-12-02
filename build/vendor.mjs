@@ -27,7 +27,6 @@ export function groupVendorImports(imports) {
 
 export function createVendorPlan({
   editor = false,
-  typescript = false,
   react = false,
   utilities = false,
 } = {}) {
@@ -38,7 +37,6 @@ export function createVendorPlan({
       if (
         !allowed.test(id) &&
         !(editor && editorPackage.test(id)) &&
-        !(typescript && id === "typescript") &&
         !(react && reactPackage.test(id)) &&
         !(utilities && id === "tailwind-merge")
       )

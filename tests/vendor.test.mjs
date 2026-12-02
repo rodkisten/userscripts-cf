@@ -126,9 +126,10 @@ it("externalizes tailwind-merge only when opted in and runs its real IIFE", asyn
   }
 }, 60000);
 
-it("makes TypeScript externalization explicit", () => {
+it("never externalizes the TypeScript compiler while retaining the Prettier parser", () => {
   expect(createVendorPlan().external("typescript")).toBe(false);
-  expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(true);
+  expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(false);
+  expect(createVendorPlan().external("prettier/plugins/typescript")).toBe(true);
 });
 
 import {

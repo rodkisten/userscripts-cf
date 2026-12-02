@@ -249,7 +249,6 @@ export async function compileTarget(target, context) {
     process.env.ROD_VENDOR === "1"
       ? createVendorPlan({
           editor: process.env.ROD_VENDOR_EDITOR === "1",
-          typescript: process.env.ROD_VENDOR_TYPESCRIPT === "1",
           react: process.env.ROD_VENDOR_REACT === "1",
           utilities: process.env.ROD_VENDOR_UTILITIES === "1",
         })

@@ -464,6 +464,15 @@ export async function bundleRuntime(root, definitions, options = {}) {
 
   const output = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
   const { chunk, cssAssets } = validateSingleChunkOutput(output);
+  // The TypeScript compiler belongs to the build toolchain, never to a browser userscript.
+  // Keep Prettier's TypeScript parser: it is a separate browser-compatible package.
+  const bundledCompiler = Object.keys(chunk.modules || {}).filter((id) =>
+    /(?:^|\/)node_modules\/(?:\.pnpm\/typescript@[^/]+\/node_modules\/)?typescript\/(?:lib\/)?(?:typescript|tsserver)(?:\.js|\.mjs)?$/.test(
+      id.replaceAll("\\", "/"),
+    ),
+  );
+  if (bundledCompiler.length)
+    throw new Error("[Bundle budget] TypeScript compiler is not allowed in userscripts: " + bundledCompiler.join(", "));
   options.vendorPlan?.assertNoEditorOverlap(
     Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
   );
