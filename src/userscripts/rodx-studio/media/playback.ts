@@ -1,7 +1,7 @@
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { NATIVE_X_SELECTORS, DOM_SELECTORS, RODX_SELECTORS } from "@/selectors.js";
-import { state } from "@/userscripts/rodx-studio/state/deck.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 
 // TODO: extract to types/video-experience.ts
 export interface VideoExperienceController {
@@ -16,6 +16,7 @@ const MUTE_LABEL_PATTERN =
 let globalListenersController: AbortController | null = null;
 
 export function initializeDeckVideoExperience(): VideoExperienceController {
+  const state = getDeckState();
   const Studio = useRuntime();
   // Evita listeners globais duplicados caso initialize seja chamado novamente
   globalListenersController?.abort();
@@ -152,6 +153,7 @@ export function initializeDeckVideoExperience(): VideoExperienceController {
 // Consolidated ViewportPlayback
 
 export function initializeDeckViewportPlayback() {
+  const state = getDeckState();
   const Studio = useRuntime();
   const controller = (() => {
     const info = new WeakMap();

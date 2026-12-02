@@ -1,11 +1,12 @@
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import type { LocatedVideoViewer } from "@/userscripts/rodx-studio/media/download.tsx";
-import { state } from "@/userscripts/rodx-studio/state/deck.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { COMPOSITE_SELECTORS, NATIVE_X_SELECTORS, DOM_SELECTORS } from "@/selectors.js";
 import extractedCSS1 from "@/styles/extracted/userscripts-rodx-studio-media-gestures-1.css?inline";
 // TODO: inject context to use state, storage and events
 export function initializeDeckVideoTapGuard() {
+  const state = getDeckState();
   const controller = (() => {
     const DOUBLE_TAP_MS = RUNTIME_LIMITS.mediaGestures.doubleTapMs;
     const TOUCH_CLICK_MS = RUNTIME_LIMITS.mediaGestures.touchClickMs;
@@ -465,6 +466,7 @@ function dismissViewer(Studio, viewer: LocatedVideoViewer, gestureId: string): v
 }
 
 export function initializeDeckImmersiveSwipe(): ImmersiveSwipeController {
+  const state = getDeckState();
   const Studio = useRuntime();
   swipeListenersController?.abort();
   swipeListenersController = null;
