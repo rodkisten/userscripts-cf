@@ -16,7 +16,9 @@ import { getDiagnostics } from "@/runtime/diagnostics.js";
 import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
 
 const DiagnosticWorkbench = lazy(() =>
-  import("@/runtime/react-ui/diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })),
+  import("@/runtime/react-ui/diagnostic-workbench.js").then((module) => ({
+    default: module.DiagnosticWorkbench,
+  })),
 );
 
 export type DockAction = {
