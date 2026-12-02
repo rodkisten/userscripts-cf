@@ -6,6 +6,8 @@ import { readRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 export interface InspektorRecord {
   kind?: string;
+  diagnostic?: unknown;
+  args?: unknown;
   [key: string]: unknown;
 }
 
