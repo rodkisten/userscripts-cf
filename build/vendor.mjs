@@ -55,6 +55,7 @@ export async function publishVendors(root, out, baseURL, plan) {
         (async () => {
           const name = globalName(JSON.stringify(imports));
           const entry = "\0rod-vendor-entry";
+          const entryPath = path.resolve(root, "rod-vendor-entry.mjs");
           const graph = new Map();
           const result = await build({
             root,
@@ -64,6 +65,7 @@ export async function publishVendors(root, out, baseURL, plan) {
             plugins: [
               {
                 name: "rod-vendor-entry",
+                enforce: "pre",
                 generateBundle() {
                   for (const moduleId of this.getModuleIds()) {
                     const info = this.getModuleInfo(moduleId);
@@ -77,7 +79,7 @@ export async function publishVendors(root, out, baseURL, plan) {
                   }
                 },
                 resolveId(source) {
-                  return source === "rod-vendor-entry" ? entry : null;
+                  return source === entryPath || source === "rod-vendor-entry.mjs" || source === entry ? entry : null;
                 },
                 load(source) {
                   if (source === entry)
@@ -95,7 +97,7 @@ export async function publishVendors(root, out, baseURL, plan) {
               target: "safari15",
               minify: true,
               sourcemap: false,
-              lib: { entry: "rod-vendor-entry", name, formats: ["iife"] },
+              lib: { entry: entryPath, name, formats: ["iife"] },
               rollupOptions: { output: { inlineDynamicImports: true } },
             },
           });
