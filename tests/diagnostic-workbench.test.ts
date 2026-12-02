@@ -32,28 +32,32 @@ describe("buildDiagnosticEntries", () => {
   });
 
   it("does not double count a persistent record mirrored by the live journal", () => {
-    const records = [{
-      fingerprint: "persisted",
-      script: "rodx-studio",
-      source: "bootstrap",
-      message: "boom",
-      stack: "Error: boom",
-      count: 10,
-      firstSeen: "2026-12-02T20:00:00.000Z",
-      lastSeen: "2026-12-02T20:00:05.000Z",
-      url: "https://x.com/home",
-    }];
-    const live = [{
-      version: 1 as const,
-      kind: "error" as const,
-      script: "rodx-studio",
-      source: "bootstrap",
-      message: "boom",
-      stack: "Error: boom",
-      time: "2026-12-02T20:00:05.000Z",
-      url: "https://x.com/home",
-      count: 10,
-    }];
+    const records = [
+      {
+        fingerprint: "persisted",
+        script: "rodx-studio",
+        source: "bootstrap",
+        message: "boom",
+        stack: "Error: boom",
+        count: 10,
+        firstSeen: "2026-12-02T20:00:00.000Z",
+        lastSeen: "2026-12-02T20:00:05.000Z",
+        url: "https://x.com/home",
+      },
+    ];
+    const live = [
+      {
+        version: 1 as const,
+        kind: "error" as const,
+        script: "rodx-studio",
+        source: "bootstrap",
+        message: "boom",
+        stack: "Error: boom",
+        time: "2026-12-02T20:00:05.000Z",
+        url: "https://x.com/home",
+        count: 10,
+      },
+    ];
 
     const entries = buildDiagnosticEntries(records, live);
     expect(entries).toHaveLength(1);

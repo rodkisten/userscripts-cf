@@ -5,7 +5,10 @@ import { Button } from "@/runtime/react-ui/uai/button.js";
 import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
 import { getDiagnostics } from "@/runtime/diagnostics.js";
 import type { RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
-import { buildDiagnosticEntries, type DiagnosticEntry } from "@/runtime/react-ui/diagnostic-workbench-model.js";
+import {
+  buildDiagnosticEntries,
+  type DiagnosticEntry,
+} from "@/runtime/react-ui/diagnostic-workbench-model.js";
 
 export function safeDiagnosticText(value: unknown): string {
   let raw: string;
