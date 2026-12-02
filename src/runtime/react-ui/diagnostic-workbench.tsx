@@ -134,7 +134,7 @@ export function DiagnosticWorkbench({
         <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(entries.map((entry) => safeDiagnosticText(entry)).join("\n\n")).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar todos</Button>
         <small role="status">{copyStatus}</small>
       </div>
-      <div className="devtools-list" ref={listRef} style={{height: 252, overflowY: "auto", overflowAnchor: "none"}} onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop); if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries); }}>
+      <div className="devtools-list" ref={listRef} style={{height: 252, overflowY: "auto", overflowAnchor: "none", gap: 0, padding: 0}} onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop); if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries); }}>
         <div style={{height: start * rowHeight, flexShrink: 0}} />
         {!visible.length && <p className="devtools-muted">Nenhum evento encontrado.</p>}
         {visible.slice(start, start + 12).map((item) => (
@@ -196,6 +196,7 @@ export function DiagnosticWorkbench({
                 value={code}
                 onChange={() => {}}
                 disabled
+                theme="material-darker"
                 toolbar={false}
                 lineWrapping
                 language={tab === "stack" ? "text" : "json"}
