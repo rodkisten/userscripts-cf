@@ -9,12 +9,20 @@ const allowed =
   /^prettier\/(?:standalone|plugins\/(?:babel|estree|typescript|markdown|html|postcss|yaml|graphql|acorn|angular|flow|meriyah|glimmer))(?:\.mjs)?$/;
 const globalName = (id) => "__rodVendor_" + createHash("sha256").update(id).digest("hex").slice(0, 16);
 
-export function createVendorPlan() {
+const editorPackage = /^(?:@codemirror|@lezer)\/[a-z0-9-]+$/;
+
+export function groupVendorImports(imports) {
+  const ids = [...new Set(imports)].sort();
+  const editor = ids.filter(id => editorPackage.test(id));
+  return [...ids.filter(id => !editorPackage.test(id)).map(id => ({ id, imports: [id] })), ...(editor.length ? [{ id: "codemirror", imports: editor }] : [])];
+}
+
+export function createVendorPlan({ editor = false } = {}) {
   const imports = new Set();
   return {
     imports,
     external(id) {
-      if (!allowed.test(id)) return false;
+      if (!allowed.test(id) && !(editor && editorPackage.test(id))) return false;
       imports.add(id);
       return true;
     },
@@ -28,13 +36,13 @@ const builds = new Map();
 export async function publishVendors(root, out, baseURL, plan) {
   const urls = [];
   const manifest = [];
-  for (const id of [...plan.imports].sort()) {
-    const key = JSON.stringify([root, out, id]);
+  for (const { id, imports } of groupVendorImports(plan.imports)) {
+    const key = JSON.stringify([root, out, imports]);
     if (!builds.has(key)) {
       builds.set(
         key,
         (async () => {
-          const name = globalName(id);
+          const name = globalName(JSON.stringify(imports));
           const entry = "\0rod-vendor-entry";
           const graph = new Map();
           const result = await build({
@@ -60,14 +68,7 @@ export async function publishVendors(root, out, baseURL, plan) {
                   return source === "rod-vendor-entry" ? entry : null;
                 },
                 load(source) {
-                  if (source === entry)
-                    return (
-                      "export * from " +
-                      JSON.stringify(id) +
-                      "; export { default } from " +
-                      JSON.stringify(id) +
-                      ";"
-                    );
+                  if (source === entry) return imports.map((specifier, index) => `import * as m${index} from ${JSON.stringify(specifier)}; export { m${index} };`).join("\n");
                 },
               },
             ],
@@ -82,12 +83,12 @@ export async function publishVendors(root, out, baseURL, plan) {
           const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
           if (outputs.length !== 1 || outputs[0].type !== "chunk")
             throw new Error("Unexpected vendor output: " + id);
-          const code = outputs[0].code + "\nglobalThis." + name + " = " + name + ";\n";
+          const code = outputs[0].code + "\n" + imports.map((specifier, index) => `globalThis.${globalName(specifier)} = ${name}.m${index};`).join("\n") + "\n";
           const hash = createHash("sha256").update(code).digest("hex");
           const file = id.replaceAll("/", "-") + "." + hash + ".js";
           await fs.mkdir(path.join(out, "vendor"), { recursive: true });
           await fs.writeFile(path.join(out, "vendor", file), code);
-          return { id, file, sha256: hash, bytes: Buffer.byteLength(code), global: name, graph: Object.fromEntries([...graph].sort(([a], [b]) => a.localeCompare(b))) };
+          return { id, imports, file, sha256: hash, bytes: Buffer.byteLength(code), globals: Object.fromEntries(imports.map(specifier => [specifier, globalName(specifier)])), graph: Object.fromEntries([...graph].sort(([a], [b]) => a.localeCompare(b))) };
         })().catch((error) => {
           builds.delete(key);
           throw error;
