@@ -76,6 +76,10 @@ Non-goals: rewriting Broto reactivity, changing existing userscript behavior, re
 - `createScriptRuntimeScope` provides ScriptContext on the parent; child scopes inherit it. `bindRuntimeCallback(callback, context)` resolves the script owner rather than the feature owner, so feature callbacks must bind their own owner explicitly.
 - Existing ScriptContext resource helpers require a separate audit before claiming feature-scoped disposal. Do not assume inherited script-level listeners are feature-owned.
 
+## Temporary focused CI
+
+The branch-only workflow `.github/workflows/broto-lifecycle-temporary.yml` runs on every push to `feat/broto-lifecycle-runtime`, including draft PR development. It cancels superseded runs and checks lifecycle, related runtime/store tests and TypeScript without formatting, commits or deployment. Remove the temporary workflow before merging PR #161. Manual dispatch is available if GitHub recognizes the workflow on the default branch; branch pushes are the primary trigger.
+
 ## Working log
 
 - 2026-12-02: RFC created on a fresh branch from main. Recovery PR #160 was subsequently merged by the maintainer. PR #161 is synchronized with main and builds on those fixes.
