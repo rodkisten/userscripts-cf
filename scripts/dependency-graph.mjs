@@ -443,48 +443,33 @@ async function publishReport() {
     return;
   }
 
-  const reports = JSON.parse(fs.readFileSync(path.join(dir, "comments.json"), "utf8"));
+  // The complete graph is an artifact. Keep the PR body to a small dashboard,
+  // before rendering nested details that can themselves exceed Comment Kit limits.
+  const report = JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8"));
   const { Comment } = await commentKit();
-  const details = (title, body) =>
-    new Comment()
-      .details(title, body)
-      .render()
-      .replace(/^<!--[^\n]+-->\n\n/, "");
-
   const url = context.serverUrl + "/" + owner + "/" + repo + "/actions/runs/" + context.runId;
-  const summary = reports[0].body
-    .replace("<!-- rod-dependency-graph -->", "")
-    .replace(/^\s*## .*\n/, "")
-    .trim();
+  const overview = [
+    "| Metric | main | PR HEAD |",
+    "| :--- | ---: | ---: |",
+    `| Modules | ${report.base.modules} | ${report.head.modules} |`,
+    `| Dependencies | ${report.base.dependencies} | ${report.head.dependencies} |`,
+    `| Circular groups | ${report.base.circularGroups} | ${report.head.circularGroups} |`,
+    `| Isolated modules | ${report.base.isolatedModules} | ${report.head.isolatedModules} |`,
+    "",
+    `Added modules: ${report.addedModules.length}; removed modules: ${report.removedModules.length}.`,
+    `Added imports: ${report.addedEdges.length}; removed imports: ${report.removedEdges.length}.`,
+    `New cycles: ${report.newCycles.length}; resolved cycles: ${report.resolvedCycles.length}.`,
+    "",
+    "Full Mermaid graphs, affected modules and raw JSON are linked in the workflow artifacts.",
+  ].join("\n");
 
   let section = new Comment()
     .banner("architecture")
-    .info(
-      "Compare main with PR HEAD. Expand the sections to inspect dependency changes, cycles and isolated modules. Full graphs and raw reports are in the artifacts.",
-    )
+    .info("Compare main with PR HEAD. Full architecture artifacts are linked below.")
     .link("Workflow logs", url)
     .link("All artifacts", url + "#artifacts")
-    .details("📊 Overview and changes", summary.replace(/^!\[[^\n]+\n\n/, ""))
+    .details("📊 Dependency metrics", overview)
     .render();
-
-  for (const [prefix, title] of [
-    ["base-graph-", "🕸️ Main baseline"],
-    ["head-graph-", "🕸️ PR HEAD"],
-    ["added-", "🟢 Added imports"],
-    ["removed-", "🔴 Removed imports"],
-    ["cycles-", "🔄 Circular groups"],
-    ["isolated-", "🏝️ Isolated modules"],
-  ]) {
-    const pages = reports.filter((r) => r.key.startsWith(prefix));
-    if (!pages.length) continue;
-    const body = pages
-      .map((r) =>
-        details(r.body.split("\n")[0].replace(/^## /, ""), r.body.split("\n").slice(1).join("\n").trim()),
-      )
-      .join("\n\n");
-    const block = details(title, body);
-    if (section.length + block.length < 48000) section += "\n\n" + block;
-  }
 
   const previous = pr.body || "";
   const a = previous.indexOf(start);
