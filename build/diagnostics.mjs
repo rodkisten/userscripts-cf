@@ -163,6 +163,22 @@ export function diagnosticPrelude(target, version, scripts) {
         const failed = (reason) => {
           state.remoteDelivery = { status: "failed", reason: String(reason), at: Date.now() };
           remoteLastSent.delete(record.fingerprint);
+          // Report transport failures locally, never through capture() itself.
+          try {
+            root.document.dispatchEvent(
+              new root.CustomEvent(diagnosticEvent, {
+                detail: Object.freeze({
+                  version: 1,
+                  kind: "warning",
+                  script: record.script,
+                  source: "diagnostics.remote",
+                  message: redact(reason).slice(0, 4000),
+                  time: new Date().toISOString(),
+                  url: record.url || "",
+                }),
+              }),
+            );
+          } catch {}
         };
         if (!gmRequest) {
           failed("GM transport unavailable");
