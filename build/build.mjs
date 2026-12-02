@@ -328,11 +328,16 @@ export async function compileTarget(target, context) {
         return body;
       });
 
-  const vendors = vendorPlan ? await publishVendors(root, out, baseURL, vendorPlan) : { urls: [], manifest: [] };
+  const vendors = vendorPlan
+    ? await publishVendors(root, out, baseURL, vendorPlan)
+    : { urls: [], manifest: [] };
   const vendorURLs = vendors.urls;
   if (vendorPlan) {
     await fs.mkdir(path.join(out, "vendor"), { recursive: true });
-    await fs.writeFile(path.join(out, "vendor", `${target.id}.manifest.json`), JSON.stringify({ schema: 1, target: target.id, vendors: vendors.manifest }, null, 2) + "\n");
+    await fs.writeFile(
+      path.join(out, "vendor", `${target.id}.manifest.json`),
+      JSON.stringify({ schema: 1, target: target.id, vendors: vendors.manifest }, null, 2) + "\n",
+    );
   }
   const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions, vendorURLs);
   const debugFile = `${target.id}.js`;
@@ -354,7 +359,10 @@ export async function compileTarget(target, context) {
   const metaBuffer = Buffer.from(metaSource, "utf8");
 
   // Enforce the raw distribution budget, including metadata and escaped page payload.
-  if ((target.id === "rodx-studio" || (target.id === "standalone" && vendorPlan)) && sourceBuffer.byteLength >= 6_000_000) {
+  if (
+    (target.id === "rodx-studio" || (target.id === "standalone" && vendorPlan)) &&
+    sourceBuffer.byteLength >= 6_000_000
+  ) {
     throw new Error(
       `[Bundle budget] ${target.id}: ${sourceBuffer.byteLength} bytes; expected less than 6000000`,
     );
