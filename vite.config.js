@@ -1,4 +1,25 @@
 import { fileURLToPath } from "node:url";
+import { parse } from "@babel/parser";
+
+export function stripApiDocs(code) {
+  const ast = parse(code, { sourceType: "unambiguous", plugins: ["typescript", "jsx"] });
+  const docs = (ast.comments ?? []).filter((comment) => comment.type === "CommentBlock" && comment.value.startsWith("*") && !/@(?:license|preserve|copyright)\b|SPDX-License-Identifier/i.test(comment.value));
+  for (const comment of docs.reverse()) code = code.slice(0, comment.start) + code.slice(comment.start, comment.end).replace(/[^\r\n]/g, "") + code.slice(comment.end);
+  return code;
+}
+
+function stripLocalApiDocs() {
+  const root = fileURLToPath(new URL("./src/runtime/broto/", import.meta.url));
+  return {
+    name: "rod-strip-local-api-docs",
+    enforce: "pre",
+    transform(code, id) {
+      const filename = id.split("?")[0];
+      if (!filename.startsWith(root) || !/\.(?:ts|tsx)$/.test(filename)) return null;
+      return { code: stripApiDocs(code), map: null };
+    },
+  };
+}
 import { defineConfig, transformWithOxc } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { runtimeHelpers } from "./build/runtime-helpers.mjs";
@@ -38,6 +59,7 @@ export default defineConfig({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   plugins: [
     ...(process.env.ROD_AST === "1" ? [rodAstPlugin({ strict: true })] : []),
+    ...(process.env.ROD_STRIP_API_DOCS === "1" ? [stripLocalApiDocs()] : []),
     tailwindcss(),
     rodDiagnosticsPlugin(),
     runtimeHelpers(),
