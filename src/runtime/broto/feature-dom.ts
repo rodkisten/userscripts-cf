@@ -1,4 +1,5 @@
 type Listener = (mutations: readonly MutationRecord[]) => void;
+
 const observers = new WeakMap<Document, { observer: MutationObserver; listeners: Set<Listener> }>();
 
 export function observeFeatureDom(document: Document, listener: Listener): () => void {
@@ -49,31 +50,45 @@ export class IncrementalElements {
     if (!mutations.length || !definitions.length) return;
     for (const { id, selector } of definitions) {
       const found = this.get(id, selector) as Set<Element>;
-      const changed = new Set<Element>();
-      for (const mutation of mutations) {
-        if (mutation.type === "attributes") {
-          // Attribute selectors and ancestor combinators may change matching descendants.
-          if (mutation.target.nodeType === 1) changed.add(mutation.target as Element);
-        } else {
-          if (mutation.target.nodeType === 1) changed.add(mutation.target as Element);
-          for (const child of mutation.addedNodes) if (child.nodeType === 1) changed.add(child as Element);
-          for (const child of mutation.removedNodes) if (child.nodeType === 1) changed.add(child as Element);
-        }
+      // Structural selectors depend on siblings or on the absence of children.
+      // For these cases favor a full scan over stale element ownership.
+      if (/:has\(|:nth-|:(?:first|last|only)-(?:child|of-type)|:empty|[+~]/i.test(selector)) {
+        this.matches.set(id, new Set(this.document.querySelectorAll(selector)));
+        continue;
       }
 
-      // Prune detached elements, but retain nodes moved within the same mutation batch.
-      for (const element of found) {
-        if (!element.isConnected || !this.document.contains(element)) found.delete(element);
-      }
-      for (const root of changed) {
-        // Ancestor and sibling selectors require a conservative subtree refresh.
-        const affected = root.parentElement ?? root;
-        for (const element of found) {
-          if (affected === element || affected.contains(element)) found.delete(element);
+      const collect = (root: Element) => {
+        if (!root.isConnected || !this.document.contains(root)) return;
+        if (root.matches(selector)) found.add(root);
+        for (const element of root.querySelectorAll(selector)) found.add(element);
+      };
+
+      for (const mutation of mutations) {
+        if (mutation.type === "attributes") {
+          if (mutation.target.nodeType !== 1) continue;
+          const root = mutation.target as Element;
+          // A changed ancestor selector may invalidate matching descendants.
+          for (const element of found) {
+            if (element === root || root.contains(element)) found.delete(element);
+          }
+          collect(root);
+          continue;
         }
-        if (!affected.isConnected || !this.document.contains(affected)) continue;
-        if (affected.matches(selector)) found.add(affected);
-        for (const element of affected.querySelectorAll(selector)) found.add(element);
+
+        if (mutation.type !== "childList") continue;
+        for (const removed of mutation.removedNodes) {
+          if (removed.nodeType !== 1) continue;
+          const root = removed as Element;
+          for (const element of found) {
+            if (element !== root && !root.contains(element)) continue;
+            if (!element.isConnected || !this.document.contains(element) || !element.matches(selector)) {
+              found.delete(element);
+            }
+          }
+        }
+        for (const added of mutation.addedNodes) {
+          if (added.nodeType === 1) collect(added as Element);
+        }
       }
     }
   }

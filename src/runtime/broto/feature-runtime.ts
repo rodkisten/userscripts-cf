@@ -57,7 +57,7 @@ export class FeatureRuntime {
 
   start(): void {
     if (this.closed || this.unsubscribe) return;
-    this.unsubscribe = observeNavigation(this.win, () => { this.elements.clear(); this.reconcile(); });
+    this.unsubscribe = observeNavigation(this.win, () => this.reconcile());
     this.updateDomObserver();
     this.reconcile();
   }
