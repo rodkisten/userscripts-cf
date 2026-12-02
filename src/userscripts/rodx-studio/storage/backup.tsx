@@ -1,10 +1,10 @@
-import { RUNTIME_LIMITS } from "../../../config/runtime.js";
-import { IDENT } from "../config/search.js";
-import { identityLabel } from "../identity/account.js";
-import { getDeckState } from "../state/deck.js";
-import { saveState } from "./persistence.js";
-import { normalizedPreset, normalizedSearch } from "./persistence.js";
-import { repaint } from "../ui/dock.tsx";
+import { RUNTIME_LIMITS } from "@/config/runtime.js";
+import { IDENT } from "@/userscripts/rodx-studio/config/search.js";
+import { identityLabel } from "@/userscripts/rodx-studio/identity/account.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
+import { saveState } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { normalizedPreset, normalizedSearch } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { repaint } from "@/userscripts/rodx-studio/ui/dock.tsx";
 
 export function exportJSON() {
   const state = getDeckState();

@@ -1,5 +1,5 @@
-import { NATIVE_X_SELECTORS, DOM_SELECTORS } from "../../../selectors.js";
-import { getDeckState } from "../state/deck.js";
+import { NATIVE_X_SELECTORS, DOM_SELECTORS } from "@/selectors.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 
 export function readAccountCookie() {
   // We only read the numeric user id. Never read or store credentials/tokens.

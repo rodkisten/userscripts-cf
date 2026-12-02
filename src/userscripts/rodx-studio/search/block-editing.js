@@ -1,6 +1,6 @@
-import { compileBlockTerm, newBlock, newBlockGroup } from "./blocks.js";
-import { tokens, uid } from "../shared/text.js";
-import { getDeckState } from "../state/deck.js";
+import { compileBlockTerm, newBlock, newBlockGroup } from "@/userscripts/rodx-studio/search/blocks.js";
+import { tokens, uid } from "@/userscripts/rodx-studio/shared/text.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 
 export function cloneTree(node) {
   const cloned =

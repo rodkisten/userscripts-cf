@@ -1,8 +1,8 @@
-import { RODX_SELECTORS } from "../../../selectors.js";
-import { MAX_BLOCK_DEPTH, MAX_BLOCK_NODES } from "../config/search.js";
-import { parseLocalDirectives } from "../feeds/local-rules.js";
-import { identityLabel } from "../identity/account.js";
-import { adoptTagGroup, cloneTree, compactBlockTree, migrateLegacyTags, tray } from "./block-editing.js";
+import { RODX_SELECTORS } from "@/selectors.js";
+import { MAX_BLOCK_DEPTH, MAX_BLOCK_NODES } from "@/userscripts/rodx-studio/config/search.js";
+import { parseLocalDirectives } from "@/userscripts/rodx-studio/feeds/local-rules.js";
+import { identityLabel } from "@/userscripts/rodx-studio/identity/account.js";
+import { adoptTagGroup, cloneTree, compactBlockTree, migrateLegacyTags, tray } from "@/userscripts/rodx-studio/search/block-editing.js";
 import {
   blockStats,
   copyFields,
@@ -10,15 +10,15 @@ import {
   findBlockNode,
   newBlockGroup,
   normalizeBlockTree,
-} from "./blocks.js";
-import { diagnosticSpans } from "./highlight.tsx";
-import { parseQueryBlocks } from "./query-parser.js";
-import { analyzeDraft, canonicalizeQuery, synchronizeDraftForSave } from "./validation.js";
-import { uid } from "../shared/text.js";
-import { getDeckState } from "../state/deck.js";
-import { saveState } from "../storage/persistence.js";
-import { normalizedPreset } from "../storage/persistence.js";
-import { blankDraft, renderBlockEditor, renderRoot, renderTags } from "../ui/search-workbench.tsx";
+} from "@/userscripts/rodx-studio/search/blocks.js";
+import { diagnosticSpans } from "@/userscripts/rodx-studio/search/highlight.tsx";
+import { parseQueryBlocks } from "@/userscripts/rodx-studio/search/query-parser.js";
+import { analyzeDraft, canonicalizeQuery, synchronizeDraftForSave } from "@/userscripts/rodx-studio/search/validation.js";
+import { uid } from "@/userscripts/rodx-studio/shared/text.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
+import { saveState } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { normalizedPreset } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { blankDraft, renderBlockEditor, renderRoot, renderTags } from "@/userscripts/rodx-studio/ui/search-workbench.tsx";
 
 export function resolvePreset(id) {
   const state = getDeckState();

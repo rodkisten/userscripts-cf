@@ -1,7 +1,7 @@
-import { RODX_SELECTORS } from "../../../selectors.js";
-import { MAX_VISIBLE, PREFIX, SORTS } from "../config/search.js";
-import { parseLocalDirectives } from "./local-rules.js";
-import { getDeckState } from "../state/deck.js";
+import { RODX_SELECTORS } from "@/selectors.js";
+import { MAX_VISIBLE, PREFIX, SORTS } from "@/userscripts/rodx-studio/config/search.js";
+import { parseLocalDirectives } from "@/userscripts/rodx-studio/feeds/local-rules.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
 
 export function normalizeLimit(value) {
   const n = Number(value ?? 0);

@@ -1,15 +1,15 @@
-import { MAX_VISIBLE } from "../config/search.js";
-import { currentFullQuery, normalizeLimit, visibleLimit } from "../feeds/local-limits.js";
-import { parseLocalDirectives } from "../feeds/local-rules.js";
-import { QueryEngine, compileQuery, hrefFor } from "./query-compiler.js";
-import { importNativeSearch } from "./query-parser.js";
-import { synchronizeDraftForSave } from "./validation.js";
-import { uid } from "../shared/text.js";
-import { getDeckState } from "../state/deck.js";
-import { saveState } from "../storage/persistence.js";
-import { normalizedSearch } from "../storage/persistence.js";
-import { repaint } from "../ui/dock.tsx";
-import { blankDraft, currentSearch, inspectNativeQuery, renderRoot } from "../ui/search-workbench.tsx";
+import { MAX_VISIBLE } from "@/userscripts/rodx-studio/config/search.js";
+import { currentFullQuery, normalizeLimit, visibleLimit } from "@/userscripts/rodx-studio/feeds/local-limits.js";
+import { parseLocalDirectives } from "@/userscripts/rodx-studio/feeds/local-rules.js";
+import { QueryEngine, compileQuery, hrefFor } from "@/userscripts/rodx-studio/search/query-compiler.js";
+import { importNativeSearch } from "@/userscripts/rodx-studio/search/query-parser.js";
+import { synchronizeDraftForSave } from "@/userscripts/rodx-studio/search/validation.js";
+import { uid } from "@/userscripts/rodx-studio/shared/text.js";
+import { getDeckState } from "@/userscripts/rodx-studio/state/deck.js";
+import { saveState } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { normalizedSearch } from "@/userscripts/rodx-studio/storage/persistence.js";
+import { repaint } from "@/userscripts/rodx-studio/ui/dock.tsx";
+import { blankDraft, currentSearch, inspectNativeQuery, renderRoot } from "@/userscripts/rodx-studio/ui/search-workbench.tsx";
 
 export function newDraft() {
   const state = getDeckState();
