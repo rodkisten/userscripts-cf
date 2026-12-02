@@ -250,6 +250,7 @@ export async function compileTarget(target, context) {
       ? createVendorPlan({
           editor: process.env.ROD_VENDOR_EDITOR === "1",
           typescript: process.env.ROD_VENDOR_TYPESCRIPT === "1",
+          react: process.env.ROD_VENDOR_REACT === "1",
         })
       : undefined;
 
@@ -265,7 +266,7 @@ export async function compileTarget(target, context) {
 
       const pageVendorPlan =
         world === "page" && process.env.ROD_VENDOR_PAGE === "1"
-          ? createVendorPlan({ editor: true })
+          ? createVendorPlan({ editor: true, react: process.env.ROD_VENDOR_REACT === "1" })
           : undefined;
       const runtime = await bundleRuntime(root, selected, {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
