@@ -1,29 +1,42 @@
+import type { Plugin } from "prettier";
+
+const loaders = {
+  babel: () => import("prettier/plugins/babel"),
+  estree: () => import("prettier/plugins/estree"),
+  typescript: () => import("prettier/plugins/typescript"),
+  yaml: () => import("prettier/plugins/yaml"),
+  postcss: () => import("prettier/plugins/postcss"),
+  html: () => import("prettier/plugins/html"),
+  markdown: () => import("prettier/plugins/markdown"),
+  graphql: () => import("prettier/plugins/graphql"),
+};
+
+type ParserPlugin = keyof typeof loaders;
+
+export function formatterPlugins(path: string): ParserPlugin[] {
+  if (/\.(?:ya?ml)$/i.test(path)) return ["yaml"];
+  if (/\.(?:[cm]?ts|tsx)$/i.test(path)) return ["typescript", "estree", "babel", "html", "postcss", "graphql", "markdown", "yaml"];
+  if (/\.(?:[cm]?js|jsx)$/i.test(path)) return ["babel", "estree", "typescript", "html", "postcss", "graphql", "markdown", "yaml"];
+  if (/\.jsonc?$/i.test(path)) return ["babel", "estree"];
+  if (/\.(?:css|scss|less)$/i.test(path)) return ["postcss"];
+  // Embedded languages can require any of the supported parsers.
+  if (/\.(?:html|md|mdx)$/i.test(path)) return Object.keys(loaders) as ParserPlugin[];
+  if (/\.(?:graphql|gql)$/i.test(path)) return ["graphql"];
+  return [];
+}
+
 export function supportsFormatting(path: string): boolean {
-  return /\.(?:ya?ml|[cm]?js|jsx|[cm]?ts|tsx|jsonc?|css|scss|less|html|md|mdx|graphql|gql)$/i.test(path);
+  return formatterPlugins(path).length > 0;
 }
 
 export async function formatDocument(source: string, filepath: string): Promise<string> {
-  if (!supportsFormatting(filepath)) {
-    throw new Error("Unsupported formatter for this file.");
-  }
-
-  const [{ format }, babel, estree, typescript, yaml, postcss, html, markdown, graphql] =
-    await Promise.all([
-      import("prettier/standalone"),
-      import("prettier/plugins/babel"),
-      import("prettier/plugins/estree"),
-      import("prettier/plugins/typescript"),
-      import("prettier/plugins/yaml"),
-      import("prettier/plugins/postcss"),
-      import("prettier/plugins/html"),
-      import("prettier/plugins/markdown"),
-      import("prettier/plugins/graphql"),
-    ]);
-
-  return format(source, {
-    filepath,
-    plugins: [babel, estree, typescript, yaml, postcss, html, markdown, graphql],
-  });
+  const selected = formatterPlugins(filepath);
+  if (!selected.length) throw new Error("Unsupported formatter for this file.");
+  const [{ format }, plugins] = await Promise.all([
+    import("prettier/standalone"),
+    Promise.all(selected.map(name => loaders[name]())),
+  ]);
+  return format(source, { filepath, plugins: plugins as Plugin[] });
 }
 
 export function formatYaml(source: string): Promise<string> {
