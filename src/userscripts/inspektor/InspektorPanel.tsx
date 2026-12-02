@@ -613,7 +613,11 @@ export const inspektorStyles = `
   flex-direction: column;
   gap: var(--ins-gap);
   width: min(540px, calc(100vw - 24px));
-  max-height: min(76vh, 680px);
+  box-sizing: border-box;
+  height: min(76vh, 680px);
+  height: min(76dvh, 680px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
   padding: 12px;
   border: 1px solid var(--ins-border-default);
   border-radius: var(--ins-radius-xl);
@@ -694,6 +698,8 @@ export const inspektorStyles = `
   flex-direction: column;
   gap: var(--ins-gap);
   min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden;
 }
 
 :is(.inspektor-channel, .inspektor-content)[data-state="inactive"] {
@@ -712,14 +718,18 @@ export const inspektorStyles = `
   position: relative;
   overflow: hidden;
   border-radius: var(--ins-radius-lg);
-  max-height: 30vh;
-  min-height: 72px;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .ins-scroll-viewport {
   width: 100%;
   height: 100%;
-  max-height: 30vh;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ins-scrollbar {
@@ -827,6 +837,8 @@ export const inspektorStyles = `
 
 /* Inspector & JSON Viewer */
 .inspektor-inspector {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -854,6 +866,8 @@ export const inspektorStyles = `
 .ins-detail-scroll {
   position: relative;
   overflow: hidden;
+  flex: 1 1 0;
+  min-height: 0;
   max-height: 240px;
 }
 
@@ -861,6 +875,10 @@ export const inspektorStyles = `
   width: 100%;
   height: 100%;
   max-height: 240px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .inspektor-detail {
