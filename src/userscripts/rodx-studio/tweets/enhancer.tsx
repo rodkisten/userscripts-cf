@@ -1,4 +1,5 @@
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
+import { FeatureRuntime } from "@/runtime/broto/feature-runtime.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
@@ -535,6 +536,37 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
     }
 
     const observedArticles = new Set<HTMLElement>();
+    let readerEnabled = false;
+    const readerRuntime = new FeatureRuntime(window);
+    readerRuntime.register({
+      id: "rodx.tweet-read-tracking",
+      scope: "element",
+      priority: "visible",
+      selector: NATIVE_X_SELECTORS.nativeTweets,
+      match: (url) => url.pathname === "/search",
+      routeKey: (url) => url.pathname + url.search,
+      setup(feature) {
+        const article = feature.element;
+        if (!(article instanceof HTMLElement) || !article.isConnected) return;
+        if (!readerEnabled || !postId(article)) return;
+        setupReader();
+        if (!state.readObserver) return;
+        state.readObserver.observe(article);
+        observedArticles.add(article);
+        article.dataset.rodxObserved = "1";
+        feature.onDispose(() => {
+          state.readObserver?.unobserve(article);
+          const timer = state.readTimers.get(article);
+          if (timer != null) clearTimeout(timer);
+          state.readTimers.delete(article);
+          state.readProgress.delete(article);
+          observedArticles.delete(article);
+          delete article.dataset.rodxObserved;
+          pendingBookmarkMenus.get(article)?.();
+        });
+      },
+    });
+    readerRuntime.start();
     function disposeReader(): void {
       state.readTimers.forEach(clearTimeout);
       state.readTimers.clear();
@@ -545,6 +577,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       observedArticles.clear();
     }
     const stopNavigation = observeNavigation(window, () => {
+      readerEnabled = false;
       disposeReader();
       disposeBookmarkMenus();
     });
@@ -554,6 +587,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
     document.addEventListener("visibilitychange", visibilityChanged);
     Studio.ctx?.onDispose(() => {
       stopNavigation();
+      readerRuntime.dispose();
       document.removeEventListener("visibilitychange", visibilityChanged);
       disposeReader();
       disposeBookmarkMenus();
@@ -706,6 +740,8 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
         Boolean(current && [SORT_MODES.live, SORT_MODES.top].includes(current.sort as any)),
       );
 
+      readerEnabled = Boolean(current && [SORT_MODES.live, SORT_MODES.top].includes(current.sort as any));
+      if (!readerEnabled) disposeReader();
       if (!current || ![SORT_MODES.live, SORT_MODES.top].includes(current.sort as any)) {
         for (const article of Studio.dom.nodes(XDOM.tweet)) {
           if (!(article instanceof HTMLElement)) {
@@ -721,7 +757,6 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       }
 
       ensureStyle();
-      setupReader();
       const local = currentRules();
       const main = document.querySelector<HTMLElement>(NATIVE_X_SELECTORS.primaryColumn);
       if (!main) {
@@ -814,11 +849,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
           exp.setAttribute("aria-label", exp.title);
         }
 
-        if (state.readObserver && article.dataset.rodxObserved !== "1") {
-          state.readObserver.observe(article);
-          observedArticles.add(article);
-          article.dataset.rodxObserved = "1";
-        }
+        // Broto owns the read observer lifetime for each visible tweet.
       }
     }
 
