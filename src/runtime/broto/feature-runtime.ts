@@ -1,10 +1,12 @@
 import { FeatureRegistry, type FeatureDefinition } from "@/runtime/broto/lifecycle.js";
 import { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
+import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
 import { getOwner } from "@/runtime/broto/owner.js";
 import type { Owner } from "@/runtime/broto/types.js";
 
 export interface RouteFeature extends FeatureDefinition {
+  dependencies?: readonly string[];
   match?: (url: URL) => boolean;
   routeKey?: (url: URL) => string;
 }
@@ -26,9 +28,11 @@ export class FeatureRuntime {
   register(feature: RouteFeature): () => void {
     if (this.closed || this.definitions.has(feature.id) || !feature.id.trim()) throw new Error("Invalid feature: " + feature.id);
     if (feature.scope === "element") throw new Error("Element scope requires the upcoming DOM lifecycle adapter");
-    this.definitions.set(feature.id, { ...feature });
+    const definition = { ...feature, dependencies: [...(feature.dependencies ?? [])] };
+    this.definitions.set(feature.id, definition);
     this.reconcile();
     return () => {
+      if (this.definitions.get(feature.id) !== definition) return;
       this.definitions.delete(feature.id);
       this.demanded.delete(feature.id);
       this.reconcile();
@@ -52,10 +56,16 @@ export class FeatureRuntime {
       try {
         if ((feature.scope === "interaction" || feature.priority === "on-demand") && !this.demanded.has(id)) continue;
         if (feature.match && !feature.match(url)) continue;
-        desired.set(id, feature.routeKey?.(url) ?? "");
+        const ordered = resolveDependencies(feature, this.definitions);
+        const keys = ordered.map((node) => [node.id, node.routeKey?.(url) ?? ""] as const);
+        for (const [nodeId, key] of keys) {
+          const node = this.definitions.get(nodeId)!;
+          const signature = JSON.stringify(resolveDependencies(node, this.definitions).map((dep) => [dep.id, dep.routeKey?.(url) ?? ""]));
+          desired.set(nodeId, signature);
+        }
       } catch (error) { this.report(id, error); }
     }
-    for (const [id, instance] of this.active) {
+    for (const [id, instance] of [...this.active].reverse()) {
       if (desired.get(id) === instance.key) continue;
       this.scheduler.cancel(id);
       instance.unregister();
@@ -66,7 +76,14 @@ export class FeatureRuntime {
       const feature = this.definitions.get(id)!;
       const unregister = this.registry.register({
         ...feature,
-        setup: (ctx) => feature.setup(Object.assign(ctx, { url })),
+        setup: async (ctx) => {
+          for (const dependency of feature.dependencies ?? []) {
+            await this.registry.activate(dependency);
+            if (ctx.signal.aborted) return;
+            if (this.registry.state(dependency) !== "active") throw new Error("Dependency unavailable: " + dependency);
+          }
+          return ctx.run(() => feature.setup(Object.assign(ctx, { url })));
+        },
       });
       this.active.set(id, { key, unregister });
       this.scheduler.enqueue(id, feature.priority ?? "interactive", () => {

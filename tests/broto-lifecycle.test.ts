@@ -1,5 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
+import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("dependency graph", () => {
+  it("orders shared dependencies once and rejects cycles and missing nodes", () => {
+    const nodes = [
+      { id: "core", scope: "global", dependencies: [] },
+      { id: "a", scope: "global", dependencies: ["core"] },
+      { id: "b", scope: "global", dependencies: ["core"] },
+      { id: "root", scope: "route", dependencies: ["a", "b"] },
+    ];
+    const map = new Map(nodes.map((node) => [node.id, node]));
+    expect(resolveDependencies(nodes[3]!, map).map((node) => node.id)).toEqual(["core", "a", "b", "root"]);
+    map.delete("core");
+    expect(() => resolveDependencies(nodes[3]!, map)).toThrow("Missing");
+    map.set("core", { id: "core", scope: "global", dependencies: ["a"] });
+    expect(() => resolveDependencies(nodes[3]!, map)).toThrow("cycle");
+  });
+});
 
 describe("FeatureRegistry", () => {
   it("registers lazily and activates only once", async () => {
