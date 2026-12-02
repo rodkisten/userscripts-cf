@@ -29,6 +29,11 @@ export function createVendorPlan({ editor = false } = {}) {
       imports.add(id);
       return true;
     },
+    assertNoEditorOverlap(moduleIds) {
+      if (![...imports].some(id => editorPackage.test(id))) return;
+      const retained = [...moduleIds].filter(id => /(?:^|\/)node_modules\/(?:@codemirror|@lezer)\//.test(id.replaceAll("\\", "/")));
+      if (retained.length) throw new Error("RodVendor editor identity overlap: " + retained.join(", "));
+    },
     globals(id) {
       return "globalThis." + globalName(id);
     },
