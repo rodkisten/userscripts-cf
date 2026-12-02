@@ -508,15 +508,20 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // JavaScript string by the sandbox installer, so source whitespace is costly.
   // Leave the sandbox runtime untouched to preserve application readability.
   if (process.env.ROD_COMPACT_PAGE === "1" && options.world === "page") {
-    const minify = (await import("terser")).minify;
-    const result = await minify(bundled, {
-      ecma: 2021,
-      compress: false,
-      mangle: false,
-      format: { comments: false },
+    const { rolldown } = await import("rolldown");
+    const entryId = "\\0rod-compact-page";
+    const compactBuild = await rolldown({
+      input: entryId,
+      plugins: [{
+        name: "rod-compact-page-entry",
+        resolveId(id) { return id === entryId ? id : null; },
+        load(id) { return id === entryId ? bundled : null; },
+      }],
     });
-    if (!result.code) throw new Error("Page runtime minification produced no JavaScript");
-    bundled = result.code;
+    const output = await compactBuild.generate({ format: "iife", minify: { compress: false, mangle: false } });
+    const chunk = output.output.find((item) => item.type === "chunk");
+    if (!chunk?.code) throw new Error("Page runtime minification produced no JavaScript");
+    bundled = chunk.code;
   }
 
   if (options.log) {
