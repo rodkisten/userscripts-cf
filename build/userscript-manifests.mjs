@@ -34,7 +34,12 @@ export async function discoverUserscripts() {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
       let entry;
-      try { entry = await resolveEntry(path.join(userscriptsRoot, directory.name), directory.name); } catch (entryError) { if (entryError.message.includes("needs an index")) continue; throw entryError; }
+      try {
+        entry = await resolveEntry(path.join(userscriptsRoot, directory.name), directory.name);
+      } catch (entryError) {
+        if (entryError.message.includes("needs an index")) continue;
+        throw entryError;
+      }
       const manifest = readSDKManifest(await fs.readFile(path.join(root, entry), "utf8"), directory.name);
       if (manifest) manifests.push(Object.freeze({ ...manifest, entry }));
       continue;

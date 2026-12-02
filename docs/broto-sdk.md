@@ -3,7 +3,13 @@
 New userscripts should use `defineScript` from `@/runtime/broto/sdk.js`. The existing runtime and manifests remain supported during migration.
 
 ```tsx
-export default defineScript({ id: "example", setup({ui, log}) { log.info("ready"); ui.mount(<App />); } });
+export default defineScript({
+  id: "example",
+  setup({ ui, log }) {
+    log.info("ready");
+    ui.mount(<App />);
+  },
+});
 ```
 
 `ui.mount` owns a shadow host, styles, React mount and cleanup. Targets can be selectors or functions; missing targets are retried on DOM/navigation changes. `watch` subscribes to coalesced DOM and navigation changes. `ctx` preserves existing storage, HTTP and other capabilities. `log` emits the existing diagnostic event protocol.

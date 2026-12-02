@@ -31,13 +31,20 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
   let queued = false;
   let disposed = false;
   const log = {
-    info: (message: string) => emitRuntimeDiagnostic(document, {kind:"lifecycle",script:ctx.id,source:"sdk",message}),
-    warn: (message: string) => emitRuntimeDiagnostic(document, {kind:"warning",script:ctx.id,source:"sdk",message}),
-    error: (message: string) => emitRuntimeDiagnostic(document, {kind:"error",script:ctx.id,source:"sdk",message}),
+    info: (message: string) =>
+      emitRuntimeDiagnostic(document, { kind: "lifecycle", script: ctx.id, source: "sdk", message }),
+    warn: (message: string) =>
+      emitRuntimeDiagnostic(document, { kind: "warning", script: ctx.id, source: "sdk", message }),
+    error: (message: string) =>
+      emitRuntimeDiagnostic(document, { kind: "error", script: ctx.id, source: "sdk", message }),
   };
   const invoke = (callback: Cleanup) => {
     if (disposed || ctx.signal.aborted) return;
-    try { callback(); } catch (error) { log.error(String(error)); }
+    try {
+      callback();
+    } catch (error) {
+      log.error(String(error));
+    }
   };
   const schedule = () => {
     if (queued || disposed || ctx.signal.aborted) return;
@@ -49,45 +56,74 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
   };
   const stopDom = observeFeatureDom(document, schedule);
   const stopRoute = observeNavigation(window, schedule);
-  ctx.onDispose(() => { disposed = true; callbacks.clear(); stopDom(); stopRoute(); });
+  ctx.onDispose(() => {
+    disposed = true;
+    callbacks.clear();
+    stopDom();
+    stopRoute();
+  });
   const watch = (callback: Cleanup) => {
     callbacks.add(callback);
     invoke(callback);
-    return () => { callbacks.delete(callback); };
+    return () => {
+      callbacks.delete(callback);
+    };
   };
   const mount = (component: Component, options: MountOptions = {}) => {
     const react = ctx.ui;
     if (!react?.mountReact) throw new Error("Broto SDK requires React UI capability");
     const host = document.createElement("div");
     host.dataset.brotoScript = ctx.id;
-    for (const [key,value] of Object.entries(options.attributes ?? {})) host.setAttribute(key,value);
-    const shadow = host.attachShadow({mode:"open"});
+    for (const [key, value] of Object.entries(options.attributes ?? {})) host.setAttribute(key, value);
+    const shadow = host.attachShadow({ mode: "open" });
     const releaseStyles = registerShadowStyles(shadow, options.styles ?? []);
     const container = document.createElement("div");
     shadow.append(container);
     let releaseReact: Cleanup | undefined;
     const stop = watch(() => {
-      const target = typeof options.target === "function" ? options.target() : options.target ? document.querySelector(options.target) : document.body;
-      if (!target?.isConnected) { host.remove(); return; }
-      options.updateHost?.(host,target);
-      switch (options.position) {
-        case "before": if (host.nextSibling !== target) target.before(host); break;
-        case "after": if (host.previousSibling !== target) target.after(host); break;
-        case "prepend": if (target.firstChild !== host) target.prepend(host); break;
-        default: if (host.parentNode !== target) target.append(host);
+      const target =
+        typeof options.target === "function"
+          ? options.target()
+          : options.target
+            ? document.querySelector(options.target)
+            : document.body;
+      if (!target?.isConnected) {
+        host.remove();
+        return;
       }
-      if (!releaseReact) releaseReact = react.mountReact(typeof component === "function" ? component(shadow) : component, container);
+      options.updateHost?.(host, target);
+      switch (options.position) {
+        case "before":
+          if (host.nextSibling !== target) target.before(host);
+          break;
+        case "after":
+          if (host.previousSibling !== target) target.after(host);
+          break;
+        case "prepend":
+          if (target.firstChild !== host) target.prepend(host);
+          break;
+        default:
+          if (host.parentNode !== target) target.append(host);
+      }
+      if (!releaseReact)
+        releaseReact = react.mountReact(
+          typeof component === "function" ? component(shadow) : component,
+          container,
+        );
     });
     let released = false;
     const cleanup = () => {
       if (released) return;
       released = true;
-      stop(); releaseReact?.(); releaseStyles(); host.remove();
+      stop();
+      releaseReact?.();
+      releaseStyles();
+      host.remove();
     };
     ctx.onDispose(cleanup);
     return cleanup;
   };
-  return {ctx, ui:{mount}, watch, log};
+  return { ctx, ui: { mount }, watch, log };
 }
 
 /** SDK adapter for the existing runtime module contract. */
@@ -111,7 +147,14 @@ export function defineScript(definition: BrotoScriptDefinition) {
         }
       };
       if (document.readyState === "loading") {
-        ctx.listen(document,"DOMContentLoaded",() => { void launch().catch(() => {}); },{once:true});
+        ctx.listen(
+          document,
+          "DOMContentLoaded",
+          () => {
+            void launch().catch(() => {});
+          },
+          { once: true },
+        );
         return;
       }
       return launch();

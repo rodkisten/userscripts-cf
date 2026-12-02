@@ -46,19 +46,35 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     }
   }
 
-  ui.mount((portal) => <X2Panel state={state} http={ctx.http} signal={ctx.signal} portal={portal} onNativeLists={() => {
-    state.patch({ open: false });
-    location.assign("/i/lists");
-  }} />, { styles: [css], attributes: {"data-x2-root":"panel","data-x2-position":"floating"} });
+  ui.mount(
+    (portal) => (
+      <X2Panel
+        state={state}
+        http={ctx.http}
+        signal={ctx.signal}
+        portal={portal}
+        onNativeLists={() => {
+          state.patch({ open: false });
+          location.assign("/i/lists");
+        }}
+      />
+    ),
+    { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" } },
+  );
   ui.mount(<X2Trigger state={state} />, {
     styles: [css],
-    attributes: {"data-x2-root":"trigger"},
-    target: () => document.querySelector("[data-testid='AppTabBar_Home_Link']")?.closest("nav") || document.querySelector("nav[role='navigation']") || document.body,
-    updateHost: (host, target) => { host.dataset.x2Position = target === document.body ? "floating" : "navigation"; },
+    attributes: { "data-x2-root": "trigger" },
+    target: () =>
+      document.querySelector("[data-testid='AppTabBar_Home_Link']")?.closest("nav") ||
+      document.querySelector("nav[role='navigation']") ||
+      document.body,
+    updateHost: (host, target) => {
+      host.dataset.x2Position = target === document.body ? "floating" : "navigation";
+    },
   });
   ui.mount(<X2Trigger state={state} profile />, {
     styles: [css],
-    attributes: {"data-x2-root":"profile","data-x2-position":"profile"},
+    attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",
     target: () => {
       const node = document.querySelector("[data-testid='primaryColumn'] [data-testid='UserName']");
