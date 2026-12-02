@@ -19,6 +19,7 @@
     "test:lab": "pnpm run build:lab && node labs/remote-release/test.mjs",
     "format:check": "prettier --check .",
     "new": "node build/new.mjs",
+    "broto": "node build/new.mjs",
     "release": "node build/release.mjs",
     "build:hosting": "pnpm run build && node build/hosting.mjs",
     "ci:cloudflare:old": "pnpm run format:check && pnpm run lint && pnpm test && node build/hosting.mjs",

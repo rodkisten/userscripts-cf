@@ -13,5 +13,7 @@ export default defineScript({ id: "example", setup({ui, log}) { log.info("ready"
 - X2 is the first consumer; validate its panel, navigation and profile mounts.
 - Migrate remaining scripts incrementally; do not remove legacy entrypoints or manifests until all consumers and build tooling have migrated.
 - Search for `!!! LEGACY COMPATIBILITY` to locate temporary contracts.
-- Future work: automatic manifest/version generation, CLI scaffolding, static capability analysis for SDK consumers, independent Dock bundle and event replay.
+- New scripts: `pnpm broto create example 'https://example.com/*'` generates one SDK entry and registers version 0.1.0. The old `pnpm new` command remains an alias.
+- Static `metadata` in `defineScript` replaces manifest.js for new scripts. The build parses literals without executing browser code. Existing manifest.js takes precedence during migration.
+- Future work: precise static capability analysis and migration of existing manifests. Dock changes are explicitly outside this PR.
 - Verify unit tests, typecheck, distribution and real Safari navigation before removing compatibility code.

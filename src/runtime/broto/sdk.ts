@@ -22,6 +22,7 @@ export interface BrotoScriptContext {
 }
 export interface BrotoScriptDefinition {
   id: string;
+  metadata?: { name: string; matches: readonly string[]; [key: string]: unknown };
   setup(context: BrotoScriptContext): void | Cleanup | Promise<void | Cleanup>;
 }
 
