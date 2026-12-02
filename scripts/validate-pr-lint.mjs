@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { formatPrDiff } from "./format-pr-diff.mjs";
 import { fileURLToPath } from "node:url";
 import { AgentReporter, ansi } from "./utils/ci-logger.mjs";
 import {
@@ -128,32 +129,21 @@ export async function lintFixAndGate() {
 
     // 1. Apply ESLint fixes only to changed JS/TS files.
     if (hasEslint === "true" && jsTsFiles.length > 0) {
-      step.status(`Running ESLint --fix on ${jsTsFiles.length} changed file(s)...`);
-      const eslintRes = runCmd("npx", ["eslint", "--fix", ...jsTsFiles], { logger: log });
+      step.status(`Running ESLint diagnostics on ${jsTsFiles.length} changed file(s)...`);
+      const eslintRes = runCmd("npx", ["eslint", ...jsTsFiles], { logger: log });
       if (!eslintRes.ok) {
         diagnostics.push(
           "### ESLint\n" + (eslintRes.stderr || eslintRes.stdout || "ESLint failed").slice(0, 8000),
         );
       }
-      toolsUsed.push("ESLint (`--fix`)");
+      toolsUsed.push("ESLint (diagnostics only)");
     }
 
     // 2. Apply Prettier fixes only to changed supported files.
     if (hasPrettier === "true" && prettierTargets.length > 0) {
-      step.status(`Running Prettier --write on ${prettierTargets.length} changed file(s)...`);
-      const prettierRes = runCmd(
-        "npx",
-        ["prettier", "--write", "--log-level", "silent", ...prettierTargets],
-        {
-          logger: log,
-        },
-      );
-      if (!prettierRes.ok) {
-        diagnostics.push(
-          "### Prettier\n" + (prettierRes.stderr || prettierRes.stdout || "Prettier failed").slice(0, 8000),
-        );
-      }
-      toolsUsed.push("Prettier (`--write`)");
+      step.status(`Running diff-scoped Prettier on ${prettierTargets.length} changed file(s)...`);
+      await formatPrDiff(prettierTargets, baseSha, headSha);
+      toolsUsed.push("Prettier (diff only)");
     }
 
     // 3. Verifica se o auto-fix modificou algum arquivo
@@ -197,11 +187,6 @@ export async function lintFixAndGate() {
     );
     if (!commitRes.ok) {
       throw new Error(`Falha ao criar commit de auto-fix: ${commitRes.stderr}`);
-    }
-
-    const pullRes = runCmd("git", ["pull", "--rebase", "--autostash", "origin", prBranch], { logger: log });
-    if (!pullRes.ok) {
-      throw new Error(`Falha no git pull --rebase origin ${prBranch}: ${pullRes.stderr}`);
     }
 
     const pushRes = runCmd("git", ["push", "origin", `HEAD:${prBranch}`], { logger: log });
