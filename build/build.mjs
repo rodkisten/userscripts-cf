@@ -245,7 +245,7 @@ export async function compileTarget(target, context) {
   const { root, out, iconSource, baseURL, registry, catalog, runtimeFeatureAudit, log } = context;
   const targetStart = performance.now();
   // Opt in until the Safari @require compatibility probe passes.
-  const vendorPlan = process.env.ROD_VENDOR === "1" ? createVendorPlan() : undefined;
+  const vendorPlan = process.env.ROD_VENDOR === "1" ? createVendorPlan({ editor: process.env.ROD_VENDOR_EDITOR === "1" }) : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
   const worldInstallers = await Promise.all(
