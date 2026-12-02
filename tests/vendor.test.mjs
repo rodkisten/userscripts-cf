@@ -71,7 +71,11 @@ it("makes TypeScript externalization explicit", () => {
   expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(true);
 });
 
-import { formatDocument, formatterPlugins, supportsFormatting } from "@/userscripts/github/editor/format-yaml.ts";
+import {
+  formatDocument,
+  formatterPlugins,
+  supportsFormatting,
+} from "@/userscripts/github/editor/format-yaml.ts";
 
 describe("formatter parser resolution", () => {
   it("selects only required parsers for simple formats", () => {
@@ -88,7 +92,13 @@ describe("formatter parser resolution", () => {
       formatDocument("a{color:red}", "style.css"),
       formatDocument("const x:number=1", "main.ts"),
     ]);
-    expect(results).toEqual(["a: 1\n", "b: 2\n", '{\n  "a": 1\n}\n', "a {\n  color: red;\n}\n", "const x: number = 1;\n"]);
+    expect(results).toEqual([
+      "a: 1\n",
+      "b: 2\n",
+      '{\n  "a": 1\n}\n',
+      "a {\n  color: red;\n}\n",
+      "const x: number = 1;\n",
+    ]);
     await expect(formatDocument("x", "image.png")).rejects.toThrow("Unsupported formatter");
   });
 });
