@@ -24,6 +24,7 @@ export function listFromHref(href: string, origin: string): string | null {
     return null;
   }
 }
+
 export function profileFromPath(path: string): string | null {
   const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/);
   const reserved =
@@ -31,6 +32,7 @@ export function profileFromPath(path: string): string | null {
 
   return match && !reserved.test(match[1]) ? match[1] : null;
 }
+
 export function searchHref(listId: string): string {
   if (!LIST_ID.test(listId)) {
     throw new Error("ID de lista inválido.");
@@ -47,6 +49,7 @@ function csrf(): string {
     return "";
   }
 }
+
 function responseError(data: unknown): string {
   if (data && typeof data === "object" && "errors" in data && Array.isArray(data.errors)) {
     return data.errors

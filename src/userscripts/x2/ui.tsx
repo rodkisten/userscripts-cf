@@ -14,6 +14,7 @@ interface Props {
   portal: ShadowRoot;
   onNativeLists(): void;
 }
+
 export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   const current = state.get();
@@ -144,6 +145,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     </Dialog.Root>
   );
 }
+
 export function X2Trigger({ state, profile = false }: { state: X2State; profile?: boolean }) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   return (
