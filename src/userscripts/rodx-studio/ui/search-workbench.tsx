@@ -18,7 +18,6 @@ import {
 import { useStudioRuntime } from "@/userscripts/rodx-studio/core/react.js";
 import { nativeSearch } from "@/userscripts/rodx-studio/feeds/local-limits.js";
 import { parseLocalDirectives } from "@/userscripts/rodx-studio/feeds/local-rules.js";
-import { identityLabel } from "@/userscripts/rodx-studio/identity/account.js";
 import { studioListIndex } from "@/userscripts/rodx-studio/lists/access.tsx";
 import { captureCurrent } from "@/userscripts/rodx-studio/search/actions.js";
 import { compactBlockTree, tray } from "@/userscripts/rodx-studio/search/block-editing.js";
@@ -1188,7 +1187,7 @@ export function DataSettings() {
   return (
     <div className={cx("stack")}>
       <div className={cx("banner")}>
-        Os dados abaixo pertencem exclusivamente à conta <strong>{identityLabel()}</strong>. Não há
+        Os dados abaixo pertencem exclusivamente à conta <strong>{state.accountLabel || "Conta não identificada"}</strong>. Não há
         sincronização com os servidores do X.
       </div>
 
@@ -1605,7 +1604,7 @@ export function Workspace() {
               <div className={cx("sub")}>Timelines e pesquisas avançadas para o X</div>
             </div>
             <div className={cx("row")}>
-              <span className={cx("account")}>{identityLabel()}</span>
+              <span className={cx("account")}>{state.accountLabel || "Conta não identificada"}</span>
               <button className={cx("btn smol")} data-act="close" aria-label="Voltar ao X">
                 ✕ Fechar
               </button>
