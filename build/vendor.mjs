@@ -36,6 +36,7 @@ export async function publishVendors(root, out, baseURL, plan) {
         (async () => {
           const name = globalName(id);
           const entry = "\0rod-vendor-entry";
+          const graph = new Map();
           const result = await build({
             root,
             configFile: false,
@@ -44,6 +45,17 @@ export async function publishVendors(root, out, baseURL, plan) {
             plugins: [
               {
                 name: "rod-vendor-entry",
+                generateBundle() {
+                  for (const moduleId of this.getModuleIds()) {
+                    const info = this.getModuleInfo(moduleId);
+                    if (!info) continue;
+                    const normalize = (value) => path.isAbsolute(value) ? path.relative(root, value).split(path.sep).join("/") : value;
+                    graph.set(normalize(moduleId), {
+                      imports: info.importedIds.map(normalize).sort(),
+                      dynamicImports: info.dynamicallyImportedIds.map(normalize).sort(),
+                    });
+                  }
+                },
                 resolveId(source) {
                   return source === "rod-vendor-entry" ? entry : null;
                 },
@@ -75,7 +87,7 @@ export async function publishVendors(root, out, baseURL, plan) {
           const file = id.replaceAll("/", "-") + "." + hash + ".js";
           await fs.mkdir(path.join(out, "vendor"), { recursive: true });
           await fs.writeFile(path.join(out, "vendor", file), code);
-          return { id, file, sha256: hash, bytes: Buffer.byteLength(code), global: name };
+          return { id, file, sha256: hash, bytes: Buffer.byteLength(code), global: name, graph: Object.fromEntries([...graph].sort(([a], [b]) => a.localeCompare(b))) };
         })().catch((error) => {
           builds.delete(key);
           throw error;
