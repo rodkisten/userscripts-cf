@@ -1,5 +1,6 @@
+import { FeatureRuntime } from "@/runtime/broto/feature-runtime.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
-import { mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
+import { disposeView, mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { applyComponentStyle } from "@/core/css.js";
 import { DOM_SELECTORS, NATIVE_X_SELECTORS, RODX_SELECTORS } from "@/selectors.js";
@@ -21,7 +22,8 @@ export function initializeDeckSearchAnchors() {
       pending = false,
       account = "",
       navigationUntil = 0,
-      captureBlockedUntil = 0;
+      captureBlockedUntil = 0,
+      active = false;
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
       origin = saved?.origin || null;
@@ -303,7 +305,7 @@ export function initializeDeckSearchAnchors() {
     }
     let listNameCheck = "";
     function render() {
-      if (!mount()) {
+      if (!active || !mount()) {
         return;
       }
       const native = document.querySelector<HTMLInputElement>(NATIVE_X_SELECTORS.nativeSearchInput);
@@ -357,55 +359,45 @@ export function initializeDeckSearchAnchors() {
       button.disabled = pending;
       host.hidden = !show && !positiveIds.length;
     }
-    document.addEventListener("rodx:before-route", (event) => {
+    const handleBeforeRoute = (event: Event) => {
       try {
         const data = JSON.parse((event as CustomEvent).detail);
         if (new URL(data.from, location.origin).pathname === "/search") {
           capture();
         }
       } catch (_) {}
-    });
-    document.addEventListener(
-      "click",
-      (event) => {
-        const link = (event.target as HTMLElement).closest?.(DOM_SELECTORS.linksWithHref);
-        if (!link) {
+    };
+    const handleClick = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest?.(DOM_SELECTORS.linksWithHref);
+      if (!link) {
+        return;
+      }
+      const testid = link.getAttribute("data-testid") || "";
+      if (
+        /^AppTabBar_|^SideNav_/.test(testid) ||
+        ["/home", "/explore", "/notifications", "/messages"].includes(link.getAttribute("href"))
+      ) {
+        if (Date.now() < navigationUntil && !event.isTrusted) {
           return;
         }
-        const testid = link.getAttribute("data-testid") || "";
-        if (
-          /^AppTabBar_|^SideNav_/.test(testid) ||
-          ["/home", "/explore", "/notifications", "/messages"].includes(link.getAttribute("href"))
-        ) {
-          if (Date.now() < navigationUntil && !event.isTrusted) {
-            return;
-          }
-          navigationUntil = 0;
-          captureBlockedUntil = Date.now() + 2000;
-          clear();
-          return;
-        }
+        navigationUntil = 0;
+        captureBlockedUntil = Date.now() + 2000;
+        clear();
+        return;
+      }
+      if (searchPage()) {
+        capture();
+      }
+    };
+    let scrollTimer;
+    const handleScroll = () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
         if (searchPage()) {
           capture();
         }
-      },
-      true,
-    );
-    let scrollTimer;
-    window.addEventListener(
-      "scroll",
-      () => {
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(() => {
-          if (searchPage()) {
-            capture();
-          }
-        }, RUNTIME_LIMITS.searchAnchors.initializeDeckSearchAnchorsDelayMs);
-      },
-      {
-        passive: true,
-      },
-    );
+      }, RUNTIME_LIMITS.searchAnchors.initializeDeckSearchAnchorsDelayMs);
+    };
     function scan() {
       if (account !== state.account) {
         account = state.account;
@@ -429,6 +421,38 @@ export function initializeDeckSearchAnchors() {
       }
       render();
     }
+    function disposeAnchors() {
+      active = false;
+      cancelRestore?.();
+      cancelRestore = null;
+      clearTimeout(scrollTimer);
+      if (shadow) disposeView(shadow);
+      host?.remove();
+      host = null;
+      shadow = null;
+      pending = false;
+    }
+    const runtime = new FeatureRuntime(window);
+    runtime.register({
+      id: "rodx.search-anchors",
+      scope: "global",
+      priority: "interactive",
+      setup(feature) {
+        active = true;
+        document.addEventListener("rodx:before-route", handleBeforeRoute);
+        document.addEventListener("click", handleClick, true);
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        feature.onDispose(() => {
+          document.removeEventListener("rodx:before-route", handleBeforeRoute);
+          document.removeEventListener("click", handleClick, true);
+          window.removeEventListener("scroll", handleScroll);
+          disposeAnchors();
+        });
+        scan();
+      },
+    });
+    Studio.ctx?.onDispose(() => runtime.dispose());
+    runtime.start();
     Studio.on("lists:names-ready", () => Studio.invalidate("state"));
     Studio.on("lists:changed", () => Studio.invalidate("state"));
     return { nativeSearch, scan, positiveListIds };
