@@ -322,15 +322,18 @@ export function initializeDeckVideoTapGuard() {
       document.addEventListener("touchstart", onTouchStart, {
         capture: true,
         passive: true,
+        signal,
       });
       document.addEventListener("touchmove", onTouchMove, {
         capture: true,
         passive: true,
+        signal,
       });
       document.addEventListener("pointerup", onPointerUp, { capture: true, signal });
       document.addEventListener("touchend", onTouchEnd, {
         capture: true,
         passive: true,
+        signal,
       });
       document.addEventListener(
         "touchcancel",
