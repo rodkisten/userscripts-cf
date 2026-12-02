@@ -15,8 +15,10 @@ type ParserPlugin = keyof typeof loaders;
 
 export function formatterPlugins(path: string): ParserPlugin[] {
   if (/\.(?:ya?ml)$/i.test(path)) return ["yaml"];
-  if (/\.(?:[cm]?ts|tsx)$/i.test(path)) return ["typescript", "estree", "babel", "html", "postcss", "graphql", "markdown", "yaml"];
-  if (/\.(?:[cm]?js|jsx)$/i.test(path)) return ["babel", "estree", "typescript", "html", "postcss", "graphql", "markdown", "yaml"];
+  if (/\.(?:[cm]?ts|tsx)$/i.test(path))
+    return ["typescript", "estree", "babel", "html", "postcss", "graphql", "markdown", "yaml"];
+  if (/\.(?:[cm]?js|jsx)$/i.test(path))
+    return ["babel", "estree", "typescript", "html", "postcss", "graphql", "markdown", "yaml"];
   if (/\.jsonc?$/i.test(path)) return ["babel", "estree"];
   if (/\.(?:css|scss|less)$/i.test(path)) return ["postcss"];
   // Embedded languages can require any of the supported parsers.
@@ -34,7 +36,7 @@ export async function formatDocument(source: string, filepath: string): Promise<
   if (!selected.length) throw new Error("Unsupported formatter for this file.");
   const [{ format }, plugins] = await Promise.all([
     import("prettier/standalone"),
-    Promise.all(selected.map(name => loaders[name]())),
+    Promise.all(selected.map((name) => loaders[name]())),
   ]);
   return format(source, { filepath, plugins: plugins as Plugin[] });
 }
