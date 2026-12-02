@@ -431,6 +431,12 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       refreshAllHashtagStates();
     }
 
+    const pendingBookmarkMenus = new Map<HTMLElement, () => void>();
+    function disposeBookmarkMenus(): void {
+      for (const cancel of [...pendingBookmarkMenus.values()]) cancel();
+      pendingBookmarkMenus.clear();
+    }
+
     function ensureBookmark(article: HTMLElement): void {
       const group = findActions(article);
       if (!group) {
@@ -457,6 +463,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       btn.addEventListener("click", (event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
+        pendingBookmarkMenus.get(article)?.();
         const menuButton =
           article.querySelector<HTMLElement>(NATIVE_X_SELECTORS.tweetCaret) ||
           article.querySelector<HTMLElement>(DOM_SELECTORS.localizedMoreButtons);
@@ -469,16 +476,23 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
         let observer: MutationObserver | null = null;
         let timeout: ReturnType<typeof setTimeout> | null = null;
         let committed = false;
+        let cancelled = false;
+        let queuedChoose: ReturnType<typeof setTimeout> | null = null;
 
         const finish = (): void => {
+          cancelled = true;
           observer?.disconnect();
-          if (timeout !== null) {
-            clearTimeout(timeout);
-          }
+          if (timeout !== null) clearTimeout(timeout);
+          if (queuedChoose !== null) clearTimeout(queuedChoose);
+          if (pendingBookmarkMenus.get(article) === finish) pendingBookmarkMenus.delete(article);
         };
+        pendingBookmarkMenus.set(article, finish);
 
         const choose = (): void => {
-          if (committed) {
+          if (cancelled || committed || !article.isConnected || !btn.isConnected) {
+            if (!article.isConnected || !btn.isConnected) finish();
+            return;
+          }
             return;
           }
           const options = Array.from(
@@ -504,7 +518,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
         });
         timeout = setTimeout(finish, RUNTIME_LIMITS.tweetsEnhancer.finishDelayMs);
         menuButton.click();
-        setTimeout(choose, 0);
+        queuedChoose = setTimeout(choose, 0);
       });
 
       mountView(btn, () => <BookmarkSVGIcon />);
@@ -532,7 +546,10 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       for (const article of observedArticles) delete article.dataset.rodxObserved;
       observedArticles.clear();
     }
-    const stopNavigation = observeNavigation(window, disposeReader);
+    const stopNavigation = observeNavigation(window, () => {
+      disposeReader();
+      disposeBookmarkMenus();
+    });
     const visibilityChanged = () => {
       if (document.visibilityState !== "visible") disposeReader();
     };
@@ -541,6 +558,7 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
       stopNavigation();
       document.removeEventListener("visibilitychange", visibilityChanged);
       disposeReader();
+      disposeBookmarkMenus();
       style?.remove();
     });
 
@@ -668,6 +686,9 @@ export function initializeDeckResultEnhancer(): ResultEnhancerController {
     }
 
     function scan(_force: boolean = false): void {
+      for (const [article, cancel] of pendingBookmarkMenus) {
+        if (!article.isConnected) cancel();
+      }
       for (const article of observedArticles) {
         if (article.isConnected) continue;
         state.readObserver?.unobserve(article);
