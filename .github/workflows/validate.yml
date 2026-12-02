@@ -139,7 +139,7 @@ jobs:
       - name: 🪄 Lint & Format (Auto-fix, Commit & Report)
         continue-on-error: true
         id: lint_gate
-        if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token || github.token }}
           HAS_PRETTIER: ${{ steps.detect_lint.outputs.has_prettier }}
