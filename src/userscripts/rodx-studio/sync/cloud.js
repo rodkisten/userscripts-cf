@@ -369,7 +369,8 @@ export function initializeDeckCloudSync() {
             if (signal.aborted || state.account !== account || state.accountGeneration !== generation) {
               return;
             }
-            if (remote.data.runtimePreferences) {(remote.data.runtimePreferences);
+            if (remote.data.runtimePreferences) {
+              Studio.configure(remote.data.runtimePreferences);
             }
             state.selectionList = (remote.data.selectionList || []).slice(0, 150);
             if (remote.data.relayPreferences) {
