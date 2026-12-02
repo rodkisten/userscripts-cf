@@ -35,3 +35,11 @@ No functionality intentionally removed. No build or browser verification yet.
 ## RodVendor experiment
 
 Opt-in sandbox-only externalization: ROD_VENDOR=1, ROD_VENDOR_EDITOR=1, ROD_VENDOR_TYPESCRIPT=1. Page world stays bundled. Vendors use content-addressed IIFEs and generated @require metadata. Run pnpm test:vendor, then the experimental build and pnpm bundle:sizes. The 6 MB budget applies to the main standalone file, not total installation bytes. Safari compatibility, editor identity across all resolved versions, hosting retention, and full build results remain unverified.
+
+## PR #160 CI recovery · 2026-12-02
+
+- Fixed the Studio Vitest alias for `@/` imports. `pnpm run verify:studio` passed on the VPS.
+- Applied the mandatory brace rule to 23 conditionals across seven userscript source files, preserving original execution order. `build/check-style.mjs --changed` passed with no errors.
+- Repaired a malformed Inspektor cached-records assignment detected by both TypeScript and the AST checker during validation. `pnpm run typecheck` passed on the VPS.
+- Limited the Architecture Intelligence PR body using **UTF-8 byte length**, with a compact summary linking to complete workflow artifacts if the graph exceeds the GitHub body limit. `node --check scripts/dependency-graph.mjs` passed; GitHub workflow validation is still required.
+- All edits were published on `fix/rodx-recovery-bundle` via the Orbot GitHub App. No PR merge is implied.
