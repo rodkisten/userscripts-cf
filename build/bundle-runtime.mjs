@@ -464,6 +464,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
 
   const output = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output);
   const { chunk, cssAssets } = validateSingleChunkOutput(output);
+  options.vendorPlan?.assertNoEditorOverlap(Object.keys(chunk.modules || {}).filter(id => (chunk.modules[id].renderedLength ?? 0) > 0));
   const reactRootAudit = validateAndAuditReactRoots(
     rootCallsites,
     chunk.modules,
