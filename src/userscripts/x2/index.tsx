@@ -7,7 +7,8 @@ import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 import { createX2State, type X2List } from "./state.js";
 import { listFromHref, profileFromPath, LIST_ID } from "./api.js";
 import { X2Panel, X2Trigger } from "./ui.js";
-import styles, { css } from "./X2.module.css";
+import { css } from "./X2.module.css";
+import type { ReactElement } from "react";
 
 const EXCLUDE_SELF = "[data-x2-root]";
 function start(ctx: ScriptContext): () => void {
@@ -24,13 +25,13 @@ function start(ctx: ScriptContext): () => void {
   ctx.onDispose(stop);
   ctx.signal.addEventListener("abort", stop, { once: true });
 
-  function mounted(id: string, host: HTMLElement, component: React.ReactElement) {
+  function mounted(id: string, host: HTMLElement, component: ReactElement | ((shadow: ShadowRoot) => ReactElement)) {
     host.dataset.x2Root = id;
     const shadow = host.attachShadow({ mode: "open" });
     const releaseStyles = registerShadowStyles(shadow, [css]);
     const target = document.createElement("div");
     shadow.append(target);
-    const releaseReact = ui.mountReact(component, target);
+    const releaseReact = ui.mountReact(typeof component === "function" ? component(shadow) : component, target);
     const cleanup = () => { releaseReact(); releaseStyles(); host.remove(); mounts.delete(id); };
     mounts.set(id, cleanup);
     return cleanup;
@@ -67,7 +68,7 @@ function start(ctx: ScriptContext): () => void {
       const host = document.createElement("div");
       host.dataset.x2Position = "floating";
       document.body.append(host);
-      const cleanup = mounted("panel", host, <X2Panel state={state} http={ctx.http} signal={ctx.signal}
+      const cleanup = mounted("panel", host, (portal) => <X2Panel state={state} http={ctx.http} signal={ctx.signal} portal={portal}
         onNativeLists={() => { state.patch({ open: false }); location.assign("/i/lists"); }} />);
       feature.onDispose(cleanup);
       const triggerHost = document.createElement("span");

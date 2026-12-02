@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ListPlus, List, Search, X, ExternalLink, CheckCircle2 } from "lucide-react";
+import { ListPlus, List, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "./state.js";
 import type { X2Http } from "./api.js";
 import { HANDLE, postAddMember, searchHref } from "./api.js";
@@ -10,15 +10,15 @@ interface Props {
   state: X2State;
   http: X2Http;
   signal: AbortSignal;
+  portal: ShadowRoot;
   onNativeLists(): void;
 }
-export function X2Panel({ state, http, signal, onNativeLists }: Props) {
+export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   const current = state.get();
   const [filter, setFilter] = useState("");
   const [manualHandle, setManualHandle] = useState("");
   const [userId, setUserId] = useState("");
-  const [chosen, setChosen] = useState("");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
   const lists = current.lists.filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()));
 
@@ -39,7 +39,7 @@ export function X2Panel({ state, http, signal, onNativeLists }: Props) {
   }
   return (
     <Dialog.Root open={current.open} onOpenChange={(open) => state.patch({ open, error: "", message: "" })}>
-      <Dialog.Portal>
+      <Dialog.Portal container={portal}>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.panel} aria-describedby="x2-help">
           <div className={styles.head}>
@@ -71,7 +71,7 @@ export function X2Panel({ state, http, signal, onNativeLists }: Props) {
               <div className={styles.actions}>
                 <a className={styles.button} href={searchHref(item.id)}><ExternalLink size={13}/> Ver timeline</a>
                 <button className={styles.button + " " + styles.primary} type="button" disabled={current.busy || !HANDLE.test(handle)} onClick={() => void add(item.id)}>
-                  <ListPlus size={14}/> {current.busy && chosen === item.id ? "Enviando…" : "Adicionar usuário"}
+                  <ListPlus size={14}/> {current.busy ? "Enviando…" : "Adicionar usuário"}
                 </button>
               </div>
             </li>)}
