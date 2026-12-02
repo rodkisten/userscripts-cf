@@ -70,3 +70,25 @@ it("makes TypeScript externalization explicit", () => {
   expect(createVendorPlan().external("typescript")).toBe(false);
   expect(createVendorPlan({ typescript: true }).external("typescript")).toBe(true);
 });
+
+import { formatDocument, formatterPlugins, supportsFormatting } from "../src/userscripts/github/editor/format-yaml.ts";
+
+describe("formatter parser resolution", () => {
+  it("selects only required parsers for simple formats", () => {
+    expect(formatterPlugins("workflow.YAML")).toEqual(["yaml"]);
+    expect(formatterPlugins("package.json")).toEqual(["babel", "estree"]);
+    expect(formatterPlugins("style.css")).toEqual(["postcss"]);
+    expect(supportsFormatting("image.png")).toBe(false);
+  });
+  it("formats concurrent documents and rejects unsupported formats", async () => {
+    const results = await Promise.all([
+      formatDocument("a:  1", "a.yaml"),
+      formatDocument("b:  2", "b.yml"),
+      formatDocument('{"a":1}', "package.json"),
+      formatDocument("a{color:red}", "style.css"),
+      formatDocument("const x:number=1", "main.ts"),
+    ]);
+    expect(results).toEqual(["a: 1\n", "b: 2\n", '{ "a": 1 }\n', "a {\n  color: red;\n}\n", "const x: number = 1;\n"]);
+    await expect(formatDocument("x", "image.png")).rejects.toThrow("Unsupported formatter");
+  });
+});
