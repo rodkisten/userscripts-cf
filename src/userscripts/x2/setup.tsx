@@ -1,8 +1,8 @@
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
-import { createX2State, type X2List } from "./state.js";
-import { listFromHref, profileFromPath, LIST_ID } from "./api.js";
-import { X2Panel, X2Trigger } from "./ui.js";
-import { css } from "./X2.module.css";
+import { createX2State, type X2List } from "@/userscripts/x2/state.js";
+import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/api.js";
+import { X2Panel, X2Trigger } from "@/userscripts/x2/ui.js";
+import { css } from "@/userscripts/x2/X2.module.css";
 
 const EXCLUDE_SELF = "[data-x2-root]";
 

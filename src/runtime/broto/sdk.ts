@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import type { ScriptContext } from "@/core/runtime.js";
-import { observeFeatureDom } from "./feature-dom.js";
-import { observeNavigation } from "./feature-navigation.js";
+import { observeFeatureDom } from "@/runtime/broto/feature-dom.js";
+import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { registerShadowStyles, type ShadowStyle } from "@/runtime/react-ui/shadow-styles.js";
 import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
