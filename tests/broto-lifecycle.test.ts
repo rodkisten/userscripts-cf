@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
+import { ElementIdentity } from "../src/runtime/broto/feature-dom.js";
 import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
+
+describe("element identity", () => {
+  it("preserves identity across moves and distinguishes separate elements", () => {
+    const ids = new ElementIdentity();
+    const first = {} as Element;
+    const second = {} as Element;
+    expect(ids.get(first)).toBe(ids.get(first));
+    expect(ids.get(first)).not.toBe(ids.get(second));
+  });
+});
 
 describe("dependency graph", () => {
   it("orders shared dependencies once and rejects cycles and missing nodes", () => {

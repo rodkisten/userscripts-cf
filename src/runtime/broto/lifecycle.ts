@@ -10,6 +10,7 @@ export interface FeatureContext {
   readonly signal: AbortSignal;
   readonly owner: Owner;
   readonly url?: URL;
+  readonly element?: Element;
   onDispose(cleanup: Cleanup): void;
   run<T>(callback: () => T): T;
 }
