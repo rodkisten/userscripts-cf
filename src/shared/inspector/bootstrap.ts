@@ -1,4 +1,4 @@
-import { readRuntimeDiagnostic } from "../../runtime/diagnostic-events.js";
+import { readRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 export type DiagnosticRecord = { diagnostic?: unknown; args?: unknown };
 export function getInspectorDiagnostic(entry: DiagnosticRecord) {

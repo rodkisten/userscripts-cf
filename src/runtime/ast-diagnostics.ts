@@ -1,4 +1,4 @@
-import { emitRuntimeDiagnostic } from "./diagnostic-events.js";
+import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 type Group = {
   kind: "warning" | "error";

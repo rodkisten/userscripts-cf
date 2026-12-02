@@ -1,4 +1,4 @@
-import { getBootstrapSteps } from "../../src/shared/inspector/bootstrap.js";
+import { getBootstrapSteps } from "@/shared/inspector/bootstrap.js";
 import { VirtualActivityList } from "./VirtualActivityList";
 import { useMemo, useState } from "react";
 import { Input } from "@/runtime/react-ui/uai/input";
