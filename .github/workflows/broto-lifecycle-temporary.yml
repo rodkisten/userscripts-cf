@@ -4,7 +4,7 @@ run-name: Broto lifecycle · ${{ github.sha }}
 
 on:
   push:
-    branches: [feat/broto-lifecycle-runtime]
+    branches: [feat/rodx-broto-timeline]
   workflow_dispatch:
 
 permissions:
