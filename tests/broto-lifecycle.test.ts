@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FeatureRegistry } from "../src/runtime/broto/lifecycle.js";
+import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
 
 describe("FeatureRegistry", () => {
   it("registers lazily and activates only once", async () => {
