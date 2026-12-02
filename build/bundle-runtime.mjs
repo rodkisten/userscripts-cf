@@ -511,7 +511,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
     const { rolldown } = await import("rolldown");
     const entryId = "\\0rod-compact-page";
     const compactBuild = await rolldown({
-      input: entryId,
+      input: { page: entryId },
       plugins: [{
         name: "rod-compact-page-entry",
         resolveId(id) { return id === entryId ? id : null; },
