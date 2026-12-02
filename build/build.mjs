@@ -37,6 +37,7 @@ import { matchURL } from "../src/core/match.ts";
 import { pageBridge, install } from "./bridge.js";
 import { installSandbox } from "./contexts.js";
 import { bundleRuntime } from "./bundle-runtime.mjs";
+import { createVendorPlan, publishVendors } from "./vendor.mjs";
 import { diagnosticPrelude } from "./diagnostics.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 import { packageIcon } from "./package-icons.mjs";
@@ -155,7 +156,7 @@ export async function validateConfiguration(root, defs, dist, pkgVersion) {
  * Gera o cabeçalho padrão `==UserScript==` unindo permissões (`@grant`), dependências
  * externas (`@require`), domínios liberados (`@connect`) e rotas de todos os módulos do target.
  */
-export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
+export function buildUserscriptMetadata(target, baseURL, patterns, exclusions, vendorURLs = []) {
   const grants = new Set([
     "GM_getValue",
     "GM_setValue",
@@ -164,7 +165,7 @@ export function buildUserscriptMetadata(target, baseURL, patterns, exclusions) {
     "GM_xmlhttpRequest",
     "GM.xmlHttpRequest",
   ]);
-  const requires = new Set();
+  const requires = new Set(vendorURLs);
   const connects = new Set(["manage.migos.club"]);
 
   for (const item of target.definitions) {
@@ -243,6 +244,8 @@ export async function resolveTargetIcon(root, iconSourceDir, target, log) {
 export async function compileTarget(target, context) {
   const { root, out, iconSource, baseURL, registry, catalog, runtimeFeatureAudit, log } = context;
   const targetStart = performance.now();
+  // Opt in until the Safari @require compatibility probe passes.
+  const vendorPlan = process.env.ROD_VENDOR === "1" ? createVendorPlan() : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
   const worldInstallers = await Promise.all(
@@ -258,6 +261,7 @@ export async function compileTarget(target, context) {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
         release: { id: target.id, version: target.version, manifestURL: `${baseURL}/manifest.json` },
         catalog,
+        vendorPlan: world === "sandbox" ? vendorPlan : undefined,
         features,
         paths,
         dynamic,
@@ -324,7 +328,8 @@ export async function compileTarget(target, context) {
         return body;
       });
 
-  const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions);
+  const vendorURLs = vendorPlan ? await publishVendors(root, out, baseURL, vendorPlan) : [];
+  const metadata = buildUserscriptMetadata(target, baseURL, patterns, exclusions, vendorURLs);
   const debugFile = `${target.id}.js`;
 
   const [icon, formattedBody] = await Promise.all([iconPromise, debugPromise]);
