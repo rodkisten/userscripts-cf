@@ -141,8 +141,9 @@ export default {
 
     const getRecords = (channel: "console" | "network" | "runtime"): readonly InspectorEvent[] => {
       if (channel === "runtime") {
-        if (cachedRuntime.rev !== revision) cachedRuntime = { rev: revision, items: runtimeEvents.values() {
-          };
+        if (cachedRuntime.rev !== revision) {
+          cachedRuntime = { rev: revision, items: runtimeEvents.values() };
+        }
         }
         return cachedRuntime.items;
       }
