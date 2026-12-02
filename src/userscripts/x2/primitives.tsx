@@ -11,9 +11,10 @@ const variants = cva(styles.button, {
   },
   defaultVariants: { variant: "secondary" },
 });
-export type X2ButtonProps = ComponentProps<"button"> & VariantProps<typeof variants> & {
-  asChild?: boolean;
-};
+export type X2ButtonProps = ComponentProps<"button"> &
+  VariantProps<typeof variants> & {
+    asChild?: boolean;
+  };
 export function Button({ className, variant, asChild = false, ...props }: X2ButtonProps) {
   const Component = asChild ? Slot : "button";
   return <Component className={clsx(variants({ variant }), className)} {...props} />;

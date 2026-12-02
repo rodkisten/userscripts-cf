@@ -21,18 +21,33 @@ function start(ctx: ScriptContext): () => void {
     emitRuntimeDiagnostic(document, { kind: "error", script: "x2", source: id, message });
   });
   const mounts = new Map<string, () => void>();
-  const stop = () => { runtime.dispose(); state.dispose(); };
+  const stop = () => {
+    runtime.dispose();
+    state.dispose();
+  };
   ctx.onDispose(stop);
   ctx.signal.addEventListener("abort", stop, { once: true });
 
-  function mounted(id: string, host: HTMLElement, component: ReactElement | ((shadow: ShadowRoot) => ReactElement)) {
+  function mounted(
+    id: string,
+    host: HTMLElement,
+    component: ReactElement | ((shadow: ShadowRoot) => ReactElement),
+  ) {
     host.dataset.x2Root = id;
     const shadow = host.attachShadow({ mode: "open" });
     const releaseStyles = registerShadowStyles(shadow, [css]);
     const target = document.createElement("div");
     shadow.append(target);
-    const releaseReact = ui.mountReact(typeof component === "function" ? component(shadow) : component, target);
-    const cleanup = () => { releaseReact(); releaseStyles(); host.remove(); mounts.delete(id); };
+    const releaseReact = ui.mountReact(
+      typeof component === "function" ? component(shadow) : component,
+      target,
+    );
+    const cleanup = () => {
+      releaseReact();
+      releaseStyles();
+      host.remove();
+      mounts.delete(id);
+    };
     mounts.set(id, cleanup);
     return cleanup;
   }
@@ -43,14 +58,20 @@ function start(ctx: ScriptContext): () => void {
       if (anchor.closest(EXCLUDE_SELF)) continue;
       const id = listFromHref(anchor.href, location.origin);
       if (!id) continue;
-      const candidate = anchor.querySelector("[dir='auto']")?.textContent?.trim() || anchor.textContent?.trim() || "";
-      const label = candidate.split("\n")[0].replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "").trim();
+      const candidate =
+        anchor.querySelector("[dir='auto']")?.textContent?.trim() || anchor.textContent?.trim() || "";
+      const label = candidate
+        .split("\n")[0]
+        .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
+        .trim();
       const previous = found.get(id);
       found.set(id, { id, name: label && label.length < 90 ? label : previous?.name || "Lista " + id });
     }
     const current = listFromHref(location.href, location.origin);
     if (current && !found.has(current)) {
-      const title = document.querySelector<HTMLElement>("[data-testid='primaryColumn'] h2")?.textContent?.trim();
+      const title = document
+        .querySelector<HTMLElement>("[data-testid='primaryColumn'] h2")
+        ?.textContent?.trim();
       found.set(current, { id: current, name: title && title.length < 90 ? title : "Lista " + current });
     }
     const next = [...found.values()].slice(-250);
@@ -68,8 +89,18 @@ function start(ctx: ScriptContext): () => void {
       const host = document.createElement("div");
       host.dataset.x2Position = "floating";
       document.body.append(host);
-      const cleanup = mounted("panel", host, (portal) => <X2Panel state={state} http={ctx.http} signal={ctx.signal} portal={portal}
-        onNativeLists={() => { state.patch({ open: false }); location.assign("/i/lists"); }} />);
+      const cleanup = mounted("panel", host, (portal) => (
+        <X2Panel
+          state={state}
+          http={ctx.http}
+          signal={ctx.signal}
+          portal={portal}
+          onNativeLists={() => {
+            state.patch({ open: false });
+            location.assign("/i/lists");
+          }}
+        />
+      ));
       feature.onDispose(cleanup);
       const triggerHost = document.createElement("span");
       triggerHost.dataset.x2Position = "floating";
@@ -96,9 +127,12 @@ function start(ctx: ScriptContext): () => void {
             document.body.append(triggerHost);
           }
           const handle = profileFromPath(location.pathname);
-          const username = document.querySelector<HTMLElement>("[data-testid='primaryColumn'] [data-testid='UserName']");
+          const username = document.querySelector<HTMLElement>(
+            "[data-testid='primaryColumn'] [data-testid='UserName']",
+          );
           if (handle && username && !username.closest("article")) {
-            if (!profileHost.isConnected || profileHost.previousElementSibling !== username) username.after(profileHost);
+            if (!profileHost.isConnected || profileHost.previousElementSibling !== username)
+              username.after(profileHost);
             if (!state.get().open) state.patch({ activeUser: handle });
           } else profileHost.remove();
         });
@@ -111,20 +145,27 @@ function start(ctx: ScriptContext): () => void {
     },
   });
   runtime.start();
-  void ctx.storage.get("x2.lists.v1", []).then((saved) => {
-    if (ctx.signal.aborted || !Array.isArray(saved)) return;
-    const validated = saved.filter((row): row is X2List =>
-      Boolean(row && typeof row === "object" && LIST_ID.test(String(row.id)) && typeof row.name === "string"),
-    );
-    if (validated.length && !state.get().lists.length) state.patch({ lists: validated.slice(-250) });
-  }).catch(() => {});
+  void ctx.storage
+    .get("x2.lists.v1", [])
+    .then((saved) => {
+      if (ctx.signal.aborted || !Array.isArray(saved)) return;
+      const validated = saved.filter((row): row is X2List =>
+        Boolean(
+          row && typeof row === "object" && LIST_ID.test(String(row.id)) && typeof row.name === "string",
+        ),
+      );
+      if (validated.length && !state.get().lists.length) state.patch({ lists: validated.slice(-250) });
+    })
+    .catch(() => {});
   return stop;
 }
 
 export default {
   init(ctx: ScriptContext) {
     if (document.readyState === "loading") {
-      const launch = () => { if (!ctx.signal.aborted) start(ctx); };
+      const launch = () => {
+        if (!ctx.signal.aborted) start(ctx);
+      };
       ctx.listen(document, "DOMContentLoaded", launch, { once: true });
       return;
     }

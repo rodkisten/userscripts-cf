@@ -1,10 +1,13 @@
 /** Native X list operations, isolated from RodX and deliberately fail-closed. */
 export interface X2Http {
-  request(url: RequestInfo | URL, options?: RequestInit & {
-    timeoutMs?: number;
-    transport?: "auto" | "gm" | "fetch";
-    cacheMode?: "on" | "off";
-  }): Promise<Response>;
+  request(
+    url: RequestInfo | URL,
+    options?: RequestInit & {
+      timeoutMs?: number;
+      transport?: "auto" | "gm" | "fetch";
+      cacheMode?: "on" | "off";
+    },
+  ): Promise<Response>;
 }
 
 export const LIST_ID = /^\d{1,30}$/;
@@ -23,7 +26,8 @@ export function listFromHref(href: string, origin: string): string | null {
 }
 export function profileFromPath(path: string): string | null {
   const match = path.match(/^\/([a-zA-Z0-9_]{1,15})(?:\/(?:with_replies|media|highlights|articles))?\/?$/);
-  const reserved = /^(?:home|explore|search|i|messages|notifications|settings|lists|compose|login|signup|bookmarks|premium|communities|jobs)$/i;
+  const reserved =
+    /^(?:home|explore|search|i|messages|notifications|settings|lists|compose|login|signup|bookmarks|premium|communities|jobs)$/i;
   return match && !reserved.test(match[1]) ? match[1] : null;
 }
 export function searchHref(listId: string): string {
@@ -33,13 +37,19 @@ export function searchHref(listId: string): string {
 
 function csrf(): string {
   const raw = document.cookie.match(/(?:^|;\s*)ct0=([^;]+)/)?.[1] || "";
-  try { return decodeURIComponent(raw); } catch { return ""; }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return "";
+  }
 }
 function responseError(data: unknown): string {
   if (data && typeof data === "object" && "errors" in data && Array.isArray(data.errors)) {
-    return data.errors.map((value: unknown) =>
-      value && typeof value === "object" && "message" in value ? String(value.message) : "Erro GraphQL",
-    ).join("; ");
+    return data.errors
+      .map((value: unknown) =>
+        value && typeof value === "object" && "message" in value ? String(value.message) : "Erro GraphQL",
+      )
+      .join("; ");
   }
   return "";
 }
@@ -57,7 +67,8 @@ export async function postAddMember(
   const token = csrf();
   if (!token) throw new Error("Cookie CSRF ct0 indisponível. Entre no X antes de adicionar.");
   const graphql = Boolean(userId);
-  const path = graphql ? `${API_ROOT}graphql/${GRAPHQL_ADD_ID}/ListAddMember`
+  const path = graphql
+    ? `${API_ROOT}graphql/${GRAPHQL_ADD_ID}/ListAddMember`
     : `${API_ROOT}1.1/lists/members/create.json`;
   const features = {
     profile_label_improvements_pcf_label_in_post_enabled: false,
@@ -87,7 +98,10 @@ export async function postAddMember(
   const data: unknown = await response.json().catch(() => null);
   const error = responseError(data);
   if (!response.ok || error) {
-    throw new Error(error || `X HTTP ${response.status}. A sessão pode exigir o Bearer nativo; nenhuma alteração foi confirmada.`);
+    throw new Error(
+      error ||
+        `X HTTP ${response.status}. A sessão pode exigir o Bearer nativo; nenhuma alteração foi confirmada.`,
+    );
   }
   if (!data || typeof data !== "object" || (graphql && !("data" in data))) {
     throw new Error("O X não confirmou a inclusão. Verifique a lista antes de repetir.");

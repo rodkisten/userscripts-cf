@@ -231,13 +231,24 @@ export function CodeEditor({
       },
       { dark: theme !== "light" },
     ),
-    ...(theme === "material-darker" ? [EditorView.theme({
-      "&": { backgroundColor: "#212121", color: "#eeffff" },
-      ".cm-gutters": { backgroundColor: "#212121", color: "#616161", borderRight: "1px solid #303030" },
-      ".cm-activeLine,.cm-activeLineGutter": { backgroundColor: "#303030" },
-      ".cm-cursor": { borderLeftColor: "#ffcc00" },
-      ".cm-selectionBackground": { backgroundColor: "#424242" },
-    }, { dark: true })] : []),
+    ...(theme === "material-darker"
+      ? [
+          EditorView.theme(
+            {
+              "&": { backgroundColor: "#212121", color: "#eeffff" },
+              ".cm-gutters": {
+                backgroundColor: "#212121",
+                color: "#616161",
+                borderRight: "1px solid #303030",
+              },
+              ".cm-activeLine,.cm-activeLineGutter": { backgroundColor: "#303030" },
+              ".cm-cursor": { borderLeftColor: "#ffcc00" },
+              ".cm-selectionBackground": { backgroundColor: "#424242" },
+            },
+            { dark: true },
+          ),
+        ]
+      : []),
   ];
 
   useEffect(() => {

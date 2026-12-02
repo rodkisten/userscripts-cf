@@ -130,17 +130,48 @@ export function DiagnosticWorkbench({
         onChange={(event) => setSearch(event.target.value)}
       />
       <div className="devtools-actions">
-        <Button size="sm" variant="outline" onClick={() => { setFrozen(null); setScrollTop(0); if (listRef.current) listRef.current.scrollTop = 0; }}>Atualizar logs{frozen ? ` (${entries.length})` : ""}</Button>
-        <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(entries.map((entry) => safeDiagnosticText(entry)).join("\n\n")).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar todos</Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setFrozen(null);
+            setScrollTop(0);
+            if (listRef.current) listRef.current.scrollTop = 0;
+          }}
+        >
+          Atualizar logs{frozen ? ` (${entries.length})` : ""}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(entries.map((entry) => safeDiagnosticText(entry)).join("\n\n"))
+              .then(
+                () => setCopyStatus("Copiado"),
+                () => setCopyStatus("Falha ao copiar"),
+              );
+          }}
+        >
+          Copiar todos
+        </Button>
         <small role="status">{copyStatus}</small>
       </div>
-      <div className="devtools-list" ref={listRef} style={{height: 252, overflowY: "auto", overflowAnchor: "none", gap: 0, padding: 0}} onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop); if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries); }}>
-        <div style={{height: start * rowHeight, flexShrink: 0}} />
+      <div
+        className="devtools-list"
+        ref={listRef}
+        style={{ height: 252, overflowY: "auto", overflowAnchor: "none", gap: 0, padding: 0 }}
+        onScroll={(event) => {
+          setScrollTop(event.currentTarget.scrollTop);
+          if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries);
+        }}
+      >
+        <div style={{ height: start * rowHeight, flexShrink: 0 }} />
         {!visible.length && <p className="devtools-muted">Nenhum evento encontrado.</p>}
         {visible.slice(start, start + 12).map((item) => (
           <button
             key={item.id}
-            style={{height: rowHeight, minHeight: rowHeight, overflow: "hidden", flexShrink: 0, margin: 0}}
+            style={{ height: rowHeight, minHeight: rowHeight, overflow: "hidden", flexShrink: 0, margin: 0 }}
             type="button"
             onClick={() => {
               setFrozen((previous) => previous ?? entries);
@@ -159,7 +190,7 @@ export function DiagnosticWorkbench({
             <small>×{item.count}</small>
           </button>
         ))}
-        <div style={{height: Math.max(0, visible.length - start - 12) * rowHeight, flexShrink: 0}} />
+        <div style={{ height: Math.max(0, visible.length - start - 12) * rowHeight, flexShrink: 0 }} />
       </div>
       {active && (
         <div className="devtools-detail">
