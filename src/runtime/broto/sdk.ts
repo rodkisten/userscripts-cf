@@ -28,6 +28,7 @@ export interface BrotoScriptDefinition {
 
 export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
   const callbacks = new Set<Cleanup>();
+  const mounts = new Set<Cleanup>();
   let queued = false;
   let disposed = false;
   const log = {
@@ -39,7 +40,9 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
       emitRuntimeDiagnostic(document, { kind: "error", script: ctx.id, source: "sdk", message }),
   };
   const invoke = (callback: Cleanup) => {
-    if (disposed || ctx.signal.aborted) return;
+    if (disposed || ctx.signal.aborted) {
+      return;
+    }
     try {
       callback();
     } catch (error) {
@@ -47,11 +50,15 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     }
   };
   const schedule = () => {
-    if (queued || disposed || ctx.signal.aborted) return;
+    if (queued || disposed || ctx.signal.aborted) {
+      return;
+    }
     queued = true;
     queueMicrotask(() => {
       queued = false;
-      for (const callback of [...callbacks]) invoke(callback);
+      for (const callback of [...callbacks]) {
+        invoke(callback);
+      }
     });
   };
   const stopDom = observeFeatureDom(document, schedule);
@@ -59,10 +66,16 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
   ctx.onDispose(() => {
     disposed = true;
     callbacks.clear();
+    for (const cleanup of [...mounts]) {
+      cleanup();
+    }
     stopDom();
     stopRoute();
   });
   const watch = (callback: Cleanup) => {
+    if (disposed || ctx.signal.aborted) {
+      return () => {};
+    }
     callbacks.add(callback);
     invoke(callback);
     return () => {
@@ -70,8 +83,13 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     };
   };
   const mount = (component: Component, options: MountOptions = {}) => {
+    if (disposed || ctx.signal.aborted) {
+      throw new Error("Broto SDK is disposed");
+    }
     const react = ctx.ui;
-    if (!react?.mountReact) throw new Error("Broto SDK requires React UI capability");
+    if (!react?.mountReact) {
+      throw new Error("Broto SDK requires React UI capability");
+    }
     const host = document.createElement("div");
     host.dataset.brotoScript = ctx.id;
     for (const [key, value] of Object.entries(options.attributes ?? {})) host.setAttribute(key, value);
@@ -94,33 +112,45 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
       options.updateHost?.(host, target);
       switch (options.position) {
         case "before":
-          if (host.nextSibling !== target) target.before(host);
+          if (target.parentNode && host.nextSibling !== target) {
+            target.before(host);
+          }
           break;
         case "after":
-          if (host.previousSibling !== target) target.after(host);
+          if (target.parentNode && host.previousSibling !== target) {
+            target.after(host);
+          }
           break;
         case "prepend":
-          if (target.firstChild !== host) target.prepend(host);
+          if (target.firstChild !== host) {
+            target.prepend(host);
+          }
           break;
         default:
-          if (host.parentNode !== target) target.append(host);
+          if (host.parentNode !== target) {
+            target.append(host);
+          }
       }
-      if (!releaseReact)
+      if (!releaseReact) {
         releaseReact = react.mountReact(
           typeof component === "function" ? component(shadow) : component,
           container,
         );
+      }
     });
     let released = false;
     const cleanup = () => {
-      if (released) return;
+      if (released) {
+        return;
+      }
       released = true;
+      mounts.delete(cleanup);
       stop();
       releaseReact?.();
       releaseStyles();
       host.remove();
     };
-    ctx.onDispose(cleanup);
+    mounts.add(cleanup);
     return cleanup;
   };
   return { ctx, ui: { mount }, watch, log };
@@ -132,14 +162,21 @@ export function defineScript(definition: BrotoScriptDefinition) {
     ...definition,
     init(ctx: ScriptContext) {
       const launch = async () => {
-        if (ctx.signal.aborted) return;
-        if (ctx.id !== definition.id) throw new Error("Broto SDK script ID mismatch");
+        if (ctx.signal.aborted) {
+          return;
+        }
+        if (ctx.id !== definition.id) {
+          throw new Error("Broto SDK script ID mismatch");
+        }
         const sdk = createScriptSDK(ctx);
         try {
           const cleanup = await definition.setup(sdk);
           if (typeof cleanup === "function") {
-            if (ctx.signal.aborted) cleanup();
-            else ctx.onDispose(cleanup);
+            if (ctx.signal.aborted) {
+              cleanup();
+            } else {
+              ctx.onDispose(cleanup);
+            }
           }
         } catch (error) {
           sdk.log.error(String(error));
