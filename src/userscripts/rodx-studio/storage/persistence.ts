@@ -1,6 +1,7 @@
 import { createGMStorage } from "@/runtime/gm-storage.js";
 import { RODX_SELECTORS } from "@/selectors.js";
 import { PREFIX, SORTS } from "@/userscripts/rodx-studio/config/search.js";
+import { bindRuntimeCallback } from "@/core/runtime-scope.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { normalizeLimit } from "@/userscripts/rodx-studio/feeds/local-limits.js";
 import { copyFields, normalizeBlockTree } from "@/userscripts/rodx-studio/search/blocks.js";
@@ -158,16 +159,18 @@ export function verifyStateStored(actual, desired) {
 }
 
 export async function loadAccount(identity) {
+  const Studio = useRuntime();
   const state = getDeckState();
+  const signal = Studio.ctx.signal;
   const generation = ++state.accountGeneration;
   const previousId = state.account?.startsWith("uid-") ? state.account : "";
   const keyId = identity.key;
   state.account = keyId || null;
-  useRuntime().state.account = state.account;
+  Studio.state.account = state.account;
   if (keyId) {
     state.lastIdentifiedAccount = keyId;
   }
-  void useRuntime().services.relay?.switchAccount(keyId || "");
+  void Studio.services.relay?.switchAccount(keyId || "");
   state.accountLabel = identity.label;
   state.accountSource = identity.source;
   state.searches = [];
@@ -195,7 +198,9 @@ export async function loadAccount(identity) {
     GM_removeValueChangeListener(state.valueListenerId);
     state.valueListenerId = null;
   }
-  repaint();
+  if (!signal.aborted) {
+    bindRuntimeCallback(repaint, Studio.ctx)();
+  }
   if (!keyId) {
     return;
   }
@@ -212,7 +217,7 @@ export async function loadAccount(identity) {
     if (recovered && value === recovered && (!primary || primary.updatedAt !== recovered.updatedAt)) {
       state.storageWarning = "Pesquisas recuperadas do backup local deste navegador.";
     }
-    if (state.accountGeneration !== generation) {
+    if (signal.aborted || state.accountGeneration !== generation) {
       return;
     }
     if (!value && identity.id && identity.handle) {
@@ -220,12 +225,12 @@ export async function loadAccount(identity) {
       // Skip if this handle was already bound to another numeric ID.
       const bindingKey = PREFIX + "binding:" + identity.handle;
       const binding = await storage.get(bindingKey);
-      if (state.accountGeneration !== generation) {
+      if (signal.aborted || state.accountGeneration !== generation) {
         return;
       }
       if ((!binding || binding === identity.id) && (!previousId || previousId === keyId)) {
         const old = await storage.get(PREFIX + identity.handle);
-        if (state.accountGeneration !== generation) {
+        if (signal.aborted || state.accountGeneration !== generation) {
           return;
         }
         if (old?.searches && Array.isArray(old.searches)) {
@@ -240,7 +245,7 @@ export async function loadAccount(identity) {
         await storage.set(bindingKey, identity.id);
       }
     }
-    if (state.accountGeneration !== generation) {
+    if (signal.aborted || state.accountGeneration !== generation) {
       return;
     }
     state.searches = Array.isArray(value?.searches)
@@ -254,16 +259,16 @@ export async function loadAccount(identity) {
       ? value.selectionList.filter((v) => typeof v === "string").slice(0, 150)
       : [];
   } catch (err) {
-    if (state.accountGeneration === generation) {
+    if (!signal.aborted && state.accountGeneration === generation) {
       state.message = `Erro ao ler dados: ${err.message}`;
     }
   }
-  if (state.accountGeneration !== generation) {
+  if (signal.aborted || state.accountGeneration !== generation) {
     return;
   }
   if (gmAvailable && typeof GM_addValueChangeListener === "function") {
     state.valueListenerId = GM_addValueChangeListener(key, (_key, _old, value, remote) => {
-      if (!remote || state.account !== keyId) {
+      if (signal.aborted || !remote || state.account !== keyId) {
         return;
       }
       const decoded = decodeStore(value);
@@ -276,20 +281,30 @@ export async function loadAccount(identity) {
       state.selectionList = Array.isArray(decoded?.selectionList)
         ? decoded.selectionList.filter((v) => typeof v === "string").slice(0, 150)
         : [];
-      repaint();
+      if (!signal.aborted) {
+    bindRuntimeCallback(repaint, Studio.ctx)();
+  }
     });
   }
-  await useRuntime().services.seen?.load(keyId);
-  repaint();
-  void useRuntime().services.cloudSync?.onAccountLoaded(keyId, generation);
+  await Studio.services.seen?.load(keyId);
+  if (signal.aborted || state.accountGeneration !== generation) {
+    return;
+  }
+  if (!signal.aborted) {
+    bindRuntimeCallback(repaint, Studio.ctx)();
+  }
+  void Studio.services.cloudSync?.onAccountLoaded(keyId, generation);
 }
 
 export async function saveState() {
+  const Studio = useRuntime();
   const state = getDeckState();
+  const signal = Studio.ctx.signal;
   if (!state.account) {
     throw new Error("Conta não identificada. Use o botão Definir conta.");
   }
   const handle = state.account;
+  const runtimePreferences = { ...Studio.config };
   const key = PREFIX + handle;
   const payload = {
     schema: 1,
@@ -307,9 +322,9 @@ export async function saveState() {
     })),
     visual: state.visual,
     selectionList: state.selectionList.slice(0, 150),
-    relayPreferences: useRuntime().services.relay?.exportPreferences(),
-    studioDatabase: await useRuntime().services.lists?.exportDatabase(),
-    runtimePreferences: { ...useRuntime().config },
+    relayPreferences: Studio.services.relay?.exportPreferences(),
+    studioDatabase: await Studio.services.lists?.exportDatabase(),
+    runtimePreferences,
   };
   // Persist a snapshot, and verify round-trip before reporting success.
   // Keep a local recovery copy if the GM bridge fails (common on iOS).
@@ -333,6 +348,11 @@ export async function saveState() {
       }
     });
   await state.pendingWrites;
-  useRuntime().services.cloudSync?.queueSnapshot(payload);
-  repaint();
+  if (signal.aborted || state.account !== handle) {
+    return;
+  }
+  Studio.services.cloudSync?.queueSnapshot(payload);
+  if (!signal.aborted) {
+    bindRuntimeCallback(repaint, Studio.ctx)();
+  }
 }
