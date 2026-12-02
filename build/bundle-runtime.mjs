@@ -467,7 +467,9 @@ export async function bundleRuntime(root, definitions, options = {}) {
   options.vendorPlan?.assertNoEditorOverlap(
     Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
   );
-  options.vendorPlan?.assertNoReactOverlap(Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0));
+  options.vendorPlan?.assertNoReactOverlap(
+    Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
+  );
   const reactRootAudit = validateAndAuditReactRoots(
     rootCallsites,
     chunk.modules,

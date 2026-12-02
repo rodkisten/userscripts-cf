@@ -69,9 +69,14 @@ it("publishes a real Prettier IIFE and formats through its exported namespace", 
 describe("React vendor identity", () => {
   it("groups React entrypoints and rejects retained copies", () => {
     const plan = createVendorPlan({ react: true });
-    for (const id of ["react", "react-dom/client", "react/jsx-runtime", "react-dom"]) expect(plan.external(id)).toBe(true);
-    expect(groupVendorImports(plan.imports)).toEqual([{ id: "react", imports: ["react", "react-dom", "react-dom/client", "react/jsx-runtime"] }]);
-    expect(() => plan.assertNoReactOverlap(["/repo/node_modules/react/index.js"])).toThrow("identity overlap");
+    for (const id of ["react", "react-dom/client", "react/jsx-runtime", "react-dom"])
+      expect(plan.external(id)).toBe(true);
+    expect(groupVendorImports(plan.imports)).toEqual([
+      { id: "react", imports: ["react", "react-dom", "react-dom/client", "react/jsx-runtime"] },
+    ]);
+    expect(() => plan.assertNoReactOverlap(["/repo/node_modules/react/index.js"])).toThrow(
+      "identity overlap",
+    );
     expect(() => plan.assertNoReactOverlap(["/repo/src/react.ts"])).not.toThrow();
   });
   it("publishes React and its renderer in one executable IIFE", async () => {
@@ -81,7 +86,12 @@ describe("React vendor identity", () => {
       for (const id of ["react", "react-dom/client", "react/jsx-runtime"]) plan.external(id);
       const { manifest } = await publishVendors(process.cwd(), out, "https://example.com", plan);
       expect(manifest).toHaveLength(1);
-      const realm = vm.createContext({ console, setTimeout, clearTimeout, MessageChannel: globalThis.MessageChannel });
+      const realm = vm.createContext({
+        console,
+        setTimeout,
+        clearTimeout,
+        MessageChannel: globalThis.MessageChannel,
+      });
       vm.runInContext(await readFile(path.join(out, "vendor", manifest[0].file), "utf8"), realm);
       const get = (id) => vm.runInContext(plan.globals(id), realm);
       const element = get("react/jsx-runtime").jsx("div", { children: "Rod" });

@@ -17,7 +17,9 @@ export function groupVendorImports(imports) {
   const editor = ids.filter((id) => editorPackage.test(id));
   const react = ids.filter((id) => reactPackage.test(id));
   return [
-    ...ids.filter((id) => !editorPackage.test(id) && !reactPackage.test(id)).map((id) => ({ id, imports: [id] })),
+    ...ids
+      .filter((id) => !editorPackage.test(id) && !reactPackage.test(id))
+      .map((id) => ({ id, imports: [id] })),
     ...(react.length ? [{ id: "react", imports: react }] : []),
     ...(editor.length ? [{ id: "codemirror", imports: editor }] : []),
   ];
@@ -28,7 +30,12 @@ export function createVendorPlan({ editor = false, typescript = false, react = f
   return {
     imports,
     external(id) {
-      if (!allowed.test(id) && !(editor && editorPackage.test(id)) && !(typescript && id === "typescript") && !(react && reactPackage.test(id)))
+      if (
+        !allowed.test(id) &&
+        !(editor && editorPackage.test(id)) &&
+        !(typescript && id === "typescript") &&
+        !(react && reactPackage.test(id))
+      )
         return false;
       imports.add(id);
       return true;
@@ -42,7 +49,9 @@ export function createVendorPlan({ editor = false, typescript = false, react = f
     },
     assertNoReactOverlap(moduleIds) {
       if (![...imports].some((id) => reactPackage.test(id))) return;
-      const retained = [...moduleIds].filter((id) => /(?:^|\/)node_modules\/(?:react|react-dom|scheduler)\//.test(id.replaceAll("\\", "/")));
+      const retained = [...moduleIds].filter((id) =>
+        /(?:^|\/)node_modules\/(?:react|react-dom|scheduler)\//.test(id.replaceAll("\\", "/")),
+      );
       if (retained.length) throw new Error("RodVendor React identity overlap: " + retained.join(", "));
     },
     globals(id) {
