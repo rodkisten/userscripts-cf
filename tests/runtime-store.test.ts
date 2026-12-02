@@ -62,6 +62,19 @@ describe("Broto runtime namespace stores", () => {
     expect(slice.searches()).toEqual(["from:rod"]);
   });
 
+  it("serializes a live facade without violating immutable toJSON identity", () => {
+    const runtime = getRuntimeStore(createScope(), "rodx");
+    const slice = createStoreSlice(runtime, "capture", {
+      enabled: true,
+      filters: { methods: ["GET"], limit: 20 },
+    });
+    const state = createStoreFacade(slice);
+    expect(Reflect.get(state, "toJSON")).toBe(slice.toJSON);
+    expect(JSON.parse(JSON.stringify(state))).toEqual(slice.snapshot());
+    state.filters.limit = 40;
+    expect(JSON.parse(JSON.stringify(state.filters))).toEqual({ methods: ["GET"], limit: 40 });
+  });
+
   it("releases the namespace registry when the script aborts", () => {
     const scope = createScope();
     getRuntimeStore(scope, "rodx");
