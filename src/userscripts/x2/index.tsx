@@ -4,10 +4,10 @@ import { observeFeatureDom } from "@/runtime/broto/feature-dom.js";
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { registerShadowStyles } from "@/runtime/react-ui/shadow-styles.js";
 import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
-import { createX2State, type X2List } from "./state.js";
-import { listFromHref, profileFromPath, LIST_ID } from "./api.js";
-import { X2Panel, X2Trigger } from "./ui.js";
-import { css } from "./X2.module.css";
+import { createX2State, type X2List } from "@/userscripts/x2/state.js";
+import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/api.js";
+import { X2Panel, X2Trigger } from "@/userscripts/x2/ui.js";
+import { css } from "@/userscripts/x2/X2.module.css";
 import type { ReactElement } from "react";
 
 const EXCLUDE_SELF = "[data-x2-root]";

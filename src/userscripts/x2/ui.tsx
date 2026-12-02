@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, List, X, ExternalLink, CheckCircle2 } from "lucide-react";
-import type { X2State } from "./state.js";
-import type { X2Http } from "./api.js";
-import { HANDLE, postAddMember, searchHref } from "./api.js";
-import styles from "./X2.module.css";
+import type { X2State } from "@/userscripts/x2/state.js";
+import type { X2Http } from "@/userscripts/x2/api.js";
+import { HANDLE, postAddMember, searchHref } from "@/userscripts/x2/api.js";
+import styles from "@/userscripts/x2/X2.module.css";
 
 interface Props {
   state: X2State;

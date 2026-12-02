@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listFromHref, profileFromPath, searchHref } from "./api.js";
+import { listFromHref, profileFromPath, searchHref } from "@/userscripts/x2/api.js";
 
 describe("X2 URL discovery", () => {
   it("reads native list IDs without accepting a foreign origin", () => {
