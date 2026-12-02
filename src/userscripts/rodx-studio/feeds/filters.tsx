@@ -1,7 +1,7 @@
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import styles, { css as filterCSS } from "@/userscripts/rodx-studio/ui/components.module.css";
 import { useStudioRuntime } from "@/userscripts/rodx-studio/core/react.js";
-import { mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
+import { disposeView, mountView } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 import { RODX_SELECTORS, DOM_SELECTORS, NATIVE_X_SELECTORS } from "@/selectors.js";
 import { currentFullQuery, visibleLimit } from "@/userscripts/rodx-studio/feeds/local-limits.js";
 import { compileLocalRule, parseLocalDirectives } from "@/userscripts/rodx-studio/feeds/local-rules.js";
@@ -161,13 +161,21 @@ export function initializeDeckFeedFilters() {
       render();
       await saveState();
     }
+    function disposeSurface() {
+      if (shadow) disposeView(shadow);
+      host?.remove();
+      host = null;
+      shadow = null;
+      key = "";
+      signature = "";
+      expanded = false;
+    }
+    Studio.ctx?.onDispose(disposeSurface);
     function scan() {
       publish();
       const current = scope();
       if (!current) {
-        host?.remove();
-        host = null;
-        key = "";
+        disposeSurface();
         return;
       }
       if (host?.isConnected && key === current) {
@@ -188,7 +196,7 @@ export function initializeDeckFeedFilters() {
       if (!main) {
         return;
       }
-      host?.remove();
+      disposeSurface();
       host = document.createElement("div");
       host.id = "rodx-feed-filters";
       shadow = host.attachShadow({
