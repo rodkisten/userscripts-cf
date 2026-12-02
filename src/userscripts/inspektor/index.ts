@@ -144,7 +144,6 @@ export default {
         if (cachedRuntime.rev !== revision) {
           cachedRuntime = { rev: revision, items: runtimeEvents.values() };
         }
-        }
         return cachedRuntime.items;
       }
       if (channel === "console") {
