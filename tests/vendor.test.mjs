@@ -33,7 +33,9 @@ describe("RodVendor editor identity", () => {
   it("rejects retained editor modules only when externalized", () => {
     const plan = createVendorPlan({ editor: true });
     expect(plan.external("@codemirror/state")).toBe(true);
-    expect(() => plan.assertNoEditorOverlap(["/repo/node_modules/@codemirror/state/dist/index.js"])).toThrow("identity overlap");
+    expect(() => plan.assertNoEditorOverlap(["/repo/node_modules/@codemirror/state/dist/index.js"])).toThrow(
+      "identity overlap",
+    );
     expect(() => plan.assertNoEditorOverlap(["/repo/src/editor.ts"])).not.toThrow();
   });
 });
@@ -47,14 +49,21 @@ it("publishes a real Prettier IIFE and formats through its exported namespace", 
   const out = await mkdtemp(path.join(tmpdir(), "rod-vendor-"));
   try {
     const plan = createVendorPlan();
-    for (const id of ["prettier/standalone", "prettier/plugins/babel", "prettier/plugins/estree"]) plan.external(id);
+    for (const id of ["prettier/standalone", "prettier/plugins/babel", "prettier/plugins/estree"])
+      plan.external(id);
     const { manifest } = await publishVendors(process.cwd(), out, "https://example.com", plan);
     const realm = vm.createContext({ console, setTimeout, clearTimeout, TextEncoder, TextDecoder });
-    for (const artifact of manifest) vm.runInContext(await readFile(path.join(out, "vendor", artifact.file), "utf8"), realm);
-    const get = id => vm.runInContext(plan.globals(id), realm);
-    const result = await get("prettier/standalone").format("const x={a:1}", { parser: "babel", plugins: [get("prettier/plugins/babel").default, get("prettier/plugins/estree").default] });
+    for (const artifact of manifest)
+      vm.runInContext(await readFile(path.join(out, "vendor", artifact.file), "utf8"), realm);
+    const get = (id) => vm.runInContext(plan.globals(id), realm);
+    const result = await get("prettier/standalone").format("const x={a:1}", {
+      parser: "babel",
+      plugins: [get("prettier/plugins/babel").default, get("prettier/plugins/estree").default],
+    });
     expect(result).toBe("const x = { a: 1 };\n");
-  } finally { await rm(out, { recursive: true, force: true }); }
+  } finally {
+    await rm(out, { recursive: true, force: true });
+  }
 }, 60000);
 
 it("makes TypeScript externalization explicit", () => {
