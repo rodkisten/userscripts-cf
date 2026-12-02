@@ -145,6 +145,25 @@ describe("formatter parser resolution", () => {
     expect(formatterPlugins("style.css")).toEqual(["postcss"]);
     expect(supportsFormatting("image.png")).toBe(false);
   });
+  it("uses the shared Babel parser for TypeScript and browser formats", () => {
+    expect(formatterPlugins("main.ts")).toEqual(["babel", "estree"]);
+    expect(formatterPlugins("main.tsx")).toEqual(["babel", "estree"]);
+    expect(formatterPlugins("main.mts")).toEqual(["babel", "estree"]);
+    expect(formatterPlugins("main.jsx")).toEqual(["babel", "estree"]);
+    expect(formatterPlugins("index.html")).toEqual(["html", "babel", "estree", "postcss"]);
+    expect(formatterPlugins("README.md")).toEqual(["markdown", "html", "babel", "estree"]);
+  });
+  it("preserves TypeScript generics, decorators and TSX output", async () => {
+    const cases = [
+      ["main.ts", "const value:number=1", "const value: number = 1;\n"],
+      ["view.tsx", "const View=({name}:{name:string})=><div>{name}</div>", "const View = ({ name }: { name: string }) => <div>{name}</div>;\n"],
+      ["decorator.ts", "@sealed class Example { constructor(public value:string){} }", "@sealed\nclass Example {\n  constructor(public value: string) {}\n}\n"],
+      ["generic.ts", "const id=<T,>(value:T):T=>value;", "const id = <T>(value: T): T => value;\n"],
+      ["module.mts", "export type Box<T>={value:T};", "export type Box<T> = { value: T };\n"],
+    ] as const;
+    for (const [filename, source, expected] of cases)
+      expect(await formatDocument(source, filename)).toBe(expected);
+  });
   it("formats concurrent documents and rejects unsupported formats", async () => {
     const results = await Promise.all([
       formatDocument("a:  1", "a.yaml"),

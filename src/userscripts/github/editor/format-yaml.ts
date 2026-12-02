@@ -3,7 +3,6 @@ import type { Plugin } from "prettier";
 const loaders = {
   babel: () => import("prettier/plugins/babel"),
   estree: () => import("prettier/plugins/estree"),
-  typescript: () => import("prettier/plugins/typescript"),
   yaml: () => import("prettier/plugins/yaml"),
   postcss: () => import("prettier/plugins/postcss"),
   html: () => import("prettier/plugins/html"),
@@ -30,14 +29,13 @@ function loadPlugin(name: ParserPlugin): Promise<Plugin> {
 
 export function formatterPlugins(path: string): ParserPlugin[] {
   if (/\.(?:ya?ml)$/i.test(path)) return ["yaml"];
-  if (/\.(?:[cm]?ts|tsx)$/i.test(path))
-    return ["typescript", "estree", "babel", "html", "postcss", "graphql", "markdown", "yaml"];
-  if (/\.(?:[cm]?js|jsx)$/i.test(path))
-    return ["babel", "estree", "typescript", "html", "postcss", "graphql", "markdown", "yaml"];
+  if (/\.(?:[cm]?ts|tsx)$/i.test(path)) return ["babel", "estree"];
+  if (/\.(?:[cm]?js|jsx)$/i.test(path)) return ["babel", "estree"];
   if (/\.jsonc?$/i.test(path)) return ["babel", "estree"];
   if (/\.(?:css|scss|less)$/i.test(path)) return ["postcss"];
   // Embedded languages can require any of the supported parsers.
-  if (/\.(?:html|md|mdx)$/i.test(path)) return Object.keys(loaders) as ParserPlugin[];
+  if (/\.html$/i.test(path)) return ["html", "babel", "estree", "postcss"];
+  if (/\.mdx?$/i.test(path)) return ["markdown", "html", "babel", "estree"];
   if (/\.(?:graphql|gql)$/i.test(path)) return ["graphql"];
   return [];
 }
@@ -53,7 +51,11 @@ export async function formatDocument(source: string, filepath: string): Promise<
     import("prettier/standalone"),
     Promise.all(selected.map(loadPlugin)),
   ]);
-  return format(source, { filepath, plugins });
+  return format(source, {
+    filepath,
+    ...( /\.(?:[cm]?ts|tsx)$/i.test(filepath) ? { parser: "babel-ts" } : {}),
+    plugins,
+  });
 }
 
 export function formatYaml(source: string): Promise<string> {
