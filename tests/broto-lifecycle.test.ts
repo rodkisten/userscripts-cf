@@ -47,6 +47,26 @@ describe("DOM hardening with a real DOM", () => {
     }
   });
 
+  it("avoids scanning an entire body when an unrelated attribute changes", async () => {
+    const win = new HappyWindow();
+    const doc = win.document as unknown as Document;
+    doc.body.append(doc.createElement("video"));
+    const cache = new IncrementalElements(doc);
+    const scanBody = vi.spyOn(doc.body, "querySelectorAll");
+    try {
+      expect(cache.get("video", "video").size).toBe(1);
+      doc.body.classList.add("unrelated");
+      cache.update([{ id: "video", selector: "video" }], [{
+        type: "attributes", target: doc.body,
+      } as unknown as MutationRecord]);
+      expect(cache.get("video", "video").size).toBe(1);
+      expect(scanBody).not.toHaveBeenCalled();
+    } finally {
+      scanBody.mockRestore();
+      await win.happyDOM.close();
+    }
+  });
+
   it("recomputes descendants when an ancestor changes attributes", async () => {
     const win = new HappyWindow();
     const doc = win.document as unknown as Document;

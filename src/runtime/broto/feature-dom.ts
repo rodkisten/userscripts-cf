@@ -57,6 +57,7 @@ export class IncrementalElements {
         continue;
       }
 
+      const descendantSelector = /[\s>]/.test(selector);
       const collect = (root: Element) => {
         if (!root.isConnected || !this.document.contains(root)) return;
         if (root.matches(selector)) found.add(root);
@@ -67,11 +68,16 @@ export class IncrementalElements {
         if (mutation.type === "attributes") {
           if (mutation.target.nodeType !== 1) continue;
           const root = mutation.target as Element;
-          // A changed ancestor selector may invalidate matching descendants.
-          for (const element of found) {
-            if (element === root || root.contains(element)) found.delete(element);
+          if (!descendantSelector) {
+            found.delete(root);
+            if (root.isConnected && this.document.contains(root) && root.matches(selector)) found.add(root);
+          } else {
+            // An ancestor class or attribute can change descendant eligibility.
+            for (const element of found) {
+              if (element === root || root.contains(element)) found.delete(element);
+            }
+            collect(root);
           }
-          collect(root);
           continue;
         }
 
