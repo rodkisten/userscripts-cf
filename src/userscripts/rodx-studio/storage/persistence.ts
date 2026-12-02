@@ -267,7 +267,7 @@ export async function loadAccount(identity) {
     return;
   }
   if (gmAvailable && typeof GM_addValueChangeListener === "function") {
-    state.valueListenerId = GM_addValueChangeListener(key, (_key, _old, value, remote) => {
+    const listenerId = GM_addValueChangeListener(key, (_key, _old, value, remote) => {
       if (signal.aborted || !remote || state.account !== keyId) {
         return;
       }
@@ -284,6 +284,13 @@ export async function loadAccount(identity) {
       if (!signal.aborted) {
     bindRuntimeCallback(repaint, Studio.ctx)();
   }
+    });
+    state.valueListenerId = listenerId;
+    Studio.ctx.onDispose(() => {
+      if (state.valueListenerId === listenerId && typeof GM_removeValueChangeListener === "function") {
+        GM_removeValueChangeListener(listenerId);
+        state.valueListenerId = null;
+      }
     });
   }
   await Studio.services.seen?.load(keyId);

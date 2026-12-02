@@ -1,3 +1,4 @@
+import { bindRuntimeCallback } from "@/core/runtime-scope.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { PREFIX } from "@/userscripts/rodx-studio/config/search.js";
@@ -11,6 +12,8 @@ import { showRodxToast } from "@/userscripts/rodx-studio/ui/runtime.tsx";
 export function initializeDeckCloudSync() {
   const state = getDeckState();
   const Studio = useRuntime();
+  const notify = bindRuntimeCallback(showRodxToast, Studio.ctx);
+  const render = bindRuntimeCallback(repaint, Studio.ctx);
   const cloudSync = (() => {
     const STORAGE_KEY = PREFIX + "personal-cloud-v1";
     const API = "https://xtelegram-cf.migos.club/rodx/v1";
@@ -108,16 +111,19 @@ export function initializeDeckCloudSync() {
     }
     async function configure() {
       if (!gmAvailable) {
-        showRodxToast("Ative o GM Storage para usar a nuvem", "error");
+        notify("Ative o GM Storage para usar a nuvem", "error");
         return;
       }
       const cfg = await config();
+      if (signal.aborted) {
+        return;
+      }
       const token = prompt("Chave pessoal RodX (rodx_…); deixe vazio para desativar", cfg?.token || "");
       if (token == null) {
         return;
       }
       if (token.trim() && !/^rodx_[A-Za-z0-9_-]{30,}$/.test(token.trim())) {
-        showRodxToast("A chave pessoal deve começar com rodx_", "error");
+        notify("A chave pessoal deve começar com rodx_", "error");
         return;
       }
       const old = configPromise;
@@ -140,14 +146,20 @@ export function initializeDeckCloudSync() {
               }
             : null,
         );
+        if (signal.aborted) {
+          return;
+        }
         revision.clear();
-        showRodxToast(token.trim() ? "Nuvem pessoal conectada" : "Nuvem desativada");
+        notify(token.trim() ? "Nuvem pessoal conectada" : "Nuvem desativada");
         if (token.trim() && state.account) {
           void onAccountLoaded(state.account, state.accountGeneration);
         }
       } catch (error) {
         configPromise = old;
-        showRodxToast(`Falha de autenticação: ${error.message}`, "error");
+        if (signal.aborted) {
+          return;
+        }
+        notify(`Falha de autenticação: ${error.message}`, "error");
       }
     }
     function queueSnapshot(payload) {
@@ -222,8 +234,8 @@ export function initializeDeckCloudSync() {
                   }),
                 );
               } catch (_) {}
-              if (state.account === account) {
-                showRodxToast("Conflito na nuvem: cópia local preservada", "error");
+              if (!signal.aborted && state.account === account) {
+                notify("Conflito na nuvem: cópia local preservada", "error");
               }
             }
             throw error;
@@ -354,7 +366,9 @@ export function initializeDeckCloudSync() {
             }
             await storage.set(PREFIX + account, remote.data);
             recoveryWrite(PREFIX + account, remote.data);
-            repaint();
+            if (!signal.aborted && state.account === account && state.accountGeneration === generation) {
+              render();
+            }
           } else if (local && localTime > remoteTime) {
             queueSnapshot(local);
           }

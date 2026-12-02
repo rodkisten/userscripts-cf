@@ -1,3 +1,4 @@
+import { bindRuntimeCallback } from "@/core/runtime-scope.js";
 import { useRuntime } from "@/userscripts/rodx-studio/core/runtime.js";
 import { RUNTIME_LIMITS } from "@/config/runtime.js";
 import { RODX_SELECTORS, NATIVE_X_SELECTORS, COMPOSITE_SELECTORS, DOM_SELECTORS } from "@/selectors.js";
@@ -285,15 +286,19 @@ export function setupDatabaseDirtyAutoSaveWatcher(): void {
   const state = getDeckState();
   const Studio = useRuntime();
   const runtime = lifecycle(Studio);
-  Studio.ctx?.onDispose(() => resetDatabaseState());
+  const save = bindRuntimeCallback(saveState, Studio.ctx);
+  Studio.ctx.onDispose(() => {
+    clearTimeout(runtime.databaseSaveTimer);
+    bootstrapLifecycle.delete(Studio);
+  });
   Studio.on("database:dirty", () => {
     if (runtime.refreshingCloud) {
       return;
     }
     clearTimeout(runtime.databaseSaveTimer);
     runtime.databaseSaveTimer = setTimeout(() => {
-      if (state.account) {
-        void saveState().catch(console.warn);
+      if (!Studio.ctx.signal.aborted && state.account) {
+        void save().catch(console.warn);
       }
     }, RUNTIME_LIMITS.bootstrapDeckEvents.databaseSaveDebounceMs);
   });
