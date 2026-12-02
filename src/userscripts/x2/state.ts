@@ -1,7 +1,7 @@
 import { store } from "@/runtime/broto/store.js";
 
 export interface X2List { id: string; name: string }
-interface State {
+interface State extends Record<string, unknown> {
   lists: X2List[];
   activeUser: string;
   open: boolean;
