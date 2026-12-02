@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { Window as HappyWindow } from "happy-dom";
-import { createInspectorTopLayer } from "../src/userscripts/inspektor/top-layer.js";
-import { FeatureRuntime } from "../src/runtime/broto/feature-runtime.js";
-import { FeatureJournal } from "../src/runtime/broto/feature-diagnostics.js";
-import { FeatureScheduler } from "../src/runtime/broto/feature-scheduler.js";
-import { whenVisible } from "../src/runtime/broto/feature-visibility.js";
-import { IncrementalElements, ElementIdentity } from "../src/runtime/broto/feature-dom.js";
-import { resolveDependencies } from "../src/runtime/broto/feature-dependencies.js";
+import { createInspectorTopLayer } from "@/userscripts/inspektor/top-layer.js";
+import { FeatureRuntime } from "@/runtime/broto/feature-runtime.js";
+import { FeatureJournal } from "@/runtime/broto/feature-diagnostics.js";
+import { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
+import { whenVisible } from "@/runtime/broto/feature-visibility.js";
+import { IncrementalElements, ElementIdentity } from "@/runtime/broto/feature-dom.js";
+import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
 import { FeatureRegistry } from "@/runtime/broto/lifecycle.js";
-import { mountInspectorBroto, type InspectorHostLifecycle, type InspectorPanelLifecycle } from "../src/userscripts/inspektor/broto-runtime.js";
+import { mountInspectorBroto, type InspectorHostLifecycle, type InspectorPanelLifecycle } from "@/userscripts/inspektor/broto-runtime.js";
 
 describe("DOM hardening with a real DOM", () => {
   it("only scans added subtrees and preserves a moved element", async () => {
