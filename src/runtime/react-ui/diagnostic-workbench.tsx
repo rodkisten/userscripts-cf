@@ -1,10 +1,10 @@
 /** @jsxImportSource react */
 import { useMemo, useState } from "react";
-import { CodeEditor } from "./uai/code-editor.js";
-import { Button } from "./uai/button.js";
-import type { DiagnosticRecord } from "../diagnostics.js";
-import { getDiagnostics } from "../diagnostics.js";
-import type { RuntimeDiagnosticDetail } from "../diagnostic-events.js";
+import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
+import { Button } from "@/runtime/react-ui/uai/button.js";
+import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
+import { getDiagnostics } from "@/runtime/diagnostics.js";
+import type { RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
 
 type Entry = {
   id: string;

@@ -1,22 +1,22 @@
 /** @jsxImportSource react */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { createTopLayer } from "./top-layer.js";
+import { createTopLayer } from "@/runtime/react-ui/top-layer.js";
 import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
-import { Button } from "./uai/button.js";
+import { Button } from "@/runtime/react-ui/uai/button.js";
 import * as Dialog from "@radix-ui/react-dialog";
-import { DockPanel, DockSearch } from "./dock-primitives.js";
+import { DockPanel, DockSearch } from "@/runtime/react-ui/dock-primitives.js";
 import {
   matches,
   readScriptRules,
   saveScriptRules,
   type ScriptRulesRecord,
-} from "../../core/script-manager.js";
-import { getDiagnostics } from "../diagnostics.js";
-import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "../diagnostic-events.js";
+} from "@/core/script-manager.js";
+import { getDiagnostics } from "@/runtime/diagnostics.js";
+import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
 
 const DiagnosticWorkbench = lazy(() =>
-  import("./diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })),
+  import("@/runtime/react-ui/diagnostic-workbench.js").then((module) => ({ default: module.DiagnosticWorkbench })),
 );
 
 export type DockAction = {
