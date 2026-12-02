@@ -67,6 +67,15 @@ Dock shell, network capture, diagnostics and player manager: global. Individual 
 
 Non-goals: rewriting Broto reactivity, changing existing userscript behavior, remote code splitting, bundler bariatrics, Manage backend changes, or UI redesign. Follow-up migrations must be separate PRs.
 
+## Existing Broto contracts (audit)
+
+- `createOwnerScope({ parent, name })` creates a persistent child scope; `run` restores the synchronous owner stack and rejects disposed owners. Capture the owner explicitly across async boundaries.
+- `onOwnerCleanup` registers cleanup only while an active, undisposed owner exists. Feature context must support explicit late cleanup registration without relying on ambient context.
+- `disposeOwner` disposes descendants first and runs cleanup in reverse order. Unhandled cleanup errors are rethrown in a microtask; feature-owned cleanup must catch/report errors locally.
+- `createOwner` silently falls back to a root for disposed parents. Registry must reject activation under a disposed parent instead.
+- `createScriptRuntimeScope` provides ScriptContext on the parent; child scopes inherit it. `bindRuntimeCallback(callback, context)` resolves the script owner rather than the feature owner, so feature callbacks must bind their own owner explicitly.
+- Existing ScriptContext resource helpers require a separate audit before claiming feature-scoped disposal. Do not assume inherited script-level listeners are feature-owned.
+
 ## Working log
 
-- 2026-12-02: RFC created on a fresh branch from main. Previous recovery PR #160 is superseded as a development direction, not merged by this RFC. Existing fixes remain on its branch for selective recovery later.
+- 2026-12-02: RFC created on a fresh branch from main. Recovery PR #160 was subsequently merged by the maintainer. PR #161 is synchronized with main and builds on those fixes.
