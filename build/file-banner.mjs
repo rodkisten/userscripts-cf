@@ -16,16 +16,9 @@ export function fileBanners(options = {}) {
     const line = "═".repeat(width - 2);
     const label = `  [${boundary}] ${filePath}`.padEnd(width - 2, " ");
 
-    return [
-      `/*${block}`,
-      `╔${line}╗`,
-      `║${label}║`,
-      `╚${line}╝`,
-      `${block}*/`,
-    ].join("\n");
+    return [`/*${block}`, `╔${line}╗`, `║${label}║`, `╚${line}╝`, `${block}*/`].join("\n");
 
-    
- //   return `/* [${boundary}] ${filePath} */`;
+    //   return `/* [${boundary}] ${filePath} */`;
   };
 
   return {

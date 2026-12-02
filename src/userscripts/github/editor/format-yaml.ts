@@ -53,7 +53,7 @@ export async function formatDocument(source: string, filepath: string): Promise<
   ]);
   return format(source, {
     filepath,
-    ...( /\.(?:[cm]?ts|tsx)$/i.test(filepath) ? { parser: "babel-ts" } : {}),
+    ...(/\.(?:[cm]?ts|tsx)$/i.test(filepath) ? { parser: "babel-ts" } : {}),
     plugins,
   });
 }

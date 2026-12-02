@@ -25,11 +25,7 @@ export function groupVendorImports(imports) {
   ];
 }
 
-export function createVendorPlan({
-  editor = false,
-  react = false,
-  utilities = false,
-} = {}) {
+export function createVendorPlan({ editor = false, react = false, utilities = false } = {}) {
   const imports = new Set();
   return {
     imports,

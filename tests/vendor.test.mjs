@@ -123,9 +123,7 @@ it("externalizes tailwind-merge only when opted in and runs its real IIFE", asyn
   const plan = createVendorPlan({ utilities: true });
   expect(plan.external("tailwind-merge")).toBe(true);
   expect(plan.external("tailwind-merge")).toBe(true);
-  expect(groupVendorImports(plan.imports)).toEqual([
-    { id: "tailwind-merge", imports: ["tailwind-merge"] },
-  ]);
+  expect(groupVendorImports(plan.imports)).toEqual([{ id: "tailwind-merge", imports: ["tailwind-merge"] }]);
   const out = await mkdtemp(path.join(tmpdir(), "rod-utilities-"));
   try {
     const { manifest } = await publishVendors(process.cwd(), out, "https://example.com", plan);
@@ -171,8 +169,16 @@ describe("formatter parser resolution", () => {
   it("preserves TypeScript generics, decorators and TSX output", async () => {
     const cases = [
       ["main.ts", "const value:number=1", "const value: number = 1;\n"],
-      ["view.tsx", "const View=({name}:{name:string})=><div>{name}</div>", "const View = ({ name }: { name: string }) => <div>{name}</div>;\n"],
-      ["decorator.ts", "@sealed class Example { constructor(public value:string){} }", "@sealed\nclass Example {\n  constructor(public value: string) {}\n}\n"],
+      [
+        "view.tsx",
+        "const View=({name}:{name:string})=><div>{name}</div>",
+        "const View = ({ name }: { name: string }) => <div>{name}</div>;\n",
+      ],
+      [
+        "decorator.ts",
+        "@sealed class Example { constructor(public value:string){} }",
+        "@sealed\nclass Example {\n  constructor(public value: string) {}\n}\n",
+      ],
       ["generic.ts", "const id=<T,>(value:T):T=>value;", "const id = <T>(value: T): T => value;\n"],
       ["module.mts", "export type Box<T>={value:T};", "export type Box<T> = { value: T };\n"],
     ];

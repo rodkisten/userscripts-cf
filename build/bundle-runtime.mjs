@@ -472,7 +472,9 @@ export async function bundleRuntime(root, definitions, options = {}) {
     ),
   );
   if (bundledCompiler.length)
-    throw new Error("[Bundle budget] TypeScript compiler is not allowed in userscripts: " + bundledCompiler.join(", "));
+    throw new Error(
+      "[Bundle budget] TypeScript compiler is not allowed in userscripts: " + bundledCompiler.join(", "),
+    );
   options.vendorPlan?.assertNoEditorOverlap(
     Object.keys(chunk.modules || {}).filter((id) => (chunk.modules[id].renderedLength ?? 0) > 0),
   );

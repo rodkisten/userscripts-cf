@@ -415,11 +415,13 @@ export async function compileTarget(target, context) {
   const requireBytes = vendors.manifest.reduce((sum, vendor) => sum + vendor.bytes, 0);
   const embeddedBytes = embeddedVendors.reduce((sum, vendor) => sum + vendor.bytes, 0);
   const externalHashes = new Set(vendors.manifest.map((vendor) => vendor.sha256));
-  const duplicateBytes = embeddedVendors.filter((vendor) => externalHashes.has(vendor.sha256))
+  const duplicateBytes = embeddedVendors
+    .filter((vendor) => externalHashes.has(vendor.sha256))
     .reduce((sum, vendor) => sum + vendor.bytes, 0);
   const knownURLs = new Set(vendorURLs);
-  const unmeasuredRequires = [...new Set(target.definitions.flatMap((item) => item.requires || []))]
-    .filter((url) => !knownURLs.has(url));
+  const unmeasuredRequires = [...new Set(target.definitions.flatMap((item) => item.requires || []))].filter(
+    (url) => !knownURLs.has(url),
+  );
   const distributionBytes = {
     scriptBytes: sourceBuffer.byteLength,
     requireBytes,
