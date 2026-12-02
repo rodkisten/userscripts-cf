@@ -267,7 +267,11 @@ export async function compileTarget(target, context) {
 
       const pageVendorPlan =
         world === "page" && process.env.ROD_VENDOR_PAGE === "1"
-          ? createVendorPlan({ editor: true, react: process.env.ROD_VENDOR_REACT === "1", utilities: process.env.ROD_VENDOR_UTILITIES === "1" })
+          ? createVendorPlan({
+              editor: true,
+              react: process.env.ROD_VENDOR_REACT === "1",
+              utilities: process.env.ROD_VENDOR_UTILITIES === "1",
+            })
           : undefined;
       const runtime = await bundleRuntime(root, selected, {
         dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",

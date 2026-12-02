@@ -3,8 +3,17 @@ import { parse } from "@babel/parser";
 
 export function stripApiDocs(code) {
   const ast = parse(code, { sourceType: "unambiguous", plugins: ["typescript", "jsx"] });
-  const docs = (ast.comments ?? []).filter((comment) => comment.type === "CommentBlock" && comment.value.startsWith("*") && !/@(?:license|preserve|copyright)\b|SPDX-License-Identifier/i.test(comment.value));
-  for (const comment of docs.reverse()) code = code.slice(0, comment.start) + code.slice(comment.start, comment.end).replace(/[^\r\n]/g, "") + code.slice(comment.end);
+  const docs = (ast.comments ?? []).filter(
+    (comment) =>
+      comment.type === "CommentBlock" &&
+      comment.value.startsWith("*") &&
+      !/@(?:license|preserve|copyright)\b|SPDX-License-Identifier/i.test(comment.value),
+  );
+  for (const comment of docs.reverse())
+    code =
+      code.slice(0, comment.start) +
+      code.slice(comment.start, comment.end).replace(/[^\r\n]/g, "") +
+      code.slice(comment.end);
   return code;
 }
 
