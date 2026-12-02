@@ -88,6 +88,7 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
   );
   // DOM events cross the isolated userscript/page boundary; window expandos may not.
   let acknowledged = false;
+  let acknowledgementTimer;
   const report = (stage, message) => {
     try {
       document.dispatchEvent(
@@ -107,6 +108,10 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
   };
   document.addEventListener(channel + ":boot", (event) => {
     acknowledged = true;
+    if (acknowledgementTimer) {
+      clearTimeout(acknowledgementTimer);
+      acknowledgementTimer = undefined;
+    }
     try {
       const result = JSON.parse(event.detail);
       report(result.stage, result.message);
@@ -136,8 +141,13 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     root.append(script);
     script.remove();
     if (!acknowledged) {
-      report("page.unconfirmed", "Page payload did not acknowledge execution");
-      console.warn("[Userscripts CF] Page-world boot not confirmed", key);
+      clearTimeout(acknowledgementTimer);
+      acknowledgementTimer = setTimeout(() => {
+        acknowledgementTimer = undefined;
+        if (acknowledged) return;
+        report("page.unconfirmed", "Page payload did not acknowledge execution");
+        console.warn("[Userscripts CF] Page-world boot not confirmed", key);
+      }, 250);
     }
     return true;
   };
