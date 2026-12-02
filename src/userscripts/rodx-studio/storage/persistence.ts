@@ -282,8 +282,8 @@ export async function loadAccount(identity) {
         ? decoded.selectionList.filter((v) => typeof v === "string").slice(0, 150)
         : [];
       if (!signal.aborted) {
-    bindRuntimeCallback(repaint, Studio.ctx)();
-  }
+        bindRuntimeCallback(repaint, Studio.ctx)();
+      }
     });
     state.valueListenerId = listenerId;
     Studio.ctx.onDispose(() => {
