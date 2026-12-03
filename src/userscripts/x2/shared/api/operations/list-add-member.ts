@@ -1,7 +1,7 @@
-import type { X2Http } from "../types.js";
-import { LIST_ID, HANDLE } from "../validators.js";
-import { csrfToken, xSessionHeaders } from "../session.js";
-import { graphqlError } from "../errors.js";
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 /** Historical ListAddMember operation; supports GraphQL and native REST fallback. */
 const API_ROOT = "/i/api/";

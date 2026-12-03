@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { postAddMember } from "./list-add-member.js";
+import { postAddMember } from "@/userscripts/x2/shared/api/operations/list-add-member.js";
 
 beforeEach(() => {
   vi.stubGlobal("location", { origin: "https://x.com" });
