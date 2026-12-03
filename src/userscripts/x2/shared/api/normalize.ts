@@ -1,4 +1,4 @@
-import type { XEntity } from "./types.js";
+import type { XEntity } from "@/userscripts/x2/shared/api/types.js";
 
 function record(input: unknown): Record<string, unknown> | null {
   return input && typeof input === "object" && !Array.isArray(input)

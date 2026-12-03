@@ -1,9 +1,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { buildQueryUrl, createXApi, queryX } from "./client.js";
-import { operations } from "./operations/index.js";
-import { discoverOperationIds } from "./discovery.js";
-import { extractEntries, findCursor } from "./pagination.js";
-import { normalizeEntries } from "./normalize.js";
+import { buildQueryUrl, createXApi, queryX } from "@/userscripts/x2/shared/api/client.js";
+import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
+import { discoverOperationIds } from "@/userscripts/x2/shared/api/discovery.js";
+import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
+import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
 
 beforeEach(() => {
   vi.stubGlobal("location", { origin: "https://x.com" });

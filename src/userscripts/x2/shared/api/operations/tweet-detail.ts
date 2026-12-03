@@ -1,5 +1,5 @@
-import { defineOperation } from "../types.js";
-import { ARTICLE_FIELD_TOGGLES } from "../features.js";
+import { defineOperation } from "@/userscripts/x2/shared/api/types.js";
+import { ARTICLE_FIELD_TOGGLES } from "@/userscripts/x2/shared/api/features.js";
 
 /** X GraphQL TweetDetail; operation ID sourced from the RodX catalog on main. */
 export const operation = defineOperation(

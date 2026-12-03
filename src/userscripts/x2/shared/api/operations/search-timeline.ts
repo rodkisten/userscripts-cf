@@ -1,4 +1,4 @@
-import { defineOperation } from "../types.js";
+import { defineOperation } from "@/userscripts/x2/shared/api/types.js";
 
 /** X GraphQL SearchTimeline; operation ID sourced from the RodX catalog on main. */
 export const operation = defineOperation(

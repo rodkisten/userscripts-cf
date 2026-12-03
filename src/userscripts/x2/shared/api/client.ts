@@ -1,8 +1,8 @@
-import { ARTICLE_FIELD_TOGGLES, GQL_FEATURES, GQL_OPS } from "./catalog.js";
-import { discoverOperationIds, isSafeOperationId, type XOperationName } from "./discovery.js";
-import { normalizeEntries } from "./normalize.js";
-import { extractEntries, findCursor } from "./pagination.js";
-import type { X2Http, XEntity, XOperation } from "./types.js";
+import { ARTICLE_FIELD_TOGGLES, GQL_FEATURES, GQL_OPS } from "@/userscripts/x2/shared/api/catalog.js";
+import { discoverOperationIds, isSafeOperationId, type XOperationName } from "@/userscripts/x2/shared/api/discovery.js";
+import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
+import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
+import type { X2Http, XEntity, XOperation } from "@/userscripts/x2/shared/api/types.js";
 
 export type XQueryOperation = keyof typeof GQL_OPS;
 export interface QueryOptions {

@@ -1,4 +1,4 @@
-import { operations } from "./operations/index.js";
+import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
 
 export type XOperationName = keyof typeof operations;
 
