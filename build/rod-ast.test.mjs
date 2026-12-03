@@ -102,22 +102,56 @@ describe("X2 architecture boundaries", () => {
     const root = path.resolve("src/userscripts/x2");
     const violations = [];
     const methods = new Set(["querySelector", "querySelectorAll", "closest", "matches"]);
+    const catalogPath = path.join(root, "shared/selectors.ts");
+    const catalog = ts.createSourceFile(catalogPath, await fs.readFile(catalogPath, "utf8"), ts.ScriptTarget.Latest, true);
+    const keys = new Set();
+    const values = new Set();
+    for (const statement of catalog.statements) {
+      if (!ts.isVariableStatement(statement)) continue;
+      for (const declaration of statement.declarationList.declarations) {
+        if (declaration.name.getText(catalog) !== "selectors") continue;
+        const init = declaration.initializer;
+        const object = init && ts.isAsExpression(init) ? init.expression : init;
+        if (!object || !ts.isObjectLiteralExpression(object)) continue;
+        for (const property of object.properties) {
+          if (!ts.isPropertyAssignment(property) || !ts.isStringLiteralLike(property.initializer)) {
+            violations.push("Invalid selector catalog entry");
+            continue;
+          }
+          const key = property.name.text;
+          const value = property.initializer.text.trim();
+          if (!key || !value || keys.has(key) || values.has(value)) violations.push("Duplicate or invalid selector: " + key);
+          keys.add(key);
+          values.add(value);
+        }
+      }
+    }
+    if (!keys.size) violations.push("Missing selector catalog");
     for await (const filename of architectureFiles(root)) {
-      const source = ts.createSourceFile(
-        filename,
-        await fs.readFile(filename, "utf8"),
-        ts.ScriptTarget.Latest,
-        true,
-      );
+      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      const bindings = new Set();
+      for (const statement of source.statements) {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)) continue;
+        const target = architectureTarget(filename, statement.moduleSpecifier.text);
+        if (target?.replace(/\.[jt]s$/, "") !== catalogPath.replace(/\.ts$/, "")) continue;
+        const named = statement.importClause?.namedBindings;
+        if (named && ts.isNamedImports(named)) {
+          for (const element of named.elements) {
+            if ((element.propertyName || element.name).text === "selectors") bindings.add(element.name.text);
+          }
+        }
+      }
       const visit = (node) => {
-        if (
-          ts.isCallExpression(node) &&
-          ts.isPropertyAccessExpression(node.expression) &&
-          methods.has(node.expression.name.text)
-        ) {
+        if (ts.isCallExpression(node)) {
+          const callee = node.expression;
+          const method = ts.isPropertyAccessExpression(callee) ? callee.name.text :
+            ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
+              ? callee.argumentExpression.text : "";
           const selector = node.arguments[0];
-          if (selector && ts.isStringLiteralLike(selector)) {
-            violations.push(path.relative(root, filename) + ": " + selector.text);
+          if (methods.has(method) && !(selector && ts.isPropertyAccessExpression(selector) &&
+            ts.isIdentifier(selector.expression) && bindings.has(selector.expression.text) && keys.has(selector.name.text))) {
+            const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
+            violations.push(path.relative(root, filename) + ":" + (line + 1) + ":" + (character + 1) + " requires a shared selector");
           }
         }
         ts.forEachChild(node, visit);
