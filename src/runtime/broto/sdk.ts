@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import type { ScriptContext } from "@/core/runtime.js";
+import { bindRuntimeCallback } from "@/core/runtime-scope.js";
 import { observeFeatureDom } from "@/runtime/broto/feature-dom.js";
 import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
 import { registerShadowStyles, type ShadowStyle } from "@/runtime/react-ui/shadow-styles.js";
@@ -76,10 +77,11 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     if (disposed || ctx.signal.aborted) {
       return () => {};
     }
-    callbacks.add(callback);
-    invoke(callback);
+    const bound = bindRuntimeCallback(callback, ctx);
+    callbacks.add(bound);
+    invoke(bound);
     return () => {
-      callbacks.delete(callback);
+      callbacks.delete(bound);
     };
   };
   const mount = (component: Component, options: MountOptions = {}) => {
@@ -161,7 +163,7 @@ export function defineScript(definition: BrotoScriptDefinition) {
   return {
     ...definition,
     init(ctx: ScriptContext) {
-      const launch = async () => {
+      const launch = bindRuntimeCallback(async () => {
         if (ctx.signal.aborted) {
           return;
         }
@@ -182,7 +184,7 @@ export function defineScript(definition: BrotoScriptDefinition) {
           sdk.log.error(String(error));
           throw error;
         }
-      };
+      }, ctx);
       if (document.readyState === "loading") {
         ctx.listen(
           document,

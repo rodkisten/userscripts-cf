@@ -3,6 +3,7 @@ import { Window as HappyWindow } from "happy-dom";
 import { createElement } from "react";
 import { createScriptSDK } from "@/runtime/broto/sdk.js";
 import type { ScriptContext } from "@/core/runtime.js";
+import { createScriptRuntimeScope, useRuntime } from "@/core/runtime-scope.js";
 
 describe("Broto SDK managed mounts", () => {
   it("recovers a removed host without remounting React and cleans up once", async () => {
@@ -20,8 +21,11 @@ describe("Broto SDK managed mounts", () => {
       onDispose: (cleanup: () => void) => disposers.push(cleanup),
     } as unknown as ScriptContext;
 
+    const scope = createScriptRuntimeScope(ctx);
     try {
       const sdk = createScriptSDK(ctx);
+      const seen: string[] = [];
+      sdk.watch(() => { seen.push(useRuntime().id); });
       const stop = sdk.ui.mount(createElement("button"), { target: "#target" });
       expect(mountReact).not.toHaveBeenCalled();
       const target = win.document.createElement("section");
@@ -30,6 +34,8 @@ describe("Broto SDK managed mounts", () => {
       await win.happyDOM.waitUntilComplete();
       const host = target.querySelector("[data-broto-script]");
       expect(host).not.toBeNull();
+      expect(seen.length).toBeGreaterThan(1);
+      expect(new Set(seen)).toEqual(new Set(["demo"]));
       expect(mountReact).toHaveBeenCalledTimes(1);
       host?.remove();
       await win.happyDOM.waitUntilComplete();
@@ -49,6 +55,7 @@ describe("Broto SDK managed mounts", () => {
       for (const dispose of disposers) {
         dispose();
       }
+      scope.dispose();
       await win.happyDOM.close();
       vi.unstubAllGlobals();
     }
