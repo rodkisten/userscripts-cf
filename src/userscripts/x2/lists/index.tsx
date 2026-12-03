@@ -8,13 +8,13 @@ import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
-import { QueryObserver } from "@tanstack/query-core";
+import { QueryObserver, type QueryClient } from "@tanstack/query-core";
 
 /** The X2 account lists are remote data, not a second persisted Broto Store. */
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
-  const queryClient = ctx.query?.client;
+  const queryClient = (ctx.query as { readonly client?: QueryClient } | undefined)?.client;
   if (!queryClient) {
     throw new Error("X2 requires the Broto TanStack Query capability");
   }
