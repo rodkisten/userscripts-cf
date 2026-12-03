@@ -1,4 +1,5 @@
 import { inspectHttp } from "@/userscripts/x2/shared/api/inspect-http.js";
+import { createListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
 import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { createX2State } from "@/userscripts/x2/lists/store.js";
