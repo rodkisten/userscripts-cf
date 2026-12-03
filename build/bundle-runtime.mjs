@@ -204,8 +204,10 @@ function buildVirtualEntryCode(root, definitions, options) {
     ? `import { installRodDock } from ${JSON.stringify(path.join(root, "src/runtime/react-ui/rod-dock.tsx"))};`
     : "";
 
+  const previewNumber = Number(process.env.PR_NUMBER || process.env.GITHUB_PR_NUMBER);
+  const dockLabel = Number.isSafeInteger(previewNumber) && previewNumber > 0 ? String(previewNumber) : "R";
   const dockBoot = options.dock
-    ? `const dock = installRodDock({ modules: [], scripts: ${JSON.stringify(options.catalog || definitions)}, mountSharedReact: api.mountSharedReact });
+    ? `const dock = installRodDock({ modules: [], scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
        const disposeRuntime = api.dispose.bind(api);
        api.dispose = async () => { dock.dispose(); await disposeRuntime(); };`
     : "";

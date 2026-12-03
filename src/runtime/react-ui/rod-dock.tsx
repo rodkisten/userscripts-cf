@@ -761,11 +761,13 @@ const gmMenu = globalThis as typeof globalThis & {
 export function installRodDock({
   modules = [],
   scripts = [],
+  label = "R",
   registerMenu = gmMenu.GM_registerMenuCommand,
   mountSharedReact,
 }: {
   modules?: DockModule[];
   scripts?: DockScript[];
+  label?: string;
   registerMenu?: RegisterMenu;
   mountSharedReact: (
     component: ReactElement,
@@ -799,7 +801,7 @@ export function installRodDock({
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.textContent = "165"; // Preview branch identifier; replace with build metadata before merge.
+  launcher.textContent = label.slice(0, 4);
   launcher.setAttribute("aria-label", "Abrir Rod Dock");
 
   let savedPosition = NaN;
