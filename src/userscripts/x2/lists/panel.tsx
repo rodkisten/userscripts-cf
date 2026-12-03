@@ -34,16 +34,19 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists }:
   const journalLoading = useRef<Promise<void> | null>(null);
   const readJournal = () => setHistory(journal.entries().slice().reverse());
   if (!journalLoading.current) {
-    journalLoading.current = journal.load().then(() => {
-      if (!signal.aborted) {
-        setJournalReady(true);
-        readJournal();
-      }
-    }).catch((error: unknown) => {
-      if (!signal.aborted) {
-        setJournalError(String(error));
-      }
-    });
+    journalLoading.current = journal
+      .load()
+      .then(() => {
+        if (!signal.aborted) {
+          setJournalReady(true);
+          readJournal();
+        }
+      })
+      .catch((error: unknown) => {
+        if (!signal.aborted) {
+          setJournalError(String(error));
+        }
+      });
   }
 
   const [memberList, setMemberList] = useState("");
@@ -229,7 +232,11 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists }:
               Cancelar fila
             </Button>
           )}
-          {journalError && <p role="alert" className={styles.error}>Journal indisponível: {journalError}. Escritas bloqueadas.</p>}
+          {journalError && (
+            <p role="alert" className={styles.error}>
+              Journal indisponível: {journalError}. Escritas bloqueadas.
+            </p>
+          )}
           {!journalReady && !journalError && <p role="status">Carregando histórico local…</p>}
           {history.length > 0 && (
             <details>
@@ -239,15 +246,31 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists }:
                 type="button"
                 variant="ghost"
                 disabled={current.busy}
-                onClick={() => void journal.clearResolved().then(readJournal).catch((error: unknown) => setJournalError(String(error)))}
+                onClick={() =>
+                  void journal
+                    .clearResolved()
+                    .then(readJournal)
+                    .catch((error: unknown) => setJournalError(String(error)))
+                }
               >
                 Limpar confirmadas
               </Button>
               <ul className={styles.list}>
                 {history.map((entry) => (
                   <li className={styles.item} key={entry.key}>
-                    <span>@{entry.handle} · Lista {entry.listId} · {entry.status === "confirmed" ? "Confirmada" : entry.status === "cancelled" ? "Cancelada" : "Verificar no X"}</span>
-                    {entry.status !== "confirmed" && <Button asChild variant="ghost"><a href={"/i/lists/" + entry.listId + "/members"}>Conferir membros</a></Button>}
+                    <span>
+                      @{entry.handle} · Lista {entry.listId} ·{" "}
+                      {entry.status === "confirmed"
+                        ? "Confirmada"
+                        : entry.status === "cancelled"
+                          ? "Cancelada"
+                          : "Verificar no X"}
+                    </span>
+                    {entry.status !== "confirmed" && (
+                      <Button asChild variant="ghost">
+                        <a href={"/i/lists/" + entry.listId + "/members"}>Conferir membros</a>
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

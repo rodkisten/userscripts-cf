@@ -54,9 +54,10 @@ export function recoverJournal(value: unknown): JournalEntry[] {
     entries.push({
       ...item,
       status: item.status === "confirmed" || item.status === "cancelled" ? item.status : "uncertain",
-      message: item.status === "confirmed" || item.status === "cancelled"
-        ? item.message
-        : "Verifique no X antes de qualquer nova operação.",
+      message:
+        item.status === "confirmed" || item.status === "cancelled"
+          ? item.message
+          : "Verifique no X antes de qualquer nova operação.",
     });
   }
   return entries.slice(-limit);
@@ -104,7 +105,12 @@ export function createListJournal(storage: JournalStorage) {
     async markUnfinished(batch: string) {
       entries = entries.map((entry) =>
         entry.batch === batch && (entry.status === "pending" || entry.status === "inflight")
-          ? { ...entry, status: "uncertain", message: "Operação interrompida. Verifique no X.", time: Date.now() }
+          ? {
+              ...entry,
+              status: "uncertain",
+              message: "Operação interrompida. Verifique no X.",
+              time: Date.now(),
+            }
           : entry,
       );
       await write();
