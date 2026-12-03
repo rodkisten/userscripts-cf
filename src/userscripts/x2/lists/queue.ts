@@ -45,7 +45,9 @@ async function executeListQueue(
         await journal.update(key, "inflight");
       }
       try {
-        await guardedMutation(options.assertAccount ?? (() => {}), signal, () => postAddMember(http, id, handle, signal, userId));
+        await guardedMutation(options.assertAccount ?? (() => {}), signal, () =>
+          postAddMember(http, id, handle, signal, userId),
+        );
       } catch (error) {
         const message = String(error);
         if (journal && key) {

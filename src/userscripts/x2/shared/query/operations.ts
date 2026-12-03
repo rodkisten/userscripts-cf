@@ -10,7 +10,12 @@ type Name = keyof typeof operations;
 type Input<N extends Name> = Parameters<(typeof operations)[N]["variables"]>[0];
 
 export function createOperationQueries(queries: X2Queries, http: X2Http, bootstrapHttp: X2Http) {
-  async function request<N extends Name>(name: N, input: Input<N>, cursor: string | null, signal: AbortSignal) {
+  async function request<N extends Name>(
+    name: N,
+    input: Input<N>,
+    cursor: string | null,
+    signal: AbortSignal,
+  ) {
     const operation = operations[name] as XOperation<Input<N>>;
     const { ids } = await getX2Bootstrap(bootstrapHttp, signal);
     const variables = operation.variables(input);
