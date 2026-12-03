@@ -115,9 +115,26 @@ function start(ctx: ScriptContext): () => void {
       triggerHost.dataset.x2Position = "floating";
       document.body.append(triggerHost);
       feature.onDispose(mounted("trigger", triggerHost, <X2Trigger state={state} />));
-      const profileHost = document.createElement("span");
-      profileHost.dataset.x2Position = "profile";
-      feature.onDispose(mounted("profile", profileHost, <X2Trigger state={state} profile />));
+      let profileHost: HTMLSpanElement | undefined;
+      let releaseProfile: (() => void) | undefined;
+      const unmountProfile = () => {
+        releaseProfile?.();
+        releaseProfile = undefined;
+        profileHost = undefined;
+      };
+      const mountProfile = (username: HTMLElement) => {
+        if (profileHost?.isConnected && releaseProfile) {
+          if (profileHost.previousElementSibling !== username) username.after(profileHost);
+          return;
+        }
+        unmountProfile();
+        const host = document.createElement("span");
+        host.dataset.x2Position = "profile";
+        username.after(host);
+        profileHost = host;
+        releaseProfile = mounted("profile", host, <X2Trigger state={state} profile />);
+      };
+      feature.onDispose(unmountProfile);
       let scheduled = false;
       const scan = () => {
         if (feature.signal.aborted || scheduled) {
@@ -146,15 +163,12 @@ function start(ctx: ScriptContext): () => void {
             "[data-testid='primaryColumn'] [data-testid='UserName']",
           );
           if (handle && username && !username.closest("article")) {
-            if (!profileHost.isConnected || profileHost.previousElementSibling !== username) {
-              username.after(profileHost);
-            }
-
+            mountProfile(username);
             if (!state.get().open) {
               state.patch({ activeUser: handle });
             }
           } else {
-            profileHost.remove();
+            unmountProfile();
           }
         });
       };

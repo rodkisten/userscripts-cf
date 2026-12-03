@@ -89,6 +89,7 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
   // DOM events cross the isolated userscript/page boundary; window expandos may not.
   let acknowledged = false;
   let acknowledgementTimer;
+  let lastAcknowledgement = "";
   const report = (stage, message) => {
     try {
       document.dispatchEvent(
@@ -106,18 +107,24 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
       );
     } catch {}
   };
-  document.addEventListener(channel + ":boot", (event) => {
+  const acknowledge = (raw) => {
+    if (typeof raw !== "string" || !raw || raw === lastAcknowledgement) return false;
+    lastAcknowledgement = raw;
     acknowledged = true;
     if (acknowledgementTimer) {
       clearTimeout(acknowledgementTimer);
       acknowledgementTimer = undefined;
     }
     try {
-      const result = JSON.parse(event.detail);
+      const result = JSON.parse(raw);
       report(result.stage, result.message);
       if (result.error)
         window.__rodScriptDiagnosticsV1?.capture?.(new Error(result.message), result.stage, key);
     } catch {}
+    return true;
+  };
+  document.addEventListener(channel + ":boot", (event) => {
+    acknowledge(event.detail);
   });
   let observer;
   const inject = () => {
@@ -126,7 +133,12 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     observer?.disconnect();
     const script = document.createElement("script");
     script.textContent = `(() => {
-      const signal = (stage, message, error = false) => document.dispatchEvent(new CustomEvent(${JSON.stringify(channel + ":boot")}, { detail: JSON.stringify({ stage, message, error }) }));
+      const carrier = document.currentScript;
+      const signal = (stage, message, error = false) => {
+        const detail = JSON.stringify({ stage, message, error });
+        try { carrier?.setAttribute("data-userscripts-cf-boot", detail); } catch {}
+        document.dispatchEvent(new CustomEvent(${JSON.stringify(channel + ":boot")}, { detail }));
+      };
       try {
       signal("page.enter", "Page payload executing");
       const bridge = (${bridgeSource})(${JSON.stringify(channel)});
@@ -139,6 +151,7 @@ export function install(factorySource, bridgeSource, allowedIDs, key) {
     })();`;
     report("page.inject", "Appending page payload");
     root.append(script);
+    acknowledge(script.getAttribute("data-userscripts-cf-boot"));
     script.remove();
     if (!acknowledged) {
       clearTimeout(acknowledgementTimer);

@@ -71,6 +71,41 @@ describe("buildDiagnosticEntries", () => {
     expect(entries[0]).toMatchObject({ count: 10, session: true });
   });
 
+  it("keeps DOM misses for different selectors separate and visible", () => {
+    const live = [
+      {
+        version: 1 as const,
+        kind: "dom-miss" as const,
+        script: "x2",
+        source: "runtime.dom",
+        operation: "querySelector" as const,
+        selector: "[data-testid='primaryColumn'] h2",
+        time: "2026-12-03T09:45:54.000Z",
+        url: "https://x.com/status/1",
+        count: 4,
+      },
+      {
+        version: 1 as const,
+        kind: "dom-miss" as const,
+        script: "x2",
+        source: "runtime.dom",
+        operation: "querySelector" as const,
+        selector: "nav[role='navigation']",
+        time: "2026-12-03T09:45:55.000Z",
+        url: "https://x.com/status/1",
+        count: 2,
+      },
+    ];
+
+    const entries = buildDiagnosticEntries([], live);
+    expect(entries).toHaveLength(2);
+    expect(entries.map((entry) => entry.selector).sort()).toEqual([
+      "[data-testid='primaryColumn'] h2",
+      "nav[role='navigation']",
+    ]);
+    expect(entries[0]?.message).toContain(entries[0]?.selector);
+  });
+
   it("keeps historical-only records outside the current session", () => {
     const entries = buildDiagnosticEntries(
       [

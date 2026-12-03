@@ -67,6 +67,8 @@ export function DiagnosticWorkbench({
           : safeDiagnosticText({
               script: active.script,
               source: active.source,
+              operation: active.operation,
+              selector: active.selector,
               url: active.url,
               kind: active.kind,
               time: active.time,

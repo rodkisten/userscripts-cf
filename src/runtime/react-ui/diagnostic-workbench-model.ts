@@ -8,6 +8,8 @@ export type DiagnosticEntry = {
   source: string;
   message: string;
   stack?: string;
+  operation?: RuntimeDiagnosticDetail["operation"];
+  selector?: string;
   url?: string;
   time: string;
   count: number;
@@ -26,7 +28,15 @@ export type DiagnosticHealthItem = {
 };
 
 function identity(entry: Omit<DiagnosticEntry, "id">): string {
-  return [entry.kind, entry.script, entry.source, entry.message, entry.stack ?? ""].join("\u001f");
+  return [
+    entry.kind,
+    entry.script,
+    entry.source,
+    entry.operation ?? "",
+    entry.selector ?? "",
+    entry.message,
+    entry.stack ?? "",
+  ].join("\u001f");
 }
 
 function merge(entries: Array<Omit<DiagnosticEntry, "id">>): DiagnosticEntry[] {
@@ -72,8 +82,14 @@ export function buildDiagnosticEntries(
     kind: item.kind,
     script: item.script,
     source: item.source,
-    message: item.message ?? item.source,
+    message:
+      item.message ??
+      (item.kind === "dom-miss"
+        ? `${item.operation ?? "DOM"} · ${item.selector ?? item.source}`
+        : item.source),
     stack: item.stack,
+    operation: item.operation,
+    selector: item.selector,
     url: item.url,
     time: item.time,
     count: item.count ?? 1,
