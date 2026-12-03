@@ -160,9 +160,7 @@ function start(ctx: ScriptContext): () => void {
           }
           const handle = profileFromPath(location.pathname);
           const username = handle
-            ? document.querySelector<HTMLElement>(
-                "[data-testid='primaryColumn'] [data-testid='UserName']",
-              )
+            ? document.querySelector<HTMLElement>("[data-testid='primaryColumn'] [data-testid='UserName']")
             : null;
           if (handle && username && !username.closest("article")) {
             mountProfile(username);
