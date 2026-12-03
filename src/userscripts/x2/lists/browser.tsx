@@ -53,7 +53,9 @@ export function ListBrowser({
   ];
   const visible = rows.filter((item) => {
     const view = entityDisplay(item);
-    if (![view.name, view.handle, view.body, item.id].join(" ").toLowerCase().includes(filter.toLowerCase())) {
+    if (
+      ![view.name, view.handle, view.body, item.id].join(" ").toLowerCase().includes(filter.toLowerCase())
+    ) {
       return false;
     }
     if (mode === "members") {
@@ -74,7 +76,9 @@ export function ListBrowser({
   });
   function exportMembers() {
     const csv = memberCSV(
-      rows.filter((item) => item.handle).map((item) => ({ listId, username: item.handle ?? "", name: entityDisplay(item).name })),
+      rows
+        .filter((item) => item.handle)
+        .map((item) => ({ listId, username: item.handle ?? "", name: entityDisplay(item).name })),
     );
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
