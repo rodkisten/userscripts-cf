@@ -1,5 +1,5 @@
 import { defineOperation } from "../types.js";
-import { USER_PROFILE_FEATURES } from "../catalog.js";
+import { USER_PROFILE_FEATURES } from "../features.js";
 
 /** X GraphQL UserByRestId; operation ID sourced from the RodX catalog on main. */
 export const operation = defineOperation(

@@ -26,22 +26,22 @@ describe("X2 GraphQL service", () => {
     const url = buildQueryUrl("ListMembers", { listId: "123" }, { flag: true }, { withArticleRichContentState: false }, "https://x.com");
     expect(url.pathname).toMatch(/\/ListMembers$/);
     expect(JSON.parse(url.searchParams.get("variables") || "{}")).toEqual({ listId: "123" });
-    expect(JSON.parse(url.searchParams.get("features") || "{}")).flag).toBe(true);
+    expect(JSON.parse(url.searchParams.get("features") || "{}").flag).toBe(true);
     expect(JSON.parse(url.searchParams.get("fieldToggles") || "{}")).toEqual({ withArticleRichContentState: false });
     expect(() => buildQueryUrl("ListMembers", {}, {}, undefined, "https://x.com", "../../bad")).toThrow();
   });
   it("uses Broto transport, session CSRF and the AbortSignal", async () => {
     const signal = new AbortController().signal;
-    const request = vi.fn(async () => response({ data: { id: 1 } }));
+    const request = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => response({ data: { id: 1 } }));
     const result = await queryX({ request }, "ListMembers", { listId: "123" }, signal);
     expect(result).toEqual({ data: { id: 1 } });
     expect(request.mock.calls[0][0]).toBeInstanceOf(URL);
     expect(request.mock.calls[0][1]).toMatchObject({ signal, method: "GET" });
-    expect(request.mock.calls[0][1].headers["x-csrf-token"]).toBe("abc123");
+    expect((request.mock.calls[0][1]?.headers as Record<string, string>)["x-csrf-token"]).toBe("abc123");
   });
   it("rejects GraphQL errors and missing CSRF tokens", async () => {
     const signal = new AbortController().signal;
-    const request = vi.fn(async () => response({ errors: [{ message: "denied" }] }));
+    const request = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => response({ errors: [{ message: "denied" }] }));
     await expect(queryX({ request }, "ListMembers", {}, signal)).rejects.toThrow("denied");
     vi.stubGlobal("document", { cookie: "" });
     await expect(queryX({ request }, "ListMembers", {}, signal)).rejects.toThrow("CSRF");
@@ -58,7 +58,7 @@ describe("X2 GraphQL service", () => {
   });
   it("stops cursor loops and deduplicates cross-page entities", async () => {
     const tweet = { __typename: "Tweet", rest_id: "1", legacy: { full_text: "hello" } };
-    const request = vi.fn(async () => response({ timeline: { entries: [{ content: { itemContent: { tweet_results: { result: tweet } } } }], cursor: { cursorType: "Bottom", value: "repeat" } } }));
+    const request = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) => response({ timeline: { entries: [{ content: { itemContent: { tweet_results: { result: tweet } } } }], cursor: { cursorType: "Bottom", value: "repeat" } } }));
     const api = createXApi({ request }, new AbortController().signal);
     const items = [];
     for await (const item of api.items(operations.ListLatestTweetsTimeline, { listId: "123" }, "tweet")) items.push(item);
