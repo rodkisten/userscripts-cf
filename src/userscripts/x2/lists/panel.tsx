@@ -330,11 +330,22 @@ export function X2Panel({
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => { setMode("members"); setMemberList(item.id); }}
+                    onClick={() => {
+                      setMode("members");
+                      setMemberList(item.id);
+                    }}
                   >
                     Membros
                   </Button>
-                  <Button type="button" onClick={() => { setMode("timeline"); setMemberList(item.id); }}>Timeline integrada</Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setMode("timeline");
+                      setMemberList(item.id);
+                    }}
+                  >
+                    Timeline integrada
+                  </Button>
                   <Button asChild>
                     <a href={searchHref(item.id, media, reposts)}>
                       <ExternalLink size={13} /> Ver timeline
@@ -360,7 +371,14 @@ export function X2Panel({
             )}
           </ul>
           {memberList && (
-            <ListBrowser key={memberList + mode} api={operations} listId={memberList} mode={mode} media={media} reposts={reposts} />
+            <ListBrowser
+              key={memberList + mode}
+              api={operations}
+              listId={memberList}
+              mode={mode}
+              media={media}
+              reposts={reposts}
+            />
           )}
         </Dialog.Content>
       </Dialog.Portal>
