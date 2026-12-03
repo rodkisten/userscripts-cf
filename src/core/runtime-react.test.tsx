@@ -176,7 +176,7 @@ describe("createRuntime (runtime-react)", () => {
       let recover: (() => void) | undefined;
       let attempts = 0;
 
-      function Broken() {
+      function Broken(): React.ReactElement {
         attempts++;
         throw new Error("isolated portal failure");
       }
