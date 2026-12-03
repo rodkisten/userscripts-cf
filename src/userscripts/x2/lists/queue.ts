@@ -2,9 +2,17 @@ import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
-async function executeListQueue(http: X2Http, handle: string, ids: readonly string[], signal: AbortSignal, onEntry: (entry: QueueEntry) => void, onProgress: (done: number, total: number) => void) {
+async function executeListQueue(
+  http: X2Http,
+  handle: string,
+  ids: readonly string[],
+  signal: AbortSignal,
+  onEntry: (entry: QueueEntry) => void,
+  onProgress: (done: number, total: number) => void,
+) {
   const unique = [...new Set(ids)];
-  if (!HANDLE.test(handle) || unique.some((id) => !LIST_ID.test(id))) throw new Error("Lista ou usuário inválido.");
+  if (!HANDLE.test(handle) || unique.some((id) => !LIST_ID.test(id)))
+    throw new Error("Lista ou usuário inválido.");
   if (!unique.length) return 0;
   signal.throwIfAborted();
   const userId = await resolveUserId(http, handle, signal);
@@ -17,7 +25,9 @@ async function executeListQueue(http: X2Http, handle: string, ids: readonly stri
     } catch (error) {
       const message = String(error);
       onEntry({ id, status: "uncertain", message });
-      throw new Error(`${done}/${unique.length} confirmadas; verifique a lista ${id} antes de repetir. ${message}`);
+      throw new Error(
+        `${done}/${unique.length} confirmadas; verifique a lista ${id} antes de repetir. ${message}`,
+      );
     }
     done++;
     onEntry({ id, status: "confirmed" });
@@ -27,9 +37,7 @@ async function executeListQueue(http: X2Http, handle: string, ids: readonly stri
 }
 
 /** Origin-wide exclusive lease where Web Locks is supported. Never queue silently. */
-export async function runListQueue(
-  ...args: Parameters<typeof executeListQueue>
-): Promise<number> {
+export async function runListQueue(...args: Parameters<typeof executeListQueue>): Promise<number> {
   const signal = args[3];
   signal.throwIfAborted();
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;

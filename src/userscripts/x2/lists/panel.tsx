@@ -71,11 +71,19 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     signal.addEventListener("abort", abort, { once: true });
     if (signal.aborted) abort();
     try {
-      const completed = await runListQueue(http, handle, ids, batch.signal, (entry) => {
-        if (signal.aborted) return;
-        setHistory((previous) => [{ ...entry, handle, time: Date.now() }, ...previous].slice(0, 100));
-        if (entry.status === "confirmed") setSelected((previous) => previous.filter((value) => value !== entry.id));
-      }, (done, total) => setProgress(`${done}/${total} · @${handle}`));
+      const completed = await runListQueue(
+        http,
+        handle,
+        ids,
+        batch.signal,
+        (entry) => {
+          if (signal.aborted) return;
+          setHistory((previous) => [{ ...entry, handle, time: Date.now() }, ...previous].slice(0, 100));
+          if (entry.status === "confirmed")
+            setSelected((previous) => previous.filter((value) => value !== entry.id));
+        },
+        (done, total) => setProgress(`${done}/${total} · @${handle}`),
+      );
       state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -83,7 +91,10 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     } finally {
       signal.removeEventListener("abort", abort);
       controller.current = null;
-      if (!signal.aborted) { setProgress(""); state.patch({ busy: false }); }
+      if (!signal.aborted) {
+        setProgress("");
+        state.patch({ busy: false });
+      }
     }
   }
   return (
@@ -165,20 +176,68 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             </label>
           </div>
           <div className={styles.actions}>
-            <Button type="button" variant="ghost" disabled={current.busy || !lists.length} onClick={() => setSelected((previous) => [...new Set([...previous, ...lists.map((item) => item.id)])])}>Selecionar visíveis</Button>
-            <Button type="button" variant="ghost" disabled={current.busy || !selected.length} onClick={() => setSelected([])}>Limpar seleção</Button>
-            <Button type="button" disabled={current.busy || !selected.length || !HANDLE.test(handle)} onClick={() => void add(...selected)}>Adicionar @{handle || "usuário"} a {selected.length} listas</Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={current.busy || !lists.length}
+              onClick={() =>
+                setSelected((previous) => [...new Set([...previous, ...lists.map((item) => item.id)])])
+              }
+            >
+              Selecionar visíveis
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={current.busy || !selected.length}
+              onClick={() => setSelected([])}
+            >
+              Limpar seleção
+            </Button>
+            <Button
+              type="button"
+              disabled={current.busy || !selected.length || !HANDLE.test(handle)}
+              onClick={() => void add(...selected)}
+            >
+              Adicionar @{handle || "usuário"} a {selected.length} listas
+            </Button>
           </div>
           {progress && <p role="status">{progress}</p>}
-          {current.busy && <Button type="button" variant="ghost" onClick={() => controller.current?.abort()}>Cancelar fila</Button>}
-          {history.length > 0 && <details><summary>Histórico desta sessão ({history.length})</summary>
-            <ul className={styles.list}>{history.map((entry, index) => <li className={styles.item} key={index}>@{entry.handle} · {entry.id} · {entry.status === "confirmed" ? "Confirmada" : "Verificar no X"}</li>)}</ul>
-          </details>}
+          {current.busy && (
+            <Button type="button" variant="ghost" onClick={() => controller.current?.abort()}>
+              Cancelar fila
+            </Button>
+          )}
+          {history.length > 0 && (
+            <details>
+              <summary>Histórico desta sessão ({history.length})</summary>
+              <ul className={styles.list}>
+                {history.map((entry, index) => (
+                  <li className={styles.item} key={index}>
+                    @{entry.handle} · {entry.id} ·{" "}
+                    {entry.status === "confirmed" ? "Confirmada" : "Verificar no X"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <ul className={styles.list}>
             {lists.map((item) => (
               <li className={styles.item} key={item.id}>
                 <div className={styles.itemRow}>
-                  <input type="checkbox" aria-label={"Selecionar " + item.name} checked={selected.includes(item.id)} disabled={current.busy} onChange={(event) => setSelected((previous) => event.target.checked ? [...new Set([...previous, item.id])] : previous.filter((id) => id !== item.id))} />
+                  <input
+                    type="checkbox"
+                    aria-label={"Selecionar " + item.name}
+                    checked={selected.includes(item.id)}
+                    disabled={current.busy}
+                    onChange={(event) =>
+                      setSelected((previous) =>
+                        event.target.checked
+                          ? [...new Set([...previous, item.id])]
+                          : previous.filter((id) => id !== item.id),
+                      )
+                    }
+                  />
                   <a className={styles.listName} href={"/i/lists/" + item.id}>
                     {item.name}
                   </a>
