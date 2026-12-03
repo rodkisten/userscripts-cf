@@ -44,7 +44,11 @@ export async function createUserscript(root, args) {
       "",
       "export default defineScript({",
       "  id: " + JSON.stringify(id) + ",",
-      "  metadata: { name: " + JSON.stringify(id) + ", matches: " + JSON.stringify(matches) + ", unified: false },",
+      "  metadata: { name: " +
+        JSON.stringify(id) +
+        ", matches: " +
+        JSON.stringify(matches) +
+        ", unified: false },",
       setup,
       "});",
       "",
@@ -68,5 +72,7 @@ export async function createUserscript(root, args) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = await createUserscript(root, process.argv.slice(2));
-  console.log("Created src/userscripts/" + result.id + "/" + result.entry + " and registered version " + result.version);
+  console.log(
+    "Created src/userscripts/" + result.id + "/" + result.entry + " and registered version " + result.version,
+  );
 }

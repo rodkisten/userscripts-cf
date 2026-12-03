@@ -11,12 +11,24 @@ describe("Broto scaffold", () => {
     try {
       await fs.mkdir(path.join(root, "src/userscripts"), { recursive: true });
       const registry = path.join(root, "userscripts.versions.json");
-      await fs.writeFile(registry, JSON.stringify({ schemaVersion: 1, scripts: { existing: { version: "2.0.0" } } }));
-      const result = await createUserscript(root, ["create", "demo", "https://x.com/*", "https://twitter.com/*", "--headless"]);
+      await fs.writeFile(
+        registry,
+        JSON.stringify({ schemaVersion: 1, scripts: { existing: { version: "2.0.0" } } }),
+      );
+      const result = await createUserscript(root, [
+        "create",
+        "demo",
+        "https://x.com/*",
+        "https://twitter.com/*",
+        "--headless",
+      ]);
       expect(result.entry).toBe("index.ts");
       const source = await fs.readFile(path.join(root, "src/userscripts/demo/index.ts"), "utf8");
       expect(readSDKManifest(source, "demo").matches).toEqual(["https://x.com/*", "https://twitter.com/*"]);
-      expect(JSON.parse(await fs.readFile(registry, "utf8")).scripts).toEqual({ existing: { version: "2.0.0" }, demo: { version: "0.1.0" } });
+      expect(JSON.parse(await fs.readFile(registry, "utf8")).scripts).toEqual({
+        existing: { version: "2.0.0" },
+        demo: { version: "0.1.0" },
+      });
       await expect(createUserscript(root, ["demo", "https://x.com/*"])).rejects.toThrow("already registered");
       await expect(createUserscript(root, ["bad", "invalid"])).rejects.toThrow("Invalid match pattern");
       expect(await fs.readdir(path.join(root, "src/userscripts"))).toEqual(["demo"]);
