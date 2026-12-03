@@ -102,36 +102,24 @@ function health(
   return { id, label, state, detail };
 }
 
-export function buildDiagnosticHealth(
-  live: readonly RuntimeDiagnosticDetail[],
-): DiagnosticHealthItem[] {
+export function buildDiagnosticHealth(live: readonly RuntimeDiagnosticDetail[]): DiagnosticHealthItem[] {
   const pageFailure = newest(
     live,
     (item) => item.source === "page.error" || item.source === "page.unconfirmed",
   );
-  const pageReady = newest(
-    live,
-    (item) => item.source === "page.boot" || item.source === "page.existing",
-  );
-  const pageEntered = newest(
-    live,
-    (item) => item.source === "page.enter" || item.source === "page.inject",
-  );
+  const pageReady = newest(live, (item) => item.source === "page.boot" || item.source === "page.existing");
+  const pageEntered = newest(live, (item) => item.source === "page.enter" || item.source === "page.inject");
 
   const reactFailure = newest(
     live,
     (item) =>
       item.kind === "error" &&
-      (item.source.startsWith("react.") ||
-        Boolean(item.message?.includes("React mount adapter"))),
+      (item.source.startsWith("react.") || Boolean(item.message?.includes("React mount adapter"))),
   );
   const reactCommit = newest(live, (item) => item.source === "react.commit");
   const reactStarted = newest(
     live,
-    (item) =>
-      item.source === "react.host" ||
-      item.source === "react.root" ||
-      item.source === "react.portal",
+    (item) => item.source === "react.host" || item.source === "react.root" || item.source === "react.portal",
   );
 
   const rodxFailure = newest(
@@ -139,13 +127,9 @@ export function buildDiagnosticHealth(
     (item) =>
       item.kind === "error" &&
       item.script === "rodx-studio" &&
-      (item.source.startsWith("rodx.bootstrap") ||
-        Boolean(item.message?.includes("React mount adapter"))),
+      (item.source.startsWith("rodx.bootstrap") || Boolean(item.message?.includes("React mount adapter"))),
   );
-  const rodxReady = newest(
-    live,
-    (item) => item.script === "rodx-studio" && item.source === "rodx.ready",
-  );
+  const rodxReady = newest(live, (item) => item.script === "rodx-studio" && item.source === "rodx.ready");
   const rodxStarted = newest(live, (item) => item.script === "rodx-studio");
 
   const captureFailure = newest(
