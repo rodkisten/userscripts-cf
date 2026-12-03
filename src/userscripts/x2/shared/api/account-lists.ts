@@ -1,5 +1,5 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
-import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { csrfToken, xSessionHeaders, setClientBearer } from "@/userscripts/x2/shared/api/session.js";
 import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
@@ -22,17 +22,18 @@ export function parseAccountLists(raw: unknown) {
   return [...found.values()];
 }
 
-export async function readAccountLists(http: X2Http, signal: AbortSignal) {
+export async function readAccountLists(http: X2Http, signal: AbortSignal, bootstrapHttp: X2Http = http) {
   const csrf = csrfToken();
   if (!csrf) { throw new Error("Sessão do X indisponível: ct0 ausente."); }
   const bundle = [...document.scripts].map((script) => script.src).find((src) =>
     /^https:\/\/abs\.twimg\.com\/responsive-web\/.*\/main\.[^/]+\.js$/.test(src));
   if (!bundle) { throw new Error("Bundle atual do X não encontrado."); }
-  const source = await http.request(bundle, { signal, transport: "gm", cacheMode: "on", timeoutMs: 30000 });
+  const source = await bootstrapHttp.request(bundle, { signal, transport: "gm", cacheMode: "on", timeoutMs: 30000 });
   if (!source.ok) { throw new Error("Bundle do X: HTTP " + source.status); }
   const code = await source.text();
   const bearer = code.match(/AAAA[A-Za-z0-9%_-]{70,250}/)?.[0];
   if (!bearer) { throw new Error("Credencial pública do cliente X não encontrada."); }
+  setClientBearer(bearer);
   const operation = [...code.matchAll(/queryId:["']([\w-]{8,64})["'],operationName:["']ListsManagementPageTimeline["']/g)][0];
   if (!operation) { throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual."); }
   const context = code.slice(operation.index, (operation.index ?? 0) + 5000);
@@ -50,7 +51,7 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal) {
       headers: { ...xSessionHeaders(csrf), authorization: "Bearer " + bearer } });
     const raw = await response.json().catch(() => null);
     const error = graphqlError(raw);
-    if (!response.ok || error || !raw || !("data" in raw)) { throw new Error(error || "Listas do X: HTTP " + response.status); }
+    if (!response.ok || error || !raw || typeof raw !== "object" || !("data" in raw)) { throw new Error(error || "Listas do X: HTTP " + response.status); }
     for (const list of parseAccountLists(raw)) { lists.set(list.id, list); }
     const next = JSON.stringify(raw).match(/"cursorType":"Bottom","value":"([^"]+)"/)?.[1] ??
       JSON.stringify(raw).match(/"value":"([^"]+)","cursorType":"Bottom"/)?.[1] ?? "";

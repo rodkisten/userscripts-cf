@@ -19,7 +19,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     loading = true;
     state.patch({ listSource: "loading", listError: "" });
     try {
-      const lists = await readAccountLists(http, ctx.signal);
+      const lists = await readAccountLists(http, ctx.signal, ctx.http);
       loaded = true;
       state.patch({ lists, listSource: "api" });
     } catch (error) {

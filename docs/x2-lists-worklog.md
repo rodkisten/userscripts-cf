@@ -54,6 +54,10 @@ Use an origin-wide exclusive Web Lock for the complete mutation batch, when supp
 
 Journal persists bounded per-list entries through runtime storage; writes are blocked until journal hydration finishes. On reload, pending and in-flight records become **uncertain**, never auto-replayed. Resolved history can be cleared without removing uncertain operations. UI links uncertain items to native X members pages for manual review. A pre-write journal update is awaited before each mutation, and confirmed status is awaited after the X response. Added unit tests for restart, deduplication and preservation of unresolved operations. CI pending; previous style check failed.
 
+## Ninth block — API-first account lists
+
+Fetch current X client metadata and authenticated ListsManagementPageTimeline before DOM fallback. Session bearer remains in memory; bootstrap bundle is excluded from full-body inspection to avoid credential disclosure. Surface API errors and allow explicit refresh. Live Safari validation and operation compatibility remain pending. Dock unchanged.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
