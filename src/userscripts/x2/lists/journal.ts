@@ -62,17 +62,24 @@ export function recoverJournal(value: unknown): JournalEntry[] {
   }
   return entries.slice(-limit);
 }
-export function createListJournal(storage: JournalStorage) {
+export function createListJournal(storage: JournalStorage, account?: string | null) {
+  const storageKey = account === undefined ? JOURNAL_KEY : JOURNAL_KEY + "." + account;
+  const assertIdentity = () => {
+    if (account === null) {
+      throw new Error("Conta não identificada; histórico indisponível.");
+    }
+  };
   let entries: JournalEntry[] = [];
   let pending: Promise<void> = Promise.resolve();
   const write = () => {
     const snapshot = entries.map((entry) => ({ ...entry }));
-    pending = pending.catch(() => {}).then(() => storage.set(JOURNAL_KEY, snapshot));
+    pending = pending.catch(() => {}).then(() => storage.set(storageKey, snapshot));
     return pending;
   };
   return {
     async load() {
-      entries = recoverJournal(await storage.get(JOURNAL_KEY, []));
+      assertIdentity();
+      entries = recoverJournal(await storage.get(storageKey, []));
       await write();
       return entries.map((entry) => ({ ...entry }));
     },
@@ -80,6 +87,7 @@ export function createListJournal(storage: JournalStorage) {
       return entries.map((entry) => ({ ...entry }));
     },
     async begin(handle: string, ids: readonly string[]) {
+      assertIdentity();
       if (!HANDLE.test(handle) || ids.some((id) => !LIST_ID.test(id))) {
         throw new Error("Lista ou usuário inválido.");
       }

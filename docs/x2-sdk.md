@@ -15,6 +15,12 @@ Broto owns transport, QueryClient, store, storage and lifecycle. X2 shared modul
 - `shared/api/account-lists.ts` and `shared/api/client.ts` now consume that one discovery path. `ListsManagementPageTimeline` is recognized as a read-only discovered operation even though it does not yet have a static operation definition.
 - The source bundle and bearer are not logged, persisted or emitted into full-body HTTP diagnostics. Account identity and authenticated query cache isolation remain a subsequent security gate.
 
+## Shared operation and mutation adapters
+
+- `createOperationQueries` binds typed registry inputs to the existing Broto query factory and authenticated transport. Infinite observers reuse cursor extraction and entity normalization; repeated cursors stop pagination.
+- `withMutationLease` and `guardedMutation` are shared coordination primitives. Lists consumes them and partitions its journal by account. Legacy unscoped journal is retained but not imported automatically because ownership is unknown.
+- Journal hydration is moved out of render. Full member observer migration and native Timeline/Search/Tweets/Relay interfaces remain separate work.
+
 ## Required next steps
 
 - Query keys now include a numeric twid account hint; reads check identity before and after transport. Lists reloads on detected account change to discard old UI. Verify Safari cookie availability and replace reload with runtime-managed remount when supported. This is not server-verified identity. Journal and mutation isolation remain pending.

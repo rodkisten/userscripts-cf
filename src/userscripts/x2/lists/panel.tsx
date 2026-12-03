@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRuntime } from "@/core/runtime-context-react.js";
 import type { QueryObserver } from "@tanstack/query-core";
 import { useX2Query } from "@/userscripts/x2/shared/query/react.js";
@@ -62,7 +62,10 @@ export function X2Panel({
   const [journalReady, setJournalReady] = useState(false);
   const journalLoading = useRef<Promise<void> | null>(null);
   const readJournal = () => setHistory(journal.entries().slice().reverse());
-  if (!journalLoading.current) {
+  useEffect(() => {
+    if (journalLoading.current) {
+      return;
+    }
     journalLoading.current = journal
       .load()
       .then(() => {
@@ -76,7 +79,7 @@ export function X2Panel({
           setJournalError(String(error));
         }
       });
-  }
+  }, [journal, signal]);
 
   const [memberList, setMemberList] = useState("");
   const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
@@ -142,7 +145,7 @@ export function X2Panel({
           }
         },
         (done, total) => setProgress(`${done}/${total} · @${handle}`),
-        { journal },
+        { journal, assertAccount: queries.account.assert },
       );
       state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {

@@ -1,4 +1,4 @@
-import { QueryObserver, type QueryClient } from "@tanstack/query-core";
+import { InfiniteQueryObserver, QueryObserver, type QueryClient } from "@tanstack/query-core";
 import type { ScriptContext } from "@/core/runtime.js";
 import { createAccountScope } from "@/userscripts/x2/shared/api/account-scope.js";
 
@@ -13,7 +13,7 @@ export function createX2Queries(ctx: ScriptContext) {
   const account = createAccountScope();
   const prefix = ["x2", ctx.id, location.origin, account.id, ++nextScope] as const;
   const key = (operation: string, input: Record<string, unknown>) => [...prefix, operation, input];
-  const options = <T>(
+  const options = <T,>(
     operation: string,
     input: Record<string, unknown>,
     read: (signal: AbortSignal) => Promise<T>,
@@ -44,6 +44,22 @@ export function createX2Queries(ctx: ScriptContext) {
     },
     fetch<T>(operation: string, input: Record<string, unknown>, read: (signal: AbortSignal) => Promise<T>) {
       return client.fetchQuery(options(operation, input, read));
+    },
+    infinite<T>(operation: string, input: Record<string, unknown>, read: (cursor: string | null, signal: AbortSignal) => Promise<{ items: T[]; cursor: string | null }>) {
+      return new InfiniteQueryObserver(client, {
+        queryKey: key(operation, input),
+        initialPageParam: null as string | null,
+        queryFn: async ({ pageParam, signal }) => {
+          account.assert();
+          const result = await read(pageParam, AbortSignal.any([signal, ctx.signal]));
+          account.assert();
+          return result;
+        },
+        getNextPageParam: (last, _pages, _param, params) =>
+          last.cursor && !params.includes(last.cursor) ? last.cursor : undefined,
+        staleTime: 60_000,
+        retry: false,
+      });
     },
     invalidate(operation: string) {
       return client.invalidateQueries({ queryKey: [...prefix, operation] });

@@ -15,7 +15,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
   const queries = createX2Queries(ctx);
-  const journal = createListJournal(ctx.storage);
+  const journal = createListJournal(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
   let fallbackEnabled = false;

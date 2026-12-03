@@ -1,10 +1,12 @@
 import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/lists/api.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import type { ListJournal } from "@/userscripts/x2/lists/journal.js";
+import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
 export interface QueueOptions {
   journal?: ListJournal;
+  assertAccount?: () => void;
 }
 async function executeListQueue(
   http: X2Http,
@@ -43,7 +45,7 @@ async function executeListQueue(
         await journal.update(key, "inflight");
       }
       try {
-        await postAddMember(http, id, handle, signal, userId);
+        await guardedMutation(options.assertAccount ?? (() => {}), signal, () => postAddMember(http, id, handle, signal, userId));
       } catch (error) {
         const message = String(error);
         if (journal && key) {
@@ -73,15 +75,5 @@ async function executeListQueue(
 export async function runListQueue(...args: Parameters<typeof executeListQueue>): Promise<number> {
   const signal = args[3];
   signal.throwIfAborted();
-  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  if (!locks) {
-    return executeListQueue(...args);
-  }
-  return locks.request("x2-list-mutations-v1", { ifAvailable: true }, async (lock) => {
-    if (!lock) {
-      throw new Error("Outra aba está executando uma fila de listas.");
-    }
-    signal.throwIfAborted();
-    return executeListQueue(...args);
-  });
+  return withMutationLease("x2-list-mutations-v1", signal, () => executeListQueue(...args));
 }
