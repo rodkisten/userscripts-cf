@@ -63,6 +63,39 @@ export function X2Panel({
   const [manualHandle, setManualHandle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
+  const [paused, setPaused] = useState(false);
+  const pauseRef = useRef(false);
+  const resumeRef = useRef<(() => void) | null>(null);
+  function togglePause(value: boolean) {
+    pauseRef.current = value;
+    setPaused(value);
+    if (!value) {
+      resumeRef.current?.();
+    }
+  }
+
+  async function waitUntilReady(batchSignal: AbortSignal) {
+    batchSignal.throwIfAborted();
+    if (!pauseRef.current) {
+      return;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const cleanup = () => {
+        batchSignal.removeEventListener("abort", abort);
+        resumeRef.current = null;
+      };
+      const abort = () => {
+        cleanup();
+        reject(batchSignal.reason);
+      };
+      resumeRef.current = () => {
+        cleanup();
+        resolve();
+      };
+      batchSignal.addEventListener("abort", abort, { once: true });
+    });
+  }
   const controller = useRef<AbortController | null>(null);
   const [history, setHistory] = useState<JournalEntry[]>([]);
   const [journalError, setJournalError] = useState("");
@@ -165,6 +198,7 @@ export function X2Panel({
       return;
     }
 
+    togglePause(false);
     state.patch({ busy: true, error: "", message: "" });
     const batch = new AbortController();
     controller.current = batch;
@@ -191,7 +225,7 @@ export function X2Panel({
           }
         },
         (done, total) => setProgress(`${done}/${total} · @${handle}`),
-        { journal, assertAccount: queries.account.assert },
+        { journal, assertAccount: queries.account.assert, waitUntilReady },
       );
       state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
@@ -201,6 +235,7 @@ export function X2Panel({
       signal.removeEventListener("abort", abort);
       controller.current = null;
       if (!signal.aborted) {
+        togglePause(false);
         setProgress("");
         readJournal();
         state.patch({ busy: false });
@@ -264,6 +299,16 @@ export function X2Panel({
             autoCapitalize="none"
           />
 
+          {HANDLE.test(handle) && (
+            <div className={styles.actions}>
+              <Button asChild variant="ghost">
+                <a href={"/" + handle + "/lists/memberships"}>Listas públicas de @{handle} no X</a>
+              </Button>
+              <Button asChild variant="ghost">
+                <a href={"/" + handle}>Abrir perfil</a>
+              </Button>
+            </div>
+          )}
           {current.error && (
             <p role="alert" className={styles.error}>
               {current.error}
@@ -324,9 +369,14 @@ export function X2Panel({
           </div>
           {progress && <p role="status">{progress}</p>}
           {current.busy && (
-            <Button type="button" variant="ghost" onClick={() => controller.current?.abort()}>
-              Cancelar fila
-            </Button>
+            <div className={styles.actions}>
+              <Button type="button" onClick={() => togglePause(!paused)}>
+                {paused ? "Retomar fila" : "Pausar após operação atual"}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => controller.current?.abort()}>
+                Cancelar fila
+              </Button>
+            </div>
           )}
           {journalError && (
             <p role="alert" className={styles.error}>

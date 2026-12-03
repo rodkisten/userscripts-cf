@@ -7,6 +7,7 @@ export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; messag
 export interface QueueOptions {
   journal?: ListJournal;
   assertAccount?: () => void;
+  waitUntilReady?: (signal: AbortSignal) => Promise<void>;
 }
 async function executeListQueue(
   http: X2Http,
@@ -25,6 +26,7 @@ async function executeListQueue(
     return 0;
   }
   signal.throwIfAborted();
+  options.assertAccount?.();
   const journal = options.journal;
   let batch = "";
   let entries: ReadonlyMap<string, string> = new Map();
@@ -36,9 +38,12 @@ async function executeListQueue(
   let done = 0;
   try {
     signal.throwIfAborted();
+    options.assertAccount?.();
     const userId = await resolveUserId(http, handle, signal);
     for (const id of unique) {
+      await options.waitUntilReady?.(signal);
       signal.throwIfAborted();
+      options.assertAccount?.();
       onProgress(done, unique.length);
       const key = entries.get(id);
       if (journal && key) {
