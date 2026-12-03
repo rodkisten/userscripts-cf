@@ -124,7 +124,9 @@ function start(ctx: ScriptContext): () => void {
       };
       const mountProfile = (username: HTMLElement) => {
         if (profileHost?.isConnected && releaseProfile) {
-          if (profileHost.previousElementSibling !== username) username.after(profileHost);
+          if (profileHost.previousElementSibling !== username) {
+            username.after(profileHost);
+          }
           return;
         }
         unmountProfile();
