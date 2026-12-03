@@ -186,7 +186,15 @@ async function processSourceFile(filename, { fix }) {
 
   // TypeScript 7 no longer ships the old compiler API. Babel parses both TS
   // and TSX here; type checking remains the responsibility of `tsc`.
-  const ast = parse(content, { sourceType: "module", plugins: ["typescript", "jsx"] });
+  const plugins = /\.[jt]sx$/.test(filename) ? ["typescript", "jsx"] : ["typescript"];
+  const parseSource = (source) => {
+    try {
+      return parse(source, { sourceType: "module", sourceFilename: filename, plugins });
+    } catch (error) {
+      throw new Error(`${filename}: ${error.message}`, { cause: error });
+    }
+  };
+  const ast = parseSource(content);
   const edits = collectStyleEdits(content, ast);
 
   if (fix && edits.length > 0) {
@@ -208,7 +216,7 @@ async function processSourceFile(filename, { fix }) {
       );
       const next = applyEdits(updated, batch);
       if (next === updated) throw new Error(`Style fix stalled: ${filename}`);
-      const nextAst = parse(next, { sourceType: "module", plugins: ["typescript", "jsx"] });
+      const nextAst = parseSource(next);
       updated = next;
       pending = collectStyleEdits(updated, nextAst);
     }

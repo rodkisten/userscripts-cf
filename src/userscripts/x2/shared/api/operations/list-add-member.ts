@@ -1,6 +1,7 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { NativeRateLimitError, retryDeadline } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 /** Historical ListAddMember operation; supports GraphQL and native REST fallback. */
@@ -49,6 +50,9 @@ export async function postAddMember(
     },
     body,
   });
+  if (response.status === 429) {
+    throw new NativeRateLimitError(retryDeadline(response.headers));
+  }
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);
   if (!response.ok || error) {

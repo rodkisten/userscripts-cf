@@ -49,6 +49,8 @@ describe("X2 architecture boundaries", () => {
     const allowed = {
       index: ["lists/index"],
       "lists/index": [
+        "shared/api/inspect-http",
+        "lists/journal",
         "lists/store",
         "lists/api",
         "lists/panel",
@@ -56,7 +58,11 @@ describe("X2 architecture boundaries", () => {
         "lists/styles.module.css",
         "shared/selectors",
       ],
+      "lists/queue": ["lists/api", "lists/journal"],
+      "lists/journal": ["lists/api"],
       "lists/panel": [
+        "lists/journal",
+        "lists/queue",
         "lists/store",
         "lists/api",
         "lists/primitives",
@@ -67,11 +73,14 @@ describe("X2 architecture boundaries", () => {
       "lists/primitives": ["lists/styles.module.css"],
       "lists/store": [],
       "lists/api": [
+        "shared/api/account-lists",
         "shared/api/types",
         "shared/api/catalog",
         "shared/api/client",
         "shared/api/validators",
         "shared/api/operations/list-add-member",
+        "shared/api/operations/list-members",
+        "shared/api/operations/user-by-screen-name",
       ],
       "shared/selectors": [],
     };

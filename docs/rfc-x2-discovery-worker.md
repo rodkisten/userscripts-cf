@@ -1,0 +1,5 @@
+# RFC: X2 operation discovery worker
+
+Status: Planned / not implemented.
+
+Dedicated Cloudflare Worker for X2 only. Discover public X web bundle operation metadata (operation names, IDs, feature switches and field toggles), validate against an allowlist and publish versioned snapshots. Scheduled refresh, conditional requests, last-known-good snapshot, schema validation, bounded cache, diagnostics and rollback. No account cookies, CSRF tokens, authorization headers, user data or mutation execution on the Worker. All authenticated requests remain local in Broto. Never execute downloaded JavaScript. Restrict upstream hosts and bundle size; expose read-only metadata with cache headers. Client verifies schema and freshness, retains current local discovery and known IDs as fallback. No automatic replay of failed mutations. Deployment, domain, cadence and storage selection require a separate implementation PR. Acceptance: fixture tests, stale snapshot handling, operation rotation, privacy audit and Safari validation.

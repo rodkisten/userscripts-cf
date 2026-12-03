@@ -1,57 +1,130 @@
+import { inspectHttp } from "@/userscripts/x2/shared/api/inspect-http.js";
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
-import { createX2State, type X2List } from "@/userscripts/x2/lists/store.js";
-import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/lists/api.js";
+import type { X2List } from "@/userscripts/x2/lists/store.js";
+import { createX2State } from "@/userscripts/x2/lists/store.js";
+import { listFromHref, profileFromPath, LIST_ID, readAccountLists } from "@/userscripts/x2/lists/api.js";
 import { X2Panel } from "@/userscripts/x2/lists/panel.js";
+import { createWriteBudget } from "@/userscripts/x2/shared/mutations/rate-limit.js";
+import { createListJournal } from "@/userscripts/x2/lists/journal.js";
+import { createListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
-
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
+import { ProfileStrip } from "@/userscripts/x2/lists/profile-strip.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
+import { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
+import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
 
+/** The X2 account lists are remote data, not a second persisted Broto Store. */
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
-  const state = createX2State();
-  ctx.onDispose(state.dispose);
+  const state = createX2State(ctx);
+  const http = inspectHttp(ctx.http);
+  const queries = createX2Queries(ctx);
+  const operations = createOperationQueries(queries, http, ctx.http);
+  const budget = createWriteBudget(ctx.storage, queries.account.id);
+  const journal = createListJournal(ctx.storage, queries.account.id);
+  const preferences = createListPreferences(ctx.storage, queries.account.id);
+  const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
+  const fallback = new Map<string, X2List>();
+  let fallbackEnabled = false;
+  let fallbackRevision = 0;
+  const fallbackListeners = new Set<() => void>();
+  const getFallbackSnapshot = () => fallbackRevision;
+  const subscribeFallback = (listener: () => void) => {
+    fallbackListeners.add(listener);
+    return () => fallbackListeners.delete(listener);
+  };
+  const notifyFallback = () => {
+    fallbackRevision++;
+    for (const listener of fallbackListeners) {
+      listener();
+    }
+  };
+  const fallbackLists = () => [...fallback.values()].slice(-250);
 
   function rememberVisibleLists() {
-    const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
+    if (!fallbackEnabled || ctx.signal.aborted) {
+      return;
+    }
+    let changed = false;
     const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
       if (anchor.closest(selectors.root)) {
         continue;
       }
-
       const id = listFromHref(anchor.href, location.origin);
-      if (!id) {
+      if (!id || !LIST_ID.test(id)) {
         continue;
       }
-
       const candidate =
         anchor.querySelector(selectors.autoText)?.textContent?.trim() || anchor.textContent?.trim() || "";
       const label = candidate
         .split("\n")[0]
         .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
         .trim();
-      const previous = found.get(id);
-      found.set(id, { id, name: label && label.length < 90 ? label : previous?.name || "Lista " + id });
+      if (!label || label.length >= 90 || /^\d+$/.test(label)) {
+        continue;
+      }
+      if (fallback.get(id)?.name !== label) {
+        fallback.set(id, { id, name: label });
+        changed = true;
+      }
     }
     const current = listFromHref(location.href, location.origin);
-    if (current && !found.has(current)) {
+    if (current && !fallback.has(current)) {
       const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
-      found.set(current, { id: current, name: title && title.length < 90 ? title : "Lista " + current });
+      if (title && title.length < 90 && !/^\d+$/.test(title)) {
+        fallback.set(current, { id: current, name: title });
+        changed = true;
+      }
     }
-    const next = [...found.values()].slice(-250);
-    if (JSON.stringify(next) !== JSON.stringify(state.get().lists)) {
-      state.patch({ lists: next });
-      void ctx.storage.set("x2.lists.v1", next).catch(() => {});
+    if (changed) {
+      notifyFallback();
     }
   }
+
+  function syncFallback() {
+    if (ctx.signal.aborted) {
+      return;
+    }
+    const error = observer.getCurrentResult().isError;
+    if (fallbackEnabled === error) {
+      return;
+    }
+    fallbackEnabled = error;
+    fallback.clear();
+    notifyFallback();
+    if (fallbackEnabled) {
+      rememberVisibleLists();
+    }
+  }
+
+  const unsubscribeQuery = observer.subscribe(syncFallback);
+  syncFallback();
+  ctx.onDispose(() => {
+    unsubscribeQuery();
+    fallbackListeners.clear();
+  });
+
+  const refreshLists = () => observer.refetch({ cancelRefetch: true }).then(() => undefined);
 
   ui.mount(
     (portal) => (
       <X2Panel
         state={state}
-        http={ctx.http}
+        http={http}
+        bootstrapHttp={ctx.http}
+        journal={journal}
+        budget={budget}
         signal={ctx.signal}
         portal={portal}
+        listsObserver={observer}
+        fallbackLists={fallbackLists}
+        subscribeFallback={subscribeFallback}
+        getFallbackSnapshot={getFallbackSnapshot}
+        queries={queries}
+        operations={operations}
+        preferences={preferences}
+        onRefresh={refreshLists}
         onNativeLists={() => {
           state.patch({ open: false });
           location.assign("/i/lists");
@@ -60,6 +133,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     ),
     { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" } },
   );
+
   ui.mount(<X2Trigger state={state} />, {
     styles: [css],
     attributes: { "data-x2-root": "trigger" },
@@ -74,7 +148,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       }
     },
   });
-  ui.mount(<X2Trigger state={state} profile />, {
+  ui.mount(<ProfileStrip state={state} queries={queries} http={http} bootstrapHttp={ctx.http} />, {
     styles: [css],
     attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",
@@ -83,29 +157,26 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;
     },
   });
+  let switchingAccount = false;
+  const checkAccount = () => {
+    if (!switchingAccount && queries.account.changed()) {
+      switchingAccount = true;
+      queries.clear();
+      state.patch({ open: false });
+      location.reload();
+    }
+  };
+  const accountTimer = window.setInterval(checkAccount, 1000);
+  ctx.onDispose(() => window.clearInterval(accountTimer));
   watch(() => {
-    rememberVisibleLists();
+    checkAccount();
+    if (fallbackEnabled) {
+      rememberVisibleLists();
+    }
     const handle = profileFromPath(location.pathname);
-    if (handle && !state.get().open && state.get().activeUser !== handle) {
+    const current = state.get();
+    if (handle && !current.open && current.activeUser !== handle) {
       state.patch({ activeUser: handle });
     }
   });
-  void ctx.storage
-    .get("x2.lists.v1", [])
-    .then((saved) => {
-      if (ctx.signal.aborted || !Array.isArray(saved)) {
-        return;
-      }
-
-      const validated = saved.filter((row): row is X2List =>
-        Boolean(
-          row && typeof row === "object" && LIST_ID.test(String(row.id)) && typeof row.name === "string",
-        ),
-      );
-
-      if (validated.length && !state.get().lists.length) {
-        state.patch({ lists: validated.slice(-250) });
-      }
-    })
-    .catch(() => {});
 }

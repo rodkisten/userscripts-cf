@@ -8,6 +8,7 @@ import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
 import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import type { X2Http, XEntity, XOperation } from "@/userscripts/x2/shared/api/types.js";
 import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 export type XQueryOperation = keyof typeof GQL_OPS;
@@ -179,35 +180,8 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
       if (signal.aborted) {
         throw new DOMException("X request aborted", "AbortError");
       }
-      const script = [...document.scripts]
-        .map((node) => node.src)
-        .find((source) => {
-          try {
-            const url = new URL(source);
-            return (
-              url.protocol === "https:" &&
-              url.hostname === "abs.twimg.com" &&
-              url.pathname.startsWith("/responsive-web/") &&
-              /\/main\.[^/]+\.js$/.test(url.pathname)
-            );
-          } catch {
-            return false;
-          }
-        });
-      if (!script) {
-        throw new Error("X main bundle not found on this page");
-      }
-      const response = await http.request(script, {
-        method: "GET",
-        signal,
-        transport: "gm",
-        cacheMode: "on",
-        timeoutMs: 30000,
-      });
-      if (!response.ok) {
-        throw new Error(`X bundle HTTP ${response.status}`);
-      }
-      const found = discoverOperationIds(await response.text());
+      const bootstrap = await getX2Bootstrap(http, signal);
+      const found = bootstrap.ids;
       if (!Object.keys(found).length) {
         throw new Error("No known X operation IDs found");
       }
