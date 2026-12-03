@@ -56,7 +56,7 @@ function start(ctx: ScriptContext): () => void {
   }
   function rememberVisibleLists() {
     const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
-    const nodes = document.querySelectorAll<HTMLAnchorElement>("a[href*='/lists/']");
+    const nodes = Array.from(document.links).filter((anchor) => anchor.href.includes("/lists/"));
     for (const anchor of nodes) {
       if (anchor.closest(EXCLUDE_SELF)) {
         continue;
@@ -159,9 +159,11 @@ function start(ctx: ScriptContext): () => void {
             document.body.append(triggerHost);
           }
           const handle = profileFromPath(location.pathname);
-          const username = document.querySelector<HTMLElement>(
-            "[data-testid='primaryColumn'] [data-testid='UserName']",
-          );
+          const username = handle
+            ? document.querySelector<HTMLElement>(
+                "[data-testid='primaryColumn'] [data-testid='UserName']",
+              )
+            : null;
           if (handle && username && !username.closest("article")) {
             mountProfile(username);
             if (!state.get().open) {
