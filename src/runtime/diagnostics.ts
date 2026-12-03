@@ -110,8 +110,8 @@ export function observeNetworkDiagnostics(
         truncated: Boolean(event.truncated),
       },
     });
-    const owners = Array.isArray(owner) ? owner : owner ? [owner] : ["unknown"];
-    captureDiagnostic(diagnostic, `network.${kind}`, owners.join(","), host);
+    // A page-wide interceptor cannot establish which script initiated a request.
+    captureDiagnostic(diagnostic, `network.${kind}`, "", host);
   };
   const stopFetch = observePageFetch((event) => capture("fetch", event), {
     host,

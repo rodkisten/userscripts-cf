@@ -19,6 +19,10 @@ export default defineScript({
 
 The callable handle returned by `ui.mount()` still disposes the mount. Its `retry()` method explicitly replaces the React portal while retaining the managed shadow host. Use it from an intentional recovery action, not a DOM observer or an automatic error loop. A retry resets component-local React state. Disposed mounts cannot be retried.
 
+## Diagnostic attribution
+
+Global window errors, resource failures, unhandled rejections and page-wide network observations without verified ownership are recorded as `page/global`, with an empty `scripts` array. This means unknown ownership, not proof that the host page caused the error. Explicit script diagnostics retain their owner. Existing historical records are not rewritten.
+
 ## Migration and removal gates
 
 - X2 is the first consumer of both SDK lifecycle and inline metadata. Its old manifest has been removed; all URL patterns, grants, connect hosts and sandbox settings are preserved. Validate its panel, navigation and profile mounts.

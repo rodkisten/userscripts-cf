@@ -139,11 +139,10 @@ export function diagnosticPrelude(target, version, scripts) {
           const first = remoteLastSent.keys().next().value;
           if (first) remoteLastSent.delete(first);
         }
-        const activeScripts = Object.keys(state.scripts);
         const payload = {
           fingerprint: record.fingerprint,
           script: record.script,
-          scripts: record.scripts || activeScripts,
+          scripts: record.scripts || [],
           source: record.source,
           message: String(record.message || "").slice(0, 4000),
           stack: String(record.stack || "").slice(0, 4000),
@@ -554,8 +553,8 @@ export function diagnosticPrelude(target, version, scripts) {
         const nowIso = new Date(nowMs).toISOString();
         const message = redact(error?.message || error || "Unknown error");
         const stack = redact(error?.stack || "");
-        const activeScripts = Object.keys(state.scripts);
-        const scripts = owner ? String(owner).split(",").filter(Boolean) : activeScripts;
+        // Presence on the page is not evidence of responsibility for an error.
+        const scripts = owner ? String(owner).split(",").filter(Boolean) : [];
         const script = scripts.length === 1 ? scripts[0] : scripts.length ? "multiple" : "page/global";
         const firstFrame = stack.split("\n", 2)[1] || "";
         const fingerprint = `${script}|${source}|${message}|${firstFrame}`;
