@@ -69,6 +69,8 @@ export function X2Panel({
   const [manualHandle, setManualHandle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
+  const [followAfterAdd, setFollowAfterAdd] = useState(false);
+  const [disableRepostsAfterAdd, setDisableRepostsAfterAdd] = useState(false);
   const [paused, setPaused] = useState(false);
   const pauseRef = useRef(false);
   const resumeRef = useRef<(() => void) | null>(null);
@@ -270,11 +272,12 @@ export function X2Panel({
             void queries.invalidate("ListMembers");
             void queries.invalidate("ListMemberships");
             void queries.invalidate("account-lists");
+            recordListUse(entry.id);
             setSelected((previous) => previous.filter((value) => value !== entry.id));
           }
         },
         (done, total) => setProgress(`${done}/${total} · @${handle}`),
-        { journal, assertAccount: queries.account.assert, waitUntilReady },
+        { journal, assertAccount: queries.account.assert, waitUntilReady, follow: followAfterAdd, disableReposts: disableRepostsAfterAdd },
       );
       state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
@@ -431,6 +434,11 @@ export function X2Panel({
               Adicionar @{handle || "usuário"} a {selected.length} listas
             </Button>
           </div>
+          <fieldset disabled={current.busy}>
+            <legend>Após adicionar às listas</legend>
+            <label><input type="checkbox" checked={followAfterAdd} onChange={(event) => setFollowAfterAdd(event.target.checked)} /> Seguir @{handle || "usuário"}</label>
+            <label><input type="checkbox" checked={disableRepostsAfterAdd} onChange={(event) => setDisableRepostsAfterAdd(event.target.checked)} /> Desativar reposts</label>
+          </fieldset>
           {progress && <p role="status">{progress}</p>}
           {current.busy && (
             <div className={styles.actions}>

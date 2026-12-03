@@ -1,11 +1,14 @@
 import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/lists/api.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
+import { socialWrite } from "@/userscripts/x2/shared/api/operations/social-write.js";
 import type { ListJournal } from "@/userscripts/x2/lists/journal.js";
 import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
 export interface QueueOptions {
   journal?: ListJournal;
+  follow?: boolean;
+  disableReposts?: boolean;
   assertAccount?: () => void;
   waitUntilReady?: (signal: AbortSignal) => Promise<void>;
 }
@@ -69,6 +72,20 @@ async function executeListQueue(
       done++;
       onEntry({ id, status: "confirmed" });
       onProgress(done, unique.length);
+    }
+    for (const action of ["follow", "disableReposts"] as const) {
+      if (!options[action]) {
+        continue;
+      }
+      await options.waitUntilReady?.(signal);
+      signal.throwIfAborted();
+      try {
+        await guardedMutation(options.assertAccount ?? (() => {}), signal, () =>
+          socialWrite(http, action, handle, signal),
+        );
+      } catch (error) {
+        throw new Error(`${done}/${unique.length} listas confirmadas; ação ${action} não confirmada. Confira no X antes de repetir. ${String(error)}`);
+      }
     }
     return done;
   } finally {

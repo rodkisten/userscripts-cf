@@ -39,6 +39,10 @@ Searchable profile memberships dialog and known-positive membership indicators i
 
 Explicitly confirmed REST removal, follow and disable-reposts actions use inspected transport, account guards and shared mutation lease. No automatic retry. Ranking weights usage by recency with a 14-day half-life. Social actions are standalone, not yet journaled or chained with batch additions; live endpoint validation pending.
 
+## Native batch friendship actions
+
+Explicit opt-in follow and disable-reposts options run once after all list additions succeed, in that order, under the existing mutation lease and account guards. Pause/cancel applies between actions. Confirmed additions contribute to list ranking. Friendship operations use native REST endpoints from legacy; no automatic retry or DOM click. Social action journal and live verification remain pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.
