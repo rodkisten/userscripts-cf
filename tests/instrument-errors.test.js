@@ -33,4 +33,9 @@ describe("AST callback instrumentation", () => {
     expect(result.transformed).toBe(2);
     expect(result.code.match(/__rodGuardCallback\(/g)?.length).toBe(3);
   });
+
+  it("does not wrap callbacks in sources serialized with Function#toString", () => {
+    const source = "/* @rod-diag-serialized */ setTimeout(() => fail(), 1);";
+    expect(instrument(source)).toEqual({ code: source, transformed: 0 });
+  });
 });

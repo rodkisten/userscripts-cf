@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test, afterEach } from "vitest";
 import { Window } from "happy-dom";
-import { matchURL } from "../src/core/match.js";
-import { initializeRodFeatures } from "../src/core/runtime.js";
-import { createRuntime } from "../src/core/runtime-react.tsx";
+import { matchURL } from "@/core/match.js";
+import { initializeRodFeatures } from "@/core/runtime.js";
+import { createRuntime } from "@/core/runtime-react.tsx";
 
 /** @type {Window[]} */
 const activeHosts = [];
@@ -37,6 +37,32 @@ afterEach(async () => {
   while (activeHosts.length > 0) {
     const host = activeHosts.pop();
     await host.happyDOM.abort();
+  }
+});
+
+test("fixed top-layer mode avoids Safari popover promotion churn", async () => {
+  const host = createTestHost("https://x.com/home");
+  const node = host.document.createElement("div");
+  let shows = 0;
+  let hides = 0;
+  node.showPopover = () => shows++;
+  node.hidePopover = () => hides++;
+
+  const { createTopLayer } = await import("@/runtime/react-ui/top-layer.ts");
+  const layer = createTopLayer(host.document, node, { usePopover: false });
+  try {
+    assert.equal(node.isConnected, true);
+    assert.equal(node.hasAttribute("popover"), false);
+    layer.ensure();
+    assert.equal(shows, 0);
+    assert.equal(hides, 0);
+
+    node.remove();
+    assert.equal(node.isConnected, false);
+    layer.ensure();
+    assert.equal(node.isConnected, true, "Dock host must recover when the page removes it");
+  } finally {
+    layer.dispose();
   }
 });
 

@@ -38,6 +38,10 @@ describe("AST catch diagnostics", () => {
   it("preserves directive prologues", () => {
     expect(transform('"use strict"; try { work(); } catch (e) {}')).toMatch(/^"use strict";/);
   });
+
+  it("does not instrument functions serialized into another JavaScript world", () => {
+    expect(transform("/* @rod-diag-serialized */ function bridge() { try { work(); } catch {} }")).toBeNull();
+  });
 });
 
 describe("AST diagnostic aggregation", () => {

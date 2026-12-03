@@ -202,9 +202,38 @@ export function diagnosticPrelude(target, version, scripts) {
                   failed("ACCESS_REDIRECT: capture endpoint requires interactive login");
                   return;
                 }
-                if (response.status >= 200 && response.status < 300) {
-                  state.remoteDelivery = { status: "sent", at: Date.now() };
+                let responseBody = null;
+                try {
+                  responseBody = JSON.parse(String(response.responseText || response.response || ""));
+                } catch {}
+                if (
+                  response.status >= 200 &&
+                  response.status < 300 &&
+                  responseBody &&
+                  responseBody.ok === true
+                ) {
+                  state.remoteDelivery = { status: "sent", at: Date.now(), statusCode: response.status };
                   remoteLastSent.set(record.fingerprint, Date.now());
+                  try {
+                    root.document.dispatchEvent(
+                      new root.CustomEvent(diagnosticEvent, {
+                        detail: Object.freeze({
+                          version: 1,
+                          kind: "lifecycle",
+                          script: record.script,
+                          source: "diagnostics.remote",
+                          message:
+                            "Capture delivered · HTTP " +
+                            response.status +
+                            (responseBody.deduplicated ? " · deduplicated" : ""),
+                          time: new Date().toISOString(),
+                          url: record.url || "",
+                        }),
+                      }),
+                    );
+                  } catch {}
+                } else if (response.status >= 200 && response.status < 300) {
+                  failed("INVALID_RESPONSE: capture endpoint did not acknowledge JSON ok");
                 } else if (response.status >= 500 || response.status === 429) {
                   retry("HTTP " + response.status);
                 } else {
@@ -623,6 +652,27 @@ export function diagnosticPrelude(target, version, scripts) {
         flushDurable();
         send({ type: "capture", record: snapshotRecord });
         notify();
+      } catch {}
+    };
+
+    state.testRemote = () => {
+      try {
+        const nowIso = new Date().toISOString();
+        const activeScripts = Object.keys(state.scripts);
+        sendRemote({
+          fingerprint: "diagnostics.manual-test|" + nowIso,
+          script: "rod-dock",
+          scripts: activeScripts,
+          source: "diagnostics.manual-test",
+          message: "Manual capture transport test",
+          stack: "",
+          count: 1,
+          firstSeen: nowIso,
+          lastSeen: nowIso,
+          url: (root.location?.origin || "") + (root.location?.pathname || ""),
+          request: null,
+          response: null,
+        });
       } catch {}
     };
 

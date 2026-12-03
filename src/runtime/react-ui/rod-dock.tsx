@@ -52,6 +52,16 @@ type DockController = {
   portal: HTMLElement;
 };
 
+type InstalledDock = {
+  host: HTMLElement;
+  setModules(next: DockModule[]): void;
+  setScripts(next: DockScript[]): void;
+  open(): void;
+  close(): void;
+  ensure(): void;
+  dispose(): void;
+};
+
 type RegisterMenu = (caption: string, callback: () => void) => string | number | undefined;
 type UnregisterMenu = (id: string | number) => void;
 
@@ -380,6 +390,15 @@ const css = `
   .checkbox:focus-visible { outline: 2px solid var(--rd-accent-soft); }
 
   .devtools { display: grid; gap: 12px; }
+  .devtools-health { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .devtools-health-card { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--rd-border-subtle); border-radius: 8px; background: var(--rd-bg-surface); }
+  .devtools-health-card > span:last-child { display: grid; min-width: 0; gap: 1px; }
+  .devtools-health-card strong { font-size: 11px; font-weight: 600; }
+  .devtools-health-card small { color: var(--rd-text-secondary); font-size: 10px; line-height: 1.3; overflow-wrap: anywhere; }
+  .devtools-health-dot { flex: none; width: 7px; height: 7px; margin-top: 4px; border-radius: 50%; background: #a1a1aa; }
+  .devtools-health-card[data-state="ok"] .devtools-health-dot { background: #22c55e; }
+  .devtools-health-card[data-state="pending"] .devtools-health-dot { background: #fbbf24; }
+  .devtools-health-card[data-state="error"] .devtools-health-dot { background: #f87171; }
   .devtools-title, .devtools-detail-header, .devtools-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .devtools-title small, .devtools-event-text small, .devtools-muted { color: var(--rd-text-secondary); font-size: 12px; }
   .devtools-filters { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -510,6 +529,24 @@ function DockView({ controller }: { controller: DockController }) {
     return scripts.filter((script) => `${script.name ?? ""} ${script.id}`.toLocaleLowerCase().includes(term));
   }, [scripts, search]);
 
+  const runtimeStatus = useMemo(() => {
+    const states = new Map<string, string>();
+    for (let index = liveDiagnostics.length - 1; index >= 0; index -= 1) {
+      const item = liveDiagnostics[index];
+      if (states.has(item.script)) continue;
+      if (item.kind === "error" && item.source === "module.init") {
+        states.set(item.script, "Falhou");
+      } else if (item.source === "module.ready" || item.source === "rodx.ready") {
+        states.set(item.script, "Ativo");
+      } else if (item.source === "module.init" || item.source === "module.context") {
+        states.set(item.script, "Iniciando");
+      } else if (item.source === "module.dispose") {
+        states.set(item.script, "Parado");
+      }
+    }
+    return states;
+  }, [liveDiagnostics]);
+
   const toggleScript = (id: string, enabled: boolean) => {
     const next = { ...preferences, [id]: { ...preferences[id], enabled } };
     setPreferences(next);
@@ -565,7 +602,11 @@ function DockView({ controller }: { controller: DockController }) {
                   <span className="script-info">
                     {script.name ?? script.id}
                     <small className="script-status">
-                      {!enabled ? "Desativado" : permitted ? "Permitido" : "Fora da página"}
+                      {!enabled
+                        ? "Desativado"
+                        : !permitted
+                          ? "Fora da página"
+                          : (runtimeStatus.get(script.id) ?? "Permitido · sem inicializar")}
                     </small>
                   </span>
                   <Checkbox.Root
@@ -747,33 +788,74 @@ const gmMenu = globalThis as typeof globalThis & {
   GM_registerMenuCommand?: RegisterMenu;
   GM_unregisterMenuCommand?: UnregisterMenu;
   __rodDockCleanup?: () => void;
+  __rodDockInstance?: InstalledDock;
 };
 
 export function installRodDock({
   modules = [],
   scripts = [],
+  label = "R",
   registerMenu = gmMenu.GM_registerMenuCommand,
   mountSharedReact,
 }: {
   modules?: DockModule[];
   scripts?: DockScript[];
+  label?: string;
   registerMenu?: RegisterMenu;
   mountSharedReact: (
     component: ReactElement,
     container: HTMLElement,
   ) => { update: (component: ReactElement) => void; dispose: () => void };
 }) {
-  gmMenu.__rodDockCleanup?.();
-  // Coordinate replacement across isolated userscript execution worlds.
-  for (const previous of document.querySelectorAll<HTMLElement>("[data-rod-dock]")) {
-    previous.dispatchEvent(new Event("rod-dock:dispose"));
-    previous.remove();
+  const owned = gmMenu.__rodDockInstance;
+  if (owned?.host.isConnected) {
+    owned.setModules(modules);
+    owned.setScripts(scripts);
+    owned.ensure();
+    return owned;
+  }
+  if (owned) {
+    owned.dispose();
+  } else {
+    gmMenu.__rodDockCleanup?.();
+  }
+
+  // A separate userscript execution world may already own the document-level Dock.
+  // Never race it by tearing its host down and mounting a second launcher.
+  const foreign = document.querySelector<HTMLElement>("[data-rod-dock]");
+  if (foreign?.isConnected) {
+    const proxy: InstalledDock = {
+      host: foreign,
+      setModules(next) {
+        for (const module of next) {
+          document.dispatchEvent(
+            new CustomEvent("rod-dock:registry", { detail: { type: "register", module } }),
+          );
+        }
+      },
+      setScripts() {},
+      open() {
+        foreign.dispatchEvent(new Event("rod-dock:open"));
+      },
+      close() {
+        foreign.dispatchEvent(new Event("rod-dock:close"));
+      },
+      ensure() {
+        foreign.dispatchEvent(new Event("rod-dock:ensure"));
+      },
+      dispose() {},
+    };
+    proxy.setModules(modules);
+    proxy.ensure();
+    return proxy;
   }
 
   const host = document.createElement("div");
   host.dataset.rodDock = "";
   host.style.cssText = "position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;";
-  const layer = createTopLayer(document, host);
+  // Safari can leave a manual popover visually present but outside reliable hit-testing
+  // after repeated top-layer promotions. The Dock uses a stable fixed host instead.
+  const layer = createTopLayer(document, host, { usePopover: false });
 
   const shadow = host.attachShadow({ mode: "open" });
 
@@ -790,7 +872,7 @@ export function installRodDock({
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.textContent = "R";
+  launcher.textContent = label.slice(0, 4);
   launcher.setAttribute("aria-label", "Abrir Rod Dock");
 
   let savedPosition = NaN;
@@ -912,6 +994,7 @@ export function installRodDock({
   let sharedMount: ReturnType<typeof mountSharedReact> | undefined;
   let disposed = false;
   let currentModules = modules;
+  let currentScripts = scripts;
   let isOpen = false;
 
   const render = () => {
@@ -920,7 +1003,7 @@ export function installRodDock({
       <DockView
         controller={{
           modules: currentModules,
-          scripts,
+          scripts: currentScripts,
           open: isOpen,
           setOpen,
           portal: portalPoint,
@@ -936,6 +1019,7 @@ export function installRodDock({
 
   const setOpen = (next: boolean) => {
     if (disposed) return;
+    layer.ensure();
     isOpen = next;
     launcher.hidden = next;
     if (next) {
@@ -948,6 +1032,11 @@ export function installRodDock({
 
   const setModules = (next: DockModule[]) => {
     currentModules = next;
+    render();
+  };
+
+  const setScripts = (next: DockScript[]) => {
+    currentScripts = next;
     render();
   };
 
@@ -988,8 +1077,15 @@ export function installRodDock({
     ]);
   };
 
+  const onExternalOpen = () => setOpen(true);
+  const onExternalClose = () => setOpen(false);
+  const onExternalEnsure = () => layer.ensure();
+
   document.addEventListener("rod-dock:registry", onRegistration);
   document.addEventListener("rod-dock:menu", onMenu);
+  host.addEventListener("rod-dock:open", onExternalOpen);
+  host.addEventListener("rod-dock:close", onExternalClose);
+  host.addEventListener("rod-dock:ensure", onExternalEnsure);
 
   layer.ensure();
   render();
@@ -1009,6 +1105,9 @@ export function installRodDock({
     document.removeEventListener("rod-diagnostics:event", onDiagnostic);
     document.removeEventListener("rod-dock:registry", onRegistration);
     document.removeEventListener("rod-dock:menu", onMenu);
+    host.removeEventListener("rod-dock:open", onExternalOpen);
+    host.removeEventListener("rod-dock:close", onExternalClose);
+    host.removeEventListener("rod-dock:ensure", onExternalEnsure);
     host.removeEventListener("rod-dock:dispose", dispose);
     sharedMount?.dispose();
     layer.dispose();
@@ -1018,15 +1117,24 @@ export function installRodDock({
     if (gmMenu.__rodDockCleanup === dispose) {
       Reflect.deleteProperty(gmMenu, "__rodDockCleanup");
     }
+    if (gmMenu.__rodDockInstance === instance) {
+      Reflect.deleteProperty(gmMenu, "__rodDockInstance");
+    }
+  };
+
+  const instance: InstalledDock = {
+    host,
+    setModules,
+    setScripts,
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    ensure: () => layer.ensure(),
+    dispose,
   };
 
   host.addEventListener("rod-dock:dispose", dispose, { once: true });
   gmMenu.__rodDockCleanup = dispose;
+  gmMenu.__rodDockInstance = instance;
 
-  return {
-    setModules,
-    open: () => setOpen(true),
-    close: () => setOpen(false),
-    dispose,
-  };
+  return instance;
 }
