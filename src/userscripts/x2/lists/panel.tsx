@@ -165,7 +165,12 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
                   <small className={styles.muted}>#{item.id}</small>
                 </div>
                 <div className={styles.actions}>
-                  <Button type="button" variant="ghost" disabled={reading} onClick={() => void browseMembers(item.id)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={reading}
+                    onClick={() => void browseMembers(item.id)}
+                  >
                     Membros
                   </Button>
                   <Button asChild>
@@ -194,16 +199,28 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             <section aria-label="Membros da lista">
               <div className={styles.head}>
                 <h2 className={styles.title}>Membros ({members.length})</h2>
-                <Button asChild variant="ghost"><a href={"/i/lists/" + memberList + "/members"}>Ver no X</a></Button>
+                <Button asChild variant="ghost">
+                  <a href={"/i/lists/" + memberList + "/members"}>Ver no X</a>
+                </Button>
               </div>
               <p className={styles.muted}>Prévia de até 100 membros.</p>
               {reading && <p role="status">Carregando…</p>}
-              {readError && <p role="alert" className={styles.error}>{readError}</p>}
+              {readError && (
+                <p role="alert" className={styles.error}>
+                  {readError}
+                </p>
+              )}
               {!reading && !readError && !members.length && <p>Nenhum membro retornado.</p>}
               <ul className={styles.list}>
                 {members.map((member) => (
                   <li key={member.id} className={styles.item}>
-                    {member.handle && HANDLE.test(member.handle) ? <a className={styles.listName} href={"/" + member.handle}>@{member.handle}</a> : <span>{member.id}</span>}
+                    {member.handle && HANDLE.test(member.handle) ? (
+                      <a className={styles.listName} href={"/" + member.handle}>
+                        @{member.handle}
+                      </a>
+                    ) : (
+                      <span>{member.id}</span>
+                    )}
                   </li>
                 ))}
               </ul>
