@@ -14,7 +14,11 @@ export function retryDeadline(headers: Headers, now = Date.now()): number {
 
 export class NativeRateLimitError extends Error {
   constructor(readonly until: number) {
-    super("Limite do X atingido. Aguarde até " + new Date(until).toLocaleString() + " e confira a operação antes de repetir.");
+    super(
+      "Limite do X atingido. Aguarde até " +
+        new Date(until).toLocaleString() +
+        " e confira a operação antes de repetir.",
+    );
   }
 }
 
@@ -24,9 +28,16 @@ export function createWriteBudget(storage: JournalStorage, account: string | nul
     if (!account) {
       throw new Error("Conta não identificada.");
     }
-    const raw = await storage.get(key, {}) as { attempts?: unknown; until?: unknown } | null;
+    const raw = (await storage.get(key, {})) as { attempts?: unknown; until?: unknown } | null;
     const now = Date.now();
-    const attempts = Array.isArray(raw?.attempts) ? raw.attempts.filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value > now - DAY && value <= now).sort((a, b) => a - b) : [];
+    const attempts = Array.isArray(raw?.attempts)
+      ? raw.attempts
+          .filter(
+            (value): value is number =>
+              typeof value === "number" && Number.isFinite(value) && value > now - DAY && value <= now,
+          )
+          .sort((a, b) => a - b)
+      : [];
     const until = typeof raw?.until === "number" && Number.isFinite(raw.until) ? raw.until : 0;
     return { attempts, until };
   }
@@ -34,8 +45,14 @@ export function createWriteBudget(storage: JournalStorage, account: string | nul
     async reserve() {
       const ledger = await read();
       const now = Date.now();
-      const hourly = ledger.attempts.filter(value => value > now - HOUR);
-      const until = Math.max(ledger.until, hourly.length >= MAX_WRITES_HOUR ? hourly[hourly.length - MAX_WRITES_HOUR] + HOUR : 0, ledger.attempts.length >= MAX_WRITES_DAY ? ledger.attempts[ledger.attempts.length - MAX_WRITES_DAY] + DAY : 0);
+      const hourly = ledger.attempts.filter((value) => value > now - HOUR);
+      const until = Math.max(
+        ledger.until,
+        hourly.length >= MAX_WRITES_HOUR ? hourly[hourly.length - MAX_WRITES_HOUR] + HOUR : 0,
+        ledger.attempts.length >= MAX_WRITES_DAY
+          ? ledger.attempts[ledger.attempts.length - MAX_WRITES_DAY] + DAY
+          : 0,
+      );
       if (until > now) {
         throw new NativeRateLimitError(until);
       }
