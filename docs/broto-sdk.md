@@ -22,5 +22,8 @@ export default defineScript({
 - Search for `!!! LEGACY COMPATIBILITY` to locate temporary contracts.
 - New scripts: `pnpm broto create example 'https://example.com/*'` generates one SDK entry and registers version 0.1.0. The old `pnpm new` command remains an alias.
 - Static `metadata` in `defineScript` replaces manifest.js for new scripts. The build parses literals without executing browser code. Existing manifest.js takes precedence during migration.
-- Future work: precise static capability analysis and migration of existing manifests. Dock changes are explicitly outside this PR.
+- Capability audit: `build/sdk-runtime-usage.mjs` recognizes inline `setup({ui,ctx})` and imported functions typed with `BrotoScriptContext`. `ui` selects the React root; nested `ctx.*` keeps the required runtime features. Unverifiable or escaped contexts conservatively select the full runtime.
+- Type-only imports/exports are excluded from the runtime dependency graph; they never contribute executable capabilities.
+- !!! LEGACY COMPATIBILITY: preserve the SDK-adapter exclusion from consumer capability analysis until the old runtime contract is removed. It prevents framework internals from masquerading as script features.
+- Future work: measured bundle footprint and migration of existing manifests. Dock changes are explicitly outside this PR.
 - Verify unit tests, typecheck, distribution and real Safari navigation before removing compatibility code.
