@@ -84,7 +84,9 @@ async function executeListQueue(
           socialWrite(http, action, handle, signal),
         );
       } catch (error) {
-        throw new Error(`${done}/${unique.length} listas confirmadas; ação ${action} não confirmada. Confira no X antes de repetir. ${String(error)}`);
+        throw new Error(
+          `${done}/${unique.length} listas confirmadas; ação ${action} não confirmada. Confira no X antes de repetir. ${String(error)}`,
+        );
       }
     }
     return done;
