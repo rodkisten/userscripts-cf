@@ -81,7 +81,7 @@ export interface XPage {
 
 export function createXApi(http: X2Http, signal: AbortSignal) {
   const ids: Partial<Record<XOperationName, string>> = {};
-  const request = <Input,>(operation: XOperation<Input>, input: Input, options: QueryOptions = {}) => {
+  const request = <Input>(operation: XOperation<Input>, input: Input, options: QueryOptions = {}) => {
     return queryX(http, operation.name as XQueryOperation, operation.variables(input), signal, {
       ...options,
       features: { ...operation.features, ...options.features },
