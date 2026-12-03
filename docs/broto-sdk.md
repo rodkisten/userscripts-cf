@@ -25,7 +25,7 @@ Global window errors, resource failures, unhandled rejections and page-wide netw
 
 ## X2 architecture pilot
 
-X2 is isolated from other userscripts. Its current dependency direction is entrypoint → setup → UI/state/API; UI may use state, API and primitives; primitives may use styles. State and API do not import other X2 modules. The AST test in `build/rod-ast.test.mjs` checks this policy for root-level production modules, including literal dynamic imports. New root modules require explicit classification. This pilot does not yet enforce reverse imports from runtime or nested feature directories. Keep the existing layout until the policy has been validated.
+X2 is isolated from other userscripts. Its current dependency direction is entrypoint → setup → UI/state/API; UI may use state, API and primitives; primitives may use styles. State and API do not import other X2 modules. The AST test in `build/rod-ast.test.mjs` checks this policy recursively for production modules, including literal dynamic imports. New modules require explicit classification. Core and runtime cannot import X2. Both relative paths and the @/ alias are normalized. Computed imports and other aliases are not yet covered. Keep the existing layout until the policy has been validated.
 
 ## Migration and removal gates
 

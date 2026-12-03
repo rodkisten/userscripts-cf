@@ -11,6 +11,36 @@ import { transformRodAst, rodAstPlugin } from "./rod-ast.mjs";
 
 const tempDirs = [];
 
+async function* architectureFiles(directory) {
+  for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+    const filename = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      yield* architectureFiles(filename);
+    } else if (/\.[cm]?[jt]sx?$/.test(entry.name) && !/\.(?:test|spec)\./.test(entry.name)) {
+      yield filename;
+    }
+  }
+}
+
+function architectureImports(source, callback) {
+  const visit = (node) => {
+    const spec = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+      ? node.moduleSpecifier
+      : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+        ? node.arguments[0]
+        : undefined;
+    if (spec && ts.isStringLiteralLike(spec)) callback(spec.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+}
+
+function architectureTarget(filename, value) {
+  if (value.startsWith(".")) return path.resolve(path.dirname(filename), value);
+  if (value.startsWith("@/")) return path.resolve("src", value.slice(2));
+  return null;
+}
+
 // Pilot policy: X2 is isolated from other scripts and has an acyclic layer direction.
 describe("X2 architecture boundaries", () => {
   it("keeps dependencies within their declared layer", async () => {
@@ -24,31 +54,39 @@ describe("X2 architecture boundaries", () => {
       api: [],
     };
     const violations = [];
-    for (const file of await fs.readdir(root)) {
-      if (!/\.[jt]sx?$/.test(file) || /\.test\./.test(file)) continue;
-      const layer = file.replace(/\.[jt]sx?$/, "");
+    for await (const filename of architectureFiles(root)) {
+      const file = path.relative(root, filename).replaceAll(path.sep, "/");
+      const layer = file.replace(/\.[cm]?[jt]sx?$/, "");
       if (!Object.hasOwn(allowed, layer)) {
         violations.push("Unclassified X2 file: " + file);
         continue;
       }
-      const source = ts.createSourceFile(file, await fs.readFile(path.join(root, file), "utf8"), ts.ScriptTarget.Latest, true);
-      const visit = (node) => {
-        const spec = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-          ? node.moduleSpecifier
-          : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
-            ? node.arguments[0]
-            : undefined;
-        if (spec && ts.isStringLiteralLike(spec)) {
-          const value = spec.text;
-          if (value.startsWith(".") || value.startsWith("@/userscripts/")) {
-            const target = value.startsWith(".") ? path.resolve(root, value) : path.resolve("src", value.slice(2));
-            const relative = path.relative(root, target).replace(/\\/g, "/").replace(/\.[jt]sx?$/, "");
-            if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
+      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      architectureImports(source, (value) => {
+        const target = architectureTarget(filename, value);
+        if (!target) return;
+        const scriptsRoot = path.resolve("src/userscripts") + path.sep;
+        if (!target.startsWith(scriptsRoot)) return;
+        const relative = path.relative(root, target).replaceAll(path.sep, "/").replace(/\.[cm]?[jt]sx?$/, "");
+        if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
+      });
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("prevents runtime and core from depending on X2", async () => {
+    const violations = [];
+    const root = path.resolve("src/userscripts/x2");
+    for (const directory of ["src/runtime", "src/core"]) {
+      for await (const filename of architectureFiles(directory)) {
+        const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+        architectureImports(source, (value) => {
+          const target = architectureTarget(filename, value);
+          if (target === root || target?.startsWith(root + path.sep)) {
+            violations.push(filename + " -> " + value);
           }
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(source);
+        });
+      }
     }
     expect(violations).toEqual([]);
   });
