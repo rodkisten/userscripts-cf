@@ -169,6 +169,67 @@ describe("createRuntime (runtime-react)", () => {
   // 3. ScriptContext UI (mountReact, style, pageStyle, registerStyles)
   // ==========================================================================
   describe("ScriptContext UI API", () => {
+    it("isolates a failing script portal and permits explicit recovery", async () => {
+      const broken = document.createElement("div");
+      const healthy = document.createElement("div");
+      document.body.append(broken, healthy);
+      let recover: (() => void) | undefined;
+      let attempts = 0;
+
+      function Broken() {
+        attempts++;
+        throw new Error("isolated portal failure");
+      }
+
+      const definitions: ScriptDefinition[] = [
+        {
+          id: "broken-portal",
+          name: "Broken portal",
+          match: "*://*/*",
+          module: {
+            init(ctx) {
+              const dispose = ctx.ui!.mountReact(<Broken />, broken);
+              recover = () => {
+                dispose();
+                ctx.ui!.mountReact(<span>Recovered</span>, broken);
+              };
+            },
+          },
+        },
+        {
+          id: "healthy-portal",
+          name: "Healthy portal",
+          match: "*://*/*",
+          module: {
+            init(ctx) {
+              ctx.ui!.mountReact(<span>Healthy</span>, healthy);
+            },
+          },
+        },
+      ];
+      const runtime = createRuntime(definitions, createMockBridge(), window);
+      try {
+        await runtime.ready;
+        await flushMicrotasks();
+        expect(attempts).toBeGreaterThan(0);
+        expect(broken.textContent).toBe("");
+        expect(healthy.textContent).toBe("Healthy");
+        const failedAttempts = attempts;
+        await flushMicrotasks();
+        expect(attempts).toBe(failedAttempts);
+        expect(recover).toBeTypeOf("function");
+        await act(async () => {
+          recover?.();
+        });
+        expect(broken.textContent).toBe("Recovered");
+        expect(healthy.textContent).toBe("Healthy");
+      } finally {
+        await act(async () => {
+          await runtime.dispose();
+        });
+      }
+    });
+
     it("injeta o ReactScriptContext via RuntimeMount dentro de ctx.ui.mountReact", async () => {
       let capturedScriptId = "";
       let disposePortal: (() => void) | undefined;
