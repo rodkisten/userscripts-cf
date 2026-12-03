@@ -26,6 +26,10 @@ Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto an
 - No legacy imports, one operation per file, explicit confirmation for writes, preserve legacy storage until import.
 - Update this worklog every migration block with tests, remaining gaps and verification.
 
+## Second block — member browsing
+
+Read-only ListMembers integration with incremental results, native profile links, loading/error states and native members-page fallback. Bounded preview (100 members, 10 pages); not a complete export or authoritative count. No mutations or legacy storage changes. HTTP Dock integration remains pending; no live API or CI verification yet.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

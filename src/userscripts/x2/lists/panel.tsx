@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
-import { HANDLE, postAddMember, searchHref } from "@/userscripts/x2/lists/api.js";
+import { HANDLE, postAddMember, readMembers, searchHref } from "@/userscripts/x2/lists/api.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 
@@ -23,6 +23,28 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   const [reposts, setReposts] = useState(true);
   const [manualHandle, setManualHandle] = useState("");
   const [userId, setUserId] = useState("");
+  const [memberList, setMemberList] = useState("");
+  const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState("");
+
+  async function browseMembers(id: string) {
+    if (reading) return;
+    setMemberList(id);
+    setMembers([]);
+    setReadError("");
+    setReading(true);
+    try {
+      for await (const member of readMembers(http, id, signal)) {
+        if (signal.aborted) return;
+        setMembers((previous) => [...previous, { id: member.id, handle: member.handle }]);
+      }
+    } catch (error) {
+      if (!signal.aborted) setReadError(String(error));
+    } finally {
+      if (!signal.aborted) setReading(false);
+    }
+  }
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
   const lists = current.lists.filter((item) =>
     (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()),
@@ -143,6 +165,9 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
                   <small className={styles.muted}>#{item.id}</small>
                 </div>
                 <div className={styles.actions}>
+                  <Button type="button" variant="ghost" disabled={reading} onClick={() => void browseMembers(item.id)}>
+                    Membros
+                  </Button>
                   <Button asChild>
                     <a href={searchHref(item.id, media, reposts)}>
                       <ExternalLink size={13} /> Ver timeline
@@ -165,6 +190,25 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
               </li>
             )}
           </ul>
+          {memberList && (
+            <section aria-label="Membros da lista">
+              <div className={styles.head}>
+                <h2 className={styles.title}>Membros ({members.length})</h2>
+                <Button asChild variant="ghost"><a href={"/i/lists/" + memberList + "/members"}>Ver no X</a></Button>
+              </div>
+              <p className={styles.muted}>Prévia de até 100 membros.</p>
+              {reading && <p role="status">Carregando…</p>}
+              {readError && <p role="alert" className={styles.error}>{readError}</p>}
+              {!reading && !readError && !members.length && <p>Nenhum membro retornado.</p>}
+              <ul className={styles.list}>
+                {members.map((member) => (
+                  <li key={member.id} className={styles.item}>
+                    {member.handle && HANDLE.test(member.handle) ? <a className={styles.listName} href={"/" + member.handle}>@{member.handle}</a> : <span>{member.id}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

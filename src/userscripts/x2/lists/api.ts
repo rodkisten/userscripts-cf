@@ -1,5 +1,13 @@
 /** Native X list operations, isolated from RodX and deliberately fail-closed. */
 import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
+import { createXApi } from "@/userscripts/x2/shared/api/client.js";
+import { operation as listMembers } from "@/userscripts/x2/shared/api/operations/list-members.js";
+import type { X2Http, XEntity } from "@/userscripts/x2/shared/api/types.js";
+
+export async function* readMembers(http: X2Http, listId: string, signal: AbortSignal): AsyncGenerator<XEntity> {
+  if (!LIST_ID.test(listId)) throw new Error("ID de lista inválido.");
+  yield* createXApi(http, signal).items(listMembers, { listId, count: 20 }, "user", { limit: 100, maxPages: 10 });
+}
 export type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 export {
   GQL_OPS,
