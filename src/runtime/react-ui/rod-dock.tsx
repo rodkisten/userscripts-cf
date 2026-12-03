@@ -519,6 +519,24 @@ function DockView({ controller }: { controller: DockController }) {
     return scripts.filter((script) => `${script.name ?? ""} ${script.id}`.toLocaleLowerCase().includes(term));
   }, [scripts, search]);
 
+  const runtimeStatus = useMemo(() => {
+    const states = new Map<string, string>();
+    for (let index = liveDiagnostics.length - 1; index >= 0; index -= 1) {
+      const item = liveDiagnostics[index];
+      if (states.has(item.script)) continue;
+      if (item.kind === "error" && item.source === "module.init") {
+        states.set(item.script, "Falhou");
+      } else if (item.source === "module.ready" || item.source === "rodx.ready") {
+        states.set(item.script, "Ativo");
+      } else if (item.source === "module.init" || item.source === "module.context") {
+        states.set(item.script, "Iniciando");
+      } else if (item.source === "module.dispose") {
+        states.set(item.script, "Parado");
+      }
+    }
+    return states;
+  }, [liveDiagnostics]);
+
   const toggleScript = (id: string, enabled: boolean) => {
     const next = { ...preferences, [id]: { ...preferences[id], enabled } };
     setPreferences(next);
@@ -574,7 +592,11 @@ function DockView({ controller }: { controller: DockController }) {
                   <span className="script-info">
                     {script.name ?? script.id}
                     <small className="script-status">
-                      {!enabled ? "Desativado" : permitted ? "Permitido" : "Fora da página"}
+                      {!enabled
+                        ? "Desativado"
+                        : !permitted
+                          ? "Fora da página"
+                          : runtimeStatus.get(script.id) ?? "Permitido · sem inicializar"}
                     </small>
                   </span>
                   <Checkbox.Root
