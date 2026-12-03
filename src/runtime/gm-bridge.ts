@@ -94,6 +94,15 @@ export function createGMBridge(host: Window & typeof globalThis = window, module
 
   const modern = new Proxy(targetGM, {
     get(target: Record<string, unknown>, property: string | symbol, receiver: unknown): unknown {
+      const descriptor = Reflect.getOwnPropertyDescriptor(target, property);
+      if (descriptor && !descriptor.configurable) {
+        if ("value" in descriptor && !descriptor.writable) {
+          return descriptor.value;
+        }
+        if ("get" in descriptor && descriptor.get === undefined) {
+          return undefined;
+        }
+      }
       if (property === "registerMenuCommand") {
         return (label: string, callback: MenuCommandCallback, options?: MenuCommandOptions) =>
           register(

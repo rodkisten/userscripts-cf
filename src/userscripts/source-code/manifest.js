@@ -2,7 +2,8 @@
 export default {
   enabled: true,
   name: "Pretty Source",
-  matches: ["https://**/*",],
+  world: "sandbox",
+  matches: ["https://**/*"],
   grants: [],
   tags: ["devtools"],
 };

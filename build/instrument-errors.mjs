@@ -6,6 +6,7 @@ import { parse } from "acorn";
  * so removeEventListener retains its original identity.
  */
 export function instrumentErrorCallbacks(code, id, { root = process.cwd() } = {}) {
+  if (code.includes("@rod-diag-serialized")) return { code, transformed: 0 };
   let ast;
   try {
     ast = parse(code, { ecmaVersion: "latest", sourceType: "module", allowHashBang: true });
