@@ -1,11 +1,11 @@
-import { useSyncExternalStore } from "react";
+import { useRuntime } from "@/core/runtime-context-react.js";
 import { ListPlus, List } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button } from "@/userscripts/x2/lists/primitives.js";
 
 export function X2Trigger({ state, profile = false }: { state: X2State; profile?: boolean }) {
-  useSyncExternalStore(state.subscribe, state.snapshot);
+  useRuntime("x2");
   return (
     <Button
       className={styles.trigger}

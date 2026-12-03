@@ -1,4 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
+import { useRuntime } from "@/core/runtime-context-react.js";
+import type { QueryObserver } from "@tanstack/query-core";
+import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { type ListJournal, type JournalEntry } from "@/userscripts/x2/lists/journal.js";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
@@ -15,13 +18,26 @@ interface Props {
   journal: ListJournal;
   signal: AbortSignal;
   portal: ShadowRoot;
+  listsObserver: QueryObserver<X2List[]>;
+  fallbackLists(): X2List[];
+  subscribeFallback(listener: () => void): () => void;
+  getFallbackSnapshot(): number;
   onNativeLists(): void;
   onRefresh(): Promise<void>;
 }
 
-export function X2Panel({ state, http, journal, signal, portal, onNativeLists, onRefresh }: Props) {
-  useSyncExternalStore(state.subscribe, state.snapshot);
+export function X2Panel({ state, http, journal, signal, portal, listsObserver, fallbackLists, subscribeFallback, getFallbackSnapshot, onNativeLists, onRefresh }: Props) {
+  // RuntimeProvider owns subscription and disposal. No X2-specific store subscriber bridge.
+  useRuntime("x2");
   const current = state.get();
+  const query = useSyncExternalStore(
+    (notify) => listsObserver.subscribe(notify),
+    () => listsObserver.getCurrentResult(),
+    () => listsObserver.getCurrentResult(),
+  );
+  useSyncExternalStore(subscribeFallback, getFallbackSnapshot, getFallbackSnapshot);
+  const listsSource = query.isError ? "dom" : "api";
+  const accountLists = query.isError ? fallbackLists() : (query.data ?? []);
   const [filter, setFilter] = useState("");
   const [media, setMedia] = useState<"all" | "video" | "media">("all");
   const [reposts, setReposts] = useState(true);
@@ -73,7 +89,7 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists, o
     }
   }
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
-  const lists = current.lists.filter((item) =>
+  const lists = accountLists.filter((item) =>
     (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()),
   );
 
@@ -134,19 +150,19 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists, o
             </Dialog.Close>
           </div>
           <Dialog.Description id="x2-help" className={styles.muted}>
-            {current.listSource === "loading"
+            {query.isPending
               ? "Carregando listas da sua conta…"
-              : `${current.lists.length} listas · ${current.listSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
+              : `${accountLists.length} listas · ${listsSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
           </Dialog.Description>
-          {current.listError && (
+          {query.error && (
             <p role="alert" className={styles.error}>
-              {current.listError}
+              {String(query.error)}
             </p>
           )}
           <div className={styles.actions}>
             <Button
               type="button"
-              disabled={current.listSource === "loading"}
+              disabled={query.isFetching}
               onClick={() => void onRefresh()}
             >
               Atualizar listas
@@ -340,7 +356,9 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists, o
             ))}
             {!lists.length && (
               <li className={styles.muted}>
-                Abra a página de listas do X. O X2 registra as listas visíveis automaticamente.
+                {query.isError
+                  ? "A API falhou. Abra a página de listas do X para tentar o fallback DOM parcial."
+                  : "A API do X não retornou listas para esta conta."}
               </li>
             )}
           </ul>

@@ -32,6 +32,8 @@
 
 - [ ] **2026-12-03 · Broto architecture audit / X2 correction:** Documented verified HTTP, QueryClient, owner-scoped store and RodStorage contracts in [broto-guidelines.md](broto-guidelines.md); mandatory AGENTS gate added. X2 query migration, persistence safety, shared interception and Safari verification remain open. Documentation-only block; no runtime/AST contract changes.
 
+- [ ] **2026-12-03 · X2 QueryClient migration:** Replaced manual list HTTP loading/cache/error store with runtime-owned TanStack QueryObserver. DOM-only fallback is transient and activated only after API error; successful empty API result remains authoritative. React reads owner-scoped Broto presentation store via useRuntime. Storage still persists mutation journal, not remote list snapshots. Runtime/AST contract unchanged. Typecheck, build, CI and Safari verification pending.
+
 ## PR preview deployment
 
 PR preview workflow now builds numbered installers and deploys each PR to an isolated Cloudflare Pages branch (`pr-<number>`). It requires repository variable `USERSCRIPTS_PREVIEW_PAGES_PROJECT` and secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The PR comment receives the actual Cloudflare `*.pages.dev` URL only after a successful HTTP verification. The custom `userscripts.preview.migos.club/<number>/` path remains a separate routing task; preview cleanup after merge is not yet implemented.
