@@ -10,6 +10,9 @@ import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import { readProfileMemberships } from "@/userscripts/x2/shared/api/operations/list-memberships.js";
+import { socialWrite, type SocialAction } from "@/userscripts/x2/shared/api/operations/social-write.js";
+import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
+import { listScore } from "@/userscripts/x2/lists/preferences.js";
 import { ListBrowser } from "@/userscripts/x2/lists/browser.js";
 import type { createListPreferences, ListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
@@ -201,14 +204,37 @@ export function X2Panel({
     () => membershipObserver.getCurrentResult(),
   );
   const membershipIds = new Set(membershipResult.data?.items.map((item) => item.id) ?? []);
+  const rankTime = Date.now();
   const lists = accountLists
     .filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()))
     .sort(
       (a, b) =>
-        (prefs[b.id]?.uses ?? 0) - (prefs[a.id]?.uses ?? 0) ||
+        listScore(prefs[b.id], rankTime) - listScore(prefs[a.id], rankTime) ||
         (prefs[b.id]?.lastUsed ?? 0) - (prefs[a.id]?.lastUsed ?? 0) ||
         a.name.localeCompare(b.name),
     );
+
+  const [pendingAction, setPendingAction] = useState<{ action: SocialAction; handle: string; listId: string; label: string } | null>(null);
+  async function confirmSocialAction() {
+    if (!pendingAction || state.get().busy || pendingAction.handle !== handle) {
+      return;
+    }
+    const task = pendingAction;
+    setPendingAction(null);
+    state.patch({ busy: true, error: "", message: "" });
+    try {
+      await withMutationLease("x2-list-mutations-v1", signal, () =>
+        guardedMutation(queries.account.assert, signal, () => socialWrite(http, task.action, task.handle, signal, task.listId)),
+      );
+      void queries.invalidate("ListMemberships");
+      void queries.invalidate("ListMembers");
+      state.patch({ message: "Solicitação concluída: " + task.label });
+    } catch (error) {
+      state.patch({ error: String(error) + " Confira no X antes de repetir." });
+    } finally {
+      state.patch({ busy: false });
+    }
+  }
 
   async function add(...ids: string[]) {
     if (!HANDLE.test(handle)) {
@@ -330,6 +356,21 @@ export function X2Panel({
               <Button asChild variant="ghost">
                 <a href={"/" + handle}>Abrir perfil</a>
               </Button>
+            </div>
+          )}
+          {HANDLE.test(handle) && (
+            <div className={styles.actions}>
+              <Button type="button" disabled={current.busy} onClick={() => setPendingAction({ action: "follow", handle, listId: "", label: "Seguir @" + handle })}>Seguir usuário</Button>
+              <Button type="button" disabled={current.busy} onClick={() => setPendingAction({ action: "disableReposts", handle, listId: "", label: "Desativar reposts de @" + handle })}>Desativar reposts</Button>
+            </div>
+          )}
+          {pendingAction && pendingAction.handle === handle && (
+            <div role="group" aria-label="Confirmar alteração" className={styles.item}>
+              <strong>{pendingAction.label}?</strong>
+              <div className={styles.actions}>
+                <Button type="button" disabled={current.busy} onClick={() => void confirmSocialAction()}>Confirmar</Button>
+                <Button type="button" onClick={() => setPendingAction(null)}>Cancelar</Button>
+              </div>
             </div>
           )}
           {current.error && (
@@ -511,6 +552,9 @@ export function X2Panel({
                   >
                     <ListPlus size={14} /> {current.busy ? "Enviando…" : "Adicionar usuário"}
                   </Button>
+                  {membershipIds.has(item.id) && (
+                    <Button type="button" disabled={current.busy} onClick={() => setPendingAction({ action: "remove", handle, listId: item.id, label: "Remover @" + handle + " de " + item.name })}>Remover usuário</Button>
+                  )}
                 </div>
               </li>
             ))}

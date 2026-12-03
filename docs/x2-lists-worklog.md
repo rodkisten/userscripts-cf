@@ -35,6 +35,10 @@ Profile strip replaces the previous profile trigger. GraphQL ListMemberships is 
 
 Searchable profile memberships dialog and known-positive membership indicators in the picker. Known memberships are excluded from add requests; absence is not proof of non-membership. Shared account/profile query keys and raw bootstrap transport. Live validation pending.
 
+## Social actions and ranking
+
+Explicitly confirmed REST removal, follow and disable-reposts actions use inspected transport, account guards and shared mutation lease. No automatic retry. Ranking weights usage by recency with a 14-day half-life. Social actions are standalone, not yet journaled or chained with batch additions; live endpoint validation pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

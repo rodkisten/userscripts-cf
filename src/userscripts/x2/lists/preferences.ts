@@ -35,6 +35,14 @@ function validate(raw: unknown): ListPreferences {
   return result;
 }
 
+/** Recent usage outweighs older usage; 14-day half-life. */
+export function listScore(entry: ListPreferences[string] | undefined, now = Date.now()): number {
+  if (!entry?.lastUsed) {
+    return 0;
+  }
+  return entry.uses * Math.pow(0.5, Math.max(0, now - entry.lastUsed) / (14 * 86400000));
+}
+
 export function createListPreferences(storage: JournalStorage, account: string | null) {
   const key = account ? "x2.lists.preferences.v1." + account : "";
   const assertAccount = () => {
