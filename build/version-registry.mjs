@@ -38,9 +38,26 @@ export async function loadVersionRegistry(root, definitions) {
   return registry;
 }
 
+/** Keep the release version while making each CI build detectable by userscript managers.
+ * Run ID and attempt are shared by all matrix workers and the merge job.
+ */
+export function publicationVersion(base, env = process.env) {
+  const run = env.GITHUB_RUN_ID;
+  const attempt = env.GITHUB_RUN_ATTEMPT || "1";
+  if (!run) {
+    return base;
+  }
+  if (!/^\d+$/.test(run) || !/^\d+$/.test(attempt)) {
+    throw new Error("Invalid CI publication version");
+  }
+  return `${base}.${run}.${attempt}`;
+}
+
 export function versionForTarget(targetId, packageVersion, registry) {
-  if (targetId === "standalone" || targetId === "unified") return packageVersion;
-  return registry.scripts[targetId].version;
+  const base = targetId === "standalone" || targetId === "unified"
+    ? packageVersion
+    : registry.scripts[targetId].version;
+  return publicationVersion(base);
 }
 
 export function bundleInventory(target, registry, commit) {
