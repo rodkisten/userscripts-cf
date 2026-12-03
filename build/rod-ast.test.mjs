@@ -57,7 +57,9 @@ describe("X2 architecture boundaries", () => {
         "lists/styles.module.css",
         "shared/selectors",
       ],
+      "lists/queue": ["lists/api"],
       "lists/panel": [
+        "lists/queue",
         "lists/store",
         "lists/api",
         "lists/primitives",

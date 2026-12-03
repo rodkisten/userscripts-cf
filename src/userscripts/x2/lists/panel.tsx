@@ -1,9 +1,10 @@
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
-import { HANDLE, postAddMember, readMembers, resolveUserId, searchHref } from "@/userscripts/x2/lists/api.js";
+import { HANDLE, readMembers, searchHref } from "@/userscripts/x2/lists/api.js";
+import { runListQueue, type QueueEntry } from "@/userscripts/x2/lists/queue.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 
@@ -24,6 +25,8 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   const [manualHandle, setManualHandle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  const [history, setHistory] = useState<(QueueEntry & { handle: string; time: number })[]>([]);
 
   const [memberList, setMemberList] = useState("");
   const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
@@ -62,28 +65,25 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     }
 
     state.patch({ busy: true, error: "", message: "" });
+    const batch = new AbortController();
+    controller.current = batch;
+    const abort = () => batch.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
     try {
-      const userId = await resolveUserId(http, handle, signal);
-      if (signal.aborted) return;
-      const unique = [...new Set(ids)];
-      let completed = 0;
-      for (const id of unique) {
+      const completed = await runListQueue(http, handle, ids, batch.signal, (entry) => {
         if (signal.aborted) return;
-        setProgress(`${completed}/${unique.length} · @${handle}`);
-        try {
-          await postAddMember(http, id, handle, signal, userId);
-        } catch (error) {
-          throw new Error(`${completed}/${unique.length} confirmadas; fila interrompida na lista ${id}: ${String(error)}`);
-        }
-        completed++;
-        setSelected((previous) => previous.filter((value) => value !== id));
-      }
-      state.patch({ message: `${completed}/${unique.length} solicitações confirmadas pelo X para @${handle}.`, busy: false });
+        setHistory((previous) => [{ ...entry, handle, time: Date.now() }, ...previous].slice(0, 100));
+        if (entry.status === "confirmed") setSelected((previous) => previous.filter((value) => value !== entry.id));
+      }, (done, total) => setProgress(`${done}/${total} · @${handle}`));
+      state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       state.patch({ error: message, busy: false });
     } finally {
-      if (!signal.aborted) setProgress("");
+      signal.removeEventListener("abort", abort);
+      controller.current = null;
+      if (!signal.aborted) { setProgress(""); state.patch({ busy: false }); }
     }
   }
   return (
@@ -170,6 +170,10 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             <Button type="button" disabled={current.busy || !selected.length || !HANDLE.test(handle)} onClick={() => void add(...selected)}>Adicionar @{handle || "usuário"} a {selected.length} listas</Button>
           </div>
           {progress && <p role="status">{progress}</p>}
+          {current.busy && <Button type="button" variant="ghost" onClick={() => controller.current?.abort()}>Cancelar fila</Button>}
+          {history.length > 0 && <details><summary>Histórico desta sessão ({history.length})</summary>
+            <ul className={styles.list}>{history.map((entry, index) => <li className={styles.item} key={index}>@{entry.handle} · {entry.id} · {entry.status === "confirmed" ? "Confirmada" : "Verificar no X"}</li>)}</ul>
+          </details>}
           <ul className={styles.list}>
             {lists.map((item) => (
               <li className={styles.item} key={item.id}>

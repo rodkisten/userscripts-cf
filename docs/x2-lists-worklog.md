@@ -42,6 +42,10 @@ Quick picker resolves the selected handle through UserByScreenName before ListAd
 
 Explicit selection of individual or all visible lists, clear selection, sequential writes with one identity lookup per batch, deduplicated IDs and progress. Stop on first failure; confirmed items are removed from selection, unconfirmed items remain. No automatic retry, persistent queue, cross-tab lease or rate-limit recovery yet. CI/live verification pending.
 
+## Sixth block — queue service
+
+Extracted sequential queue, cancellation linked to runtime lifetime, bounded in-memory history (100 entries), uncertain mutation outcomes explicitly marked for manual verification. Added deduplication and cancellation unit tests. Stops on any HTTP failure including rate limits; no automatic retries, persistent storage or cross-tab lease. CI pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
