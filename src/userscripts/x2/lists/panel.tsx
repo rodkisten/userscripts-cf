@@ -88,6 +88,8 @@ export function X2Panel({
       });
   }, [journal, signal]);
 
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
   const [prefs, setPrefs] = useState<ListPreferences>({});
   const [prefsReady, setPrefsReady] = useState(false);
   const prefsRef = useRef<ListPreferences>({});
@@ -95,7 +97,7 @@ export function X2Panel({
 
   useEffect(() => {
     let active = true;
-    void preferences
+    void preferencesRef.current
       .load()
       .then((value) => {
         if (active && !signal.aborted) {
@@ -112,7 +114,7 @@ export function X2Panel({
     return () => {
       active = false;
     };
-  }, [preferences, signal, state]);
+  }, [signal, state]);
 
   function recordListUse(id: string, preset?: { media: typeof media; reposts: boolean }) {
     if (!prefsReady || signal.aborted) {
