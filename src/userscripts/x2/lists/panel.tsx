@@ -134,11 +134,23 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists, o
             </Dialog.Close>
           </div>
           <Dialog.Description id="x2-help" className={styles.muted}>
-            {current.listSource === "loading" ? "Carregando listas da sua conta…" : `${current.lists.length} listas · ${current.listSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
+            {current.listSource === "loading"
+              ? "Carregando listas da sua conta…"
+              : `${current.lists.length} listas · ${current.listSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
           </Dialog.Description>
-          {current.listError && <p role="alert" className={styles.error}>{current.listError}</p>}
+          {current.listError && (
+            <p role="alert" className={styles.error}>
+              {current.listError}
+            </p>
+          )}
           <div className={styles.actions}>
-            <Button type="button" disabled={current.listSource === "loading"} onClick={() => void onRefresh()}>Atualizar listas</Button>
+            <Button
+              type="button"
+              disabled={current.listSource === "loading"}
+              onClick={() => void onRefresh()}
+            >
+              Atualizar listas
+            </Button>
             <Button type="button" onClick={onNativeLists}>
               Abrir listas do X
             </Button>

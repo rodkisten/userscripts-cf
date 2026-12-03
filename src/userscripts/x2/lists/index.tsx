@@ -15,7 +15,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   let loading = false;
   let loaded = false;
   async function refreshLists() {
-    if (loading || ctx.signal.aborted) { return; }
+    if (loading || ctx.signal.aborted) {
+      return;
+    }
     loading = true;
     state.patch({ listSource: "loading", listError: "" });
     try {
@@ -36,7 +38,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   ctx.onDispose(state.dispose);
 
   function rememberVisibleLists() {
-    if (loaded || loading) { return; }
+    if (loaded || loading) {
+      return;
+    }
     const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
     const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
@@ -58,12 +62,16 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       const previous = found.get(id);
       if (label && label.length < 90 && !/^\d+$/.test(label)) {
         found.set(id, { id, name: label });
-      } else if (previous) { found.set(id, previous); }
+      } else if (previous) {
+        found.set(id, previous);
+      }
     }
     const current = listFromHref(location.href, location.origin);
     if (current && !found.has(current)) {
       const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
-      if (title && title.length < 90 && !/^\d+$/.test(title)) { found.set(current, { id: current, name: title }); }
+      if (title && title.length < 90 && !/^\d+$/.test(title)) {
+        found.set(current, { id: current, name: title });
+      }
     }
     const next = [...found.values()].slice(-250);
     if (JSON.stringify(next) !== JSON.stringify(state.get().lists)) {
@@ -113,7 +121,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     },
   });
   watch(() => {
-    if (state.get().listSource === "dom") { rememberVisibleLists(); }
+    if (state.get().listSource === "dom") {
+      rememberVisibleLists();
+    }
     const handle = profileFromPath(location.pathname);
     if (handle && !state.get().open && state.get().activeUser !== handle) {
       state.patch({ activeUser: handle });
