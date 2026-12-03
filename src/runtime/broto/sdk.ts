@@ -98,6 +98,7 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     const shadow = host.attachShadow({ mode: "open" });
     const releaseStyles = registerShadowStyles(shadow, options.styles ?? []);
     const container = document.createElement("div");
+    container.setAttribute("data-broto-managed-mount", "");
     shadow.append(container);
     let releaseReact: Cleanup | undefined;
     const stop = watch(() => {

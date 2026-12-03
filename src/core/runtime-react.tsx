@@ -388,6 +388,7 @@ export function createRuntime(
                 target: mountPoint,
                 node: <MountProbe onCommit={onCommit}>{component}</MountProbe>,
                 context: getContext(),
+                retainOnDetach: !owned && !isShadowRoot(mountPoint) && mountPoint.hasAttribute("data-broto-managed-mount"),
               });
               onDispose(dispose);
             } catch (error) {

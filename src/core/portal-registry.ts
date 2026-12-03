@@ -37,6 +37,8 @@ export interface PortalEntry<TNode = unknown, TContext = unknown> {
   readonly context?: TContext;
   /** Once connected, a later detach means this portal is no longer owned by a live host. */
   readonly wasConnected: boolean;
+  /** SDK-managed hosts are recovered by their owner, not pruned by the registry. */
+  readonly retainOnDetach?: boolean;
 }
 
 export type NewPortalEntry<TNode = unknown, TContext = unknown> = Omit<
@@ -131,6 +133,10 @@ export function createPortalRegistry<TNode = unknown, TContext = unknown>(): Por
             entries.set(id, { ...entry, wasConnected: true });
             stateMutated = true;
           }
+          continue;
+        }
+
+        if (entry.retainOnDetach) {
           continue;
         }
 
