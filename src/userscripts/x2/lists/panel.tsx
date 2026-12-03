@@ -258,7 +258,7 @@ export function X2Panel({
     } catch (error) {
       state.patch({ error: String(error) + " Confira no X antes de repetir." });
     } finally {
-      setBudgetRevision(value => value + 1);
+      setBudgetRevision((value) => value + 1);
       readJournal();
       state.patch({ busy: false });
     }
@@ -323,7 +323,7 @@ export function X2Panel({
         togglePause(false);
         setProgress("");
         readJournal();
-        setBudgetRevision(value => value + 1);
+        setBudgetRevision((value) => value + 1);
         state.patch({ busy: false });
       }
     }
@@ -349,7 +349,15 @@ export function X2Panel({
               {String(query.error)}
             </p>
           )}
-          <RateLimitPanel budget={budget} open={current.open} busy={current.busy} paused={paused} progress={progress} signal={signal} revision={budgetRevision} />
+          <RateLimitPanel
+            budget={budget}
+            open={current.open}
+            busy={current.busy}
+            paused={paused}
+            progress={progress}
+            signal={signal}
+            revision={budgetRevision}
+          />
           <div className={styles.actions}>
             <Button type="button" disabled={query.isFetching} onClick={() => void onRefresh()}>
               Atualizar listas

@@ -44,9 +44,10 @@ export function createWriteBudget(storage: JournalStorage, account: string | nul
   return {
     async status(now = Date.now()) {
       const ledger = await read();
-      const hourly = ledger.attempts.filter(value => value > now - HOUR);
-      const daily = ledger.attempts.filter(value => value > now - DAY);
-      const hourlyUntil = hourly.length >= MAX_WRITES_HOUR ? hourly[hourly.length - MAX_WRITES_HOUR] + HOUR : 0;
+      const hourly = ledger.attempts.filter((value) => value > now - HOUR);
+      const daily = ledger.attempts.filter((value) => value > now - DAY);
+      const hourlyUntil =
+        hourly.length >= MAX_WRITES_HOUR ? hourly[hourly.length - MAX_WRITES_HOUR] + HOUR : 0;
       const dailyUntil = daily.length >= MAX_WRITES_DAY ? daily[daily.length - MAX_WRITES_DAY] + DAY : 0;
       return {
         hour: hourly.length,
