@@ -30,6 +30,8 @@
 
 - [ ] **Release repair (2026-11-29):** run #46278428035 failed in AST Version Plan because the removed dom-inspector entry remained registered. Remove the obsolete registration; the existing inspektor entry remains active. Follow-up runs #46279045753 and #46279045623 exposed the obsolete version registry ID; remove it as well. Release verification pending.
 
+- [ ] **2026-12-03 · Broto architecture audit / X2 correction:** Documented verified HTTP, QueryClient, owner-scoped store and RodStorage contracts in [broto-guidelines.md](broto-guidelines.md); mandatory AGENTS gate added. X2 query migration, persistence safety, shared interception and Safari verification remain open. Documentation-only block; no runtime/AST contract changes.
+
 ## PR preview deployment
 
 PR preview workflow now builds numbered installers and deploys each PR to an isolated Cloudflare Pages branch (`pr-<number>`). It requires repository variable `USERSCRIPTS_PREVIEW_PAGES_PROJECT` and secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The PR comment receives the actual Cloudflare `*.pages.dev` URL only after a successful HTTP verification. The custom `userscripts.preview.migos.club/<number>/` path remains a separate routing task; preview cleanup after merge is not yet implemented.
