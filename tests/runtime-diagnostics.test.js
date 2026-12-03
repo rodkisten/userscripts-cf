@@ -12,6 +12,8 @@ test("serialized diagnostic prelude emits sanitized custom events", () => {
   assert.doesNotMatch(source, /detail:\s*error/);
   assert.match(source, /state\.testRemote = \(\) =>/);
   assert.match(source, /diagnostics\.manual-test/);
+  assert.match(source, /responseBody\.ok === true/);
+  assert.match(source, /INVALID_RESPONSE: capture endpoint did not acknowledge JSON ok/);
 });
 
 test("runtime diagnostic reader rejects oversized or malformed page events", () => {

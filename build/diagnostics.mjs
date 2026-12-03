@@ -203,8 +203,17 @@ export function diagnosticPrelude(target, version, scripts) {
                   failed("ACCESS_REDIRECT: capture endpoint requires interactive login");
                   return;
                 }
-                if (response.status >= 200 && response.status < 300) {
-                  state.remoteDelivery = { status: "sent", at: Date.now() };
+                let responseBody = null;
+                try {
+                  responseBody = JSON.parse(String(response.responseText || response.response || ""));
+                } catch {}
+                if (
+                  response.status >= 200 &&
+                  response.status < 300 &&
+                  responseBody &&
+                  responseBody.ok === true
+                ) {
+                  state.remoteDelivery = { status: "sent", at: Date.now(), statusCode: response.status };
                   remoteLastSent.set(record.fingerprint, Date.now());
                   try {
                     root.document.dispatchEvent(
@@ -214,13 +223,18 @@ export function diagnosticPrelude(target, version, scripts) {
                           kind: "lifecycle",
                           script: record.script,
                           source: "diagnostics.remote",
-                          message: "Capture delivered",
+                          message:
+                            "Capture delivered · HTTP " +
+                            response.status +
+                            (responseBody.deduplicated ? " · deduplicated" : ""),
                           time: new Date().toISOString(),
                           url: record.url || "",
                         }),
                       }),
                     );
                   } catch {}
+                } else if (response.status >= 200 && response.status < 300) {
+                  failed("INVALID_RESPONSE: capture endpoint did not acknowledge JSON ok");
                 } else if (response.status >= 500 || response.status === 429) {
                   retry("HTTP " + response.status);
                 } else {
