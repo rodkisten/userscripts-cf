@@ -103,7 +103,12 @@ describe("X2 architecture boundaries", () => {
     const violations = [];
     const methods = new Set(["querySelector", "querySelectorAll", "closest", "matches"]);
     const catalogPath = path.join(root, "shared/selectors.ts");
-    const catalog = ts.createSourceFile(catalogPath, await fs.readFile(catalogPath, "utf8"), ts.ScriptTarget.Latest, true);
+    const catalog = ts.createSourceFile(
+      catalogPath,
+      await fs.readFile(catalogPath, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
     const keys = new Set();
     const values = new Set();
     for (const statement of catalog.statements) {
@@ -120,7 +125,8 @@ describe("X2 architecture boundaries", () => {
           }
           const key = property.name.text;
           const value = property.initializer.text.trim();
-          if (!key || !value || keys.has(key) || values.has(value)) violations.push("Duplicate or invalid selector: " + key);
+          if (!key || !value || keys.has(key) || values.has(value))
+            violations.push("Duplicate or invalid selector: " + key);
           keys.add(key);
           values.add(value);
         }
@@ -128,10 +134,16 @@ describe("X2 architecture boundaries", () => {
     }
     if (!keys.size) violations.push("Missing selector catalog");
     for await (const filename of architectureFiles(root)) {
-      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      const source = ts.createSourceFile(
+        filename,
+        await fs.readFile(filename, "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+      );
       const bindings = new Set();
       for (const statement of source.statements) {
-        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)) continue;
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier))
+          continue;
         const target = architectureTarget(filename, statement.moduleSpecifier.text);
         if (target?.replace(/\.[jt]s$/, "") !== catalogPath.replace(/\.ts$/, "")) continue;
         const named = statement.importClause?.namedBindings;
@@ -144,14 +156,31 @@ describe("X2 architecture boundaries", () => {
       const visit = (node) => {
         if (ts.isCallExpression(node)) {
           const callee = node.expression;
-          const method = ts.isPropertyAccessExpression(callee) ? callee.name.text :
-            ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
-              ? callee.argumentExpression.text : "";
+          const method = ts.isPropertyAccessExpression(callee)
+            ? callee.name.text
+            : ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)
+              ? callee.argumentExpression.text
+              : "";
           const selector = node.arguments[0];
-          if (methods.has(method) && !(selector && ts.isPropertyAccessExpression(selector) &&
-            ts.isIdentifier(selector.expression) && bindings.has(selector.expression.text) && keys.has(selector.name.text))) {
+          if (
+            methods.has(method) &&
+            !(
+              selector &&
+              ts.isPropertyAccessExpression(selector) &&
+              ts.isIdentifier(selector.expression) &&
+              bindings.has(selector.expression.text) &&
+              keys.has(selector.name.text)
+            )
+          ) {
             const { line, character } = source.getLineAndCharacterOfPosition(node.getStart(source));
-            violations.push(path.relative(root, filename) + ":" + (line + 1) + ":" + (character + 1) + " requires a shared selector");
+            violations.push(
+              path.relative(root, filename) +
+                ":" +
+                (line + 1) +
+                ":" +
+                (character + 1) +
+                " requires a shared selector",
+            );
           }
         }
         ts.forEachChild(node, visit);
