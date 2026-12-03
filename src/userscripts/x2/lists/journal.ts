@@ -34,7 +34,9 @@ function validate(value: unknown): value is JournalEntry {
     HANDLE.test(entry.handle) &&
     typeof entry.listId === "string" &&
     (entry.action === undefined || ["add", "remove", "follow", "disableReposts"].includes(entry.action)) &&
-    (entry.action === "follow" || entry.action === "disableReposts" ? entry.listId === "" : LIST_ID.test(entry.listId)) &&
+    (entry.action === "follow" || entry.action === "disableReposts"
+      ? entry.listId === ""
+      : LIST_ID.test(entry.listId)) &&
     typeof entry.status === "string" &&
     statuses.has(entry.status) &&
     typeof entry.time === "number" &&
@@ -91,7 +93,10 @@ export function createListJournal(storage: JournalStorage, account?: string | nu
     },
     async begin(handle: string, ids: readonly string[], action: NonNullable<JournalEntry["action"]> = "add") {
       assertIdentity();
-      if (!HANDLE.test(handle) || ids.some((id) => action === "follow" || action === "disableReposts" ? id !== "" : !LIST_ID.test(id))) {
+      if (
+        !HANDLE.test(handle) ||
+        ids.some((id) => (action === "follow" || action === "disableReposts" ? id !== "" : !LIST_ID.test(id)))
+      ) {
         throw new Error("Lista ou usuário inválido.");
       }
       const batch = crypto.randomUUID();
