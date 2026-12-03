@@ -2,7 +2,7 @@ import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
-export async function runListQueue(http: X2Http, handle: string, ids: readonly string[], signal: AbortSignal, onEntry: (entry: QueueEntry) => void, onProgress: (done: number, total: number) => void) {
+async function executeListQueue(http: X2Http, handle: string, ids: readonly string[], signal: AbortSignal, onEntry: (entry: QueueEntry) => void, onProgress: (done: number, total: number) => void) {
   const unique = [...new Set(ids)];
   if (!HANDLE.test(handle) || unique.some((id) => !LIST_ID.test(id))) throw new Error("Lista ou usuário inválido.");
   if (!unique.length) return 0;
@@ -24,4 +24,19 @@ export async function runListQueue(http: X2Http, handle: string, ids: readonly s
     onProgress(done, unique.length);
   }
   return done;
+}
+
+/** Origin-wide exclusive lease where Web Locks is supported. Never queue silently. */
+export async function runListQueue(
+  ...args: Parameters<typeof executeListQueue>
+): Promise<number> {
+  const signal = args[3];
+  signal.throwIfAborted();
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (!locks) return executeListQueue(...args);
+  return locks.request("x2-list-mutations-v1", { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Error("Outra aba está executando uma fila de listas.");
+    signal.throwIfAborted();
+    return executeListQueue(...args);
+  });
 }

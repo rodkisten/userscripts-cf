@@ -49,6 +49,12 @@ export async function postAddMember(
     },
     body,
   });
+  if (response.status === 429) {
+    const retryAfter = response.headers.get("retry-after");
+    const reset = response.headers.get("x-rate-limit-reset");
+    const hint = retryAfter ? ` Retry-After: ${retryAfter}.` : reset ? ` Reset: ${reset}.` : "";
+    throw new Error("Limite de requisições do X atingido (HTTP 429)." + hint + " Verifique a lista antes de repetir.");
+  }
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);
   if (!response.ok || error) {

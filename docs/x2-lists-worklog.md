@@ -46,6 +46,10 @@ Explicit selection of individual or all visible lists, clear selection, sequenti
 
 Extracted sequential queue, cancellation linked to runtime lifetime, bounded in-memory history (100 entries), uncertain mutation outcomes explicitly marked for manual verification. Added deduplication and cancellation unit tests. Stops on any HTTP failure including rate limits; no automatic retries, persistent storage or cross-tab lease. CI pending.
 
+## Seventh block — cross-tab coordination and rate limits
+
+Use an origin-wide exclusive Web Lock for the complete mutation batch, when supported. A competing tab is rejected immediately rather than silently queued. Browsers without Web Locks retain the existing single-panel guard only. HTTP 429 stops the batch and surfaces Retry-After or reset headers if available; no automatic replay of uncertain writes. Persistent journal and recovery UI remain pending. CI/live verification pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
