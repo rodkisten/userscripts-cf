@@ -1,5 +1,6 @@
 import tokens from "@/styles/tokens.css?inline";
 import { captureDiagnostic } from "@/runtime/diagnostics.js";
+import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 import { ScriptContext } from "@/core/runtime";
 import { bindRuntimeCallback, useRuntime } from "@/core/runtime-scope.js";
 import { initializeNetwork } from "@/userscripts/rodx-studio/bootstrap/network.js";
@@ -156,6 +157,12 @@ export async function startRodX(): Promise<StudioRuntime | undefined> {
     if (ctx.signal.aborted || window[WINDOW_RODX_FLAG] !== lease) {
       throw new Error("RodX bootstrap lost its runtime lease");
     }
+    emitRuntimeDiagnostic(document, {
+      kind: "lifecycle",
+      script: "rodx-studio",
+      source: "rodx.ready",
+      message: "RodX bootstrap completed",
+    });
     return studio;
   } catch (error) {
     captureDiagnostic(error, `rodx.bootstrap.${stage}`, "rodx-studio");

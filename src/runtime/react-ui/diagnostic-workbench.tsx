@@ -7,6 +7,7 @@ import { getDiagnostics } from "@/runtime/diagnostics.js";
 import type { RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
 import {
   buildDiagnosticEntries,
+  buildDiagnosticHealth,
   type DiagnosticEntry,
 } from "@/runtime/react-ui/diagnostic-workbench-model.js";
 
@@ -35,6 +36,7 @@ export function DiagnosticWorkbench({
   live: readonly RuntimeDiagnosticDetail[];
 }) {
   const [filter, setFilter] = useState("all");
+  const [scope, setScope] = useState<"session" | "history">("session");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
   const [scrollTop, setScrollTop] = useState(0);
@@ -43,8 +45,10 @@ export function DiagnosticWorkbench({
   const listRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"stack" | "payload" | "response" | "context">("stack");
   const entries = useMemo(() => buildDiagnosticEntries(records, live), [records, live]);
+  const health = useMemo(() => buildDiagnosticHealth(live), [live]);
   const visible = (frozen ?? entries).filter(
     (item) =>
+      (scope === "history" || item.session) &&
       (filter === "all" || item.kind === filter) &&
       (item.message + " " + item.source + " " + item.script).toLowerCase().includes(search.toLowerCase()),
   );
@@ -72,6 +76,35 @@ export function DiagnosticWorkbench({
       <div className="devtools-title">
         <strong>DevTools</strong>
         <small>{entries.length} ocorrências</small>
+      </div>
+      <div className="devtools-health" aria-label="Saúde da sessão">
+        {health.map((item) => (
+          <div className="devtools-health-card" data-state={item.state} key={item.id}>
+            <span className="devtools-health-dot" aria-hidden="true" />
+            <span>
+              <strong>{item.label}</strong>
+              <small>{item.detail}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="devtools-filters">
+        <Button
+          type="button"
+          size="sm"
+          variant={scope === "session" ? "default" : "outline"}
+          onClick={() => setScope("session")}
+        >
+          Sessão
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={scope === "history" ? "default" : "outline"}
+          onClick={() => setScope("history")}
+        >
+          Histórico
+        </Button>
       </div>
       <div className="devtools-filters">
         {(["all", "error", "warning", "dom-miss"] as const).map((kind) => (
@@ -131,7 +164,11 @@ export function DiagnosticWorkbench({
         }}
       >
         <div style={{ height: start * rowHeight, flexShrink: 0 }} />
-        {!visible.length && <p className="devtools-muted">Nenhum evento encontrado.</p>}
+        {!visible.length && (
+          <p className="devtools-muted">
+            {scope === "session" ? "Nenhum evento nesta sessão." : "Nenhum evento encontrado."}
+          </p>
+        )}
         {visible.slice(start, start + 12).map((item) => (
           <button
             key={item.id}
