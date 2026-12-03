@@ -1,7 +1,11 @@
 :host {
-  color-scheme: dark;
+  color-scheme: light dark;
+  --x-bg: light-dark(#fff, #000);
+  --x-fg: light-dark(#0f1419, #e7e9ea);
+  --x-muted: light-dark(#536471, #71767b);
+  --x-border: light-dark(#eff3f4, #2f3336);
   font:
-    13px/1.4 system-ui,
+    15px/1.33 TwitterChirp, system-ui,
     -apple-system,
     sans-serif;
 }
@@ -34,8 +38,8 @@
   border: 1px solid hsl(215 16% 46% / 0.55);
   border-radius: 999px;
   padding: 8px 13px;
-  background: #0b1220;
-  color: #f8fafc;
+  background: var(--x-bg);
+  color: var(--x-fg);
   cursor: pointer;
   font-weight: 650;
   white-space: nowrap;
@@ -55,11 +59,11 @@
   max-height: min(80dvh, 680px);
   overflow-y: auto;
   padding: 18px;
-  border: 1px solid #334155;
+  border: 1px solid var(--x-border);
   border-radius: 20px;
   box-sizing: border-box;
-  background: #0b1220;
-  color: #f8fafc;
+  background: var(--x-bg);
+  color: var(--x-fg);
   box-shadow: 0 25px 100px #000b;
   z-index: 2147483647;
 }
@@ -81,7 +85,7 @@
   margin: 0;
 }
 .muted {
-  color: #94a3b8;
+  color: var(--x-muted);
   font-size: 12px;
   margin: 4px 0 12px;
 }
@@ -98,9 +102,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: #172033;
-  border: 1px solid #334155;
-  border-radius: 12px;
+  background: var(--x-bg);
+  border: 1px solid var(--x-border);
+  border-radius: 0;
 }
 .itemRow {
   display: flex;
@@ -117,9 +121,9 @@
 .button {
   min-height: 34px;
   border: 1px solid #475569;
-  border-radius: 9px;
-  background: #1e293b;
-  color: #f8fafc;
+  border-radius: 999px;
+  background: var(--x-bg);
+  color: var(--x-fg);
   padding: 7px 10px;
   cursor: pointer;
 }
@@ -132,23 +136,25 @@
   cursor: progress;
 }
 .primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1d9bf0;
+  background: #1d9bf0;
 }
 .input {
   min-height: 42px;
   width: 100%;
   border: 1px solid #475569;
-  border-radius: 9px;
+  border-radius: 999px;
   padding: 9px;
-  background: #020617;
-  color: #fff;
+  background: var(--x-bg);
+  color: var(--x-fg);
   font-size: 16px;
 }
 .error {
   color: #fca5a5;
   overflow-wrap: anywhere;
 }
+.listName { color: inherit; font-weight: 700; text-decoration: none; }
+.listName:hover { text-decoration: underline; }
 .success {
   color: #86efac;
   overflow-wrap: anywhere;

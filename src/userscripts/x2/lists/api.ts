@@ -29,12 +29,13 @@ export function profileFromPath(path: string): string | null {
   return match && !reserved.test(match[1]) ? match[1] : null;
 }
 
-export function searchHref(listId: string): string {
+export function searchHref(listId: string, media: "all" | "video" | "media" = "all", reposts = true): string {
   if (!LIST_ID.test(listId)) {
     throw new Error("ID de lista inválido.");
   }
 
-  return "/search?" + new URLSearchParams({ q: "list:" + listId, src: "typed_query", f: "live" });
+  const filter = media === "video" ? " filter:native_video" : media === "media" ? " (filter:images OR filter:native_video)" : "";
+  return "/search?" + new URLSearchParams({ q: "list:" + listId + filter + (reposts ? "" : " -filter:retweets"), src: "typed_query", f: "live" });
 }
 
 export { postAddMember } from "@/userscripts/x2/shared/api/operations/list-add-member.js";

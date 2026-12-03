@@ -1,0 +1,31 @@
+# X2 Lists — living migration worklog
+
+## 2026-12-03 — baseline and first block
+
+Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto and one operation per file. Do not remove legacy features before verified parity.
+
+| Legacy file | Scope | Status |
+| --- | --- | --- |
+| access.tsx | Entry points and media search | Partial: native links, media/repost filters |
+| client.js | Initialization and service contract | Pending |
+| dom-capture.tsx | List/member discovery and scanning | Partial: list discovery |
+| graphql.ts | Reads and metadata | Pending |
+| import-export.js | CSV/JSON backup and restore | Pending |
+| name-discovery.js | Name repair | Pending |
+| profile.tsx | Profile integration | Partial |
+| queue.tsx | Writes, deduplication, lease, rate limits | Pending |
+| quick-picker.tsx | Searchable picker, follow/repost options | Partial |
+| render.tsx | Management, settings, presets | Pending |
+| timeline.tsx | Timeline and media filters | Partial: native search |
+| view.tsx | Accessible native shell | Initial palette only |
+
+## Acceptance gates
+
+- Visual parity with X light, Dim and Lights Out on iPhone Safari and desktop; actual screenshots required.
+- Every X2 HTTP request must produce a local Dock event with full request and response bodies, including failures; redact session credentials, never upload or persist bodies. Coordinate consumer changes with parallel Dock PR.
+- No legacy imports, one operation per file, explicit confirmation for writes, preserve legacy storage until import.
+- Update this worklog every migration block with tests, remaining gaps and verification.
+
+## First block
+
+Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

@@ -19,6 +19,8 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   const current = state.get();
   const [filter, setFilter] = useState("");
+  const [media, setMedia] = useState<"all" | "video" | "media">("all");
+  const [reposts, setReposts] = useState(true);
   const [manualHandle, setManualHandle] = useState("");
   const [userId, setUserId] = useState("");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
@@ -50,13 +52,13 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content className={styles.panel} aria-describedby="x2-help">
           <div className={styles.head}>
-            <Dialog.Title className={styles.title}>X2 · Listas</Dialog.Title>
+            <Dialog.Title className={styles.title}>Listas</Dialog.Title>
             <Dialog.Close className={styles.button} aria-label="Fechar">
               <X size={16} />
             </Dialog.Close>
           </div>
           <Dialog.Description id="x2-help" className={styles.muted}>
-            Experimento independente · {current.lists.length} listas encontradas no DOM
+            {current.lists.length} listas encontradas no DOM
           </Dialog.Description>
           <div className={styles.actions}>
             <Button type="button" onClick={onNativeLists}>
@@ -110,16 +112,24 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
               <CheckCircle2 size={14} /> {current.message}
             </p>
           )}
+          <div className={styles.actions} role="group" aria-label="Filtrar timeline">
+            {(["all", "video", "media"] as const).map((value) => (
+              <Button key={value} type="button" variant={media === value ? "default" : "ghost"} aria-pressed={media === value} onClick={() => setMedia(value)}>
+                {{ all: "Tudo", video: "Vídeos", media: "Mídia" }[value]}
+              </Button>
+            ))}
+            <label><input type="checkbox" checked={reposts} onChange={(event) => setReposts(event.target.checked)} /> Reposts</label>
+          </div>
           <ul className={styles.list}>
             {lists.map((item) => (
               <li className={styles.item} key={item.id}>
                 <div className={styles.itemRow}>
-                  <strong>{item.name}</strong>
+                  <a className={styles.listName} href={"/i/lists/" + item.id}>{item.name}</a>
                   <small className={styles.muted}>#{item.id}</small>
                 </div>
                 <div className={styles.actions}>
                   <Button asChild>
-                    <a href={searchHref(item.id)}>
+                    <a href={searchHref(item.id, media, reposts)}>
                       <ExternalLink size={13} /> Ver timeline
                     </a>
                   </Button>
