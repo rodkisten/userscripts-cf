@@ -25,7 +25,9 @@ describe("Broto SDK managed mounts", () => {
     try {
       const sdk = createScriptSDK(ctx);
       const seen: string[] = [];
-      sdk.watch(() => { seen.push(useRuntime().id); });
+      sdk.watch(() => {
+        seen.push(useRuntime().id);
+      });
       const stop = sdk.ui.mount(createElement("button"), { target: "#target" });
       expect(mountReact).not.toHaveBeenCalled();
       const target = win.document.createElement("section");
