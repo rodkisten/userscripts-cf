@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { runListQueue } from "./queue.js";
-import { resolveUserId, postAddMember } from "./api.js";
+import { runListQueue } from "@/userscripts/x2/lists/queue.js";
+import { resolveUserId, postAddMember } from "@/userscripts/x2/lists/api.js";
 vi.mock("./api.js", () => ({ HANDLE: /^[a-z]+$/, LIST_ID: /^\d+$/, resolveUserId: vi.fn(async () => "42"), postAddMember: vi.fn(async () => {}) }));
 describe("list queue", () => {
   it("resolves once and deduplicates writes", async () => {
