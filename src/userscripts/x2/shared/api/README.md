@@ -2,10 +2,11 @@
 
 The source of the operation IDs and initial variables is `src/userscripts/rodx-studio/x-queries.mjs` on main (22 entries, December 2026). X changes its private GraphQL API without notice. IDs are not guaranteed to work.
 
-- `operations/<name>.ts`: **one X GraphQL operation per file**, with ID, typed input, variable defaults and operation-specific flags.
+- `operations/<name>.ts`: **one X GraphQL operation per file**, with ID, typed input, variable defaults and operation-specific flags. `list-add-member.ts` separately implements the historical POST mutation (GraphQL with REST fallback).
 - `operations/index.ts`: registry only; no GraphQL definitions.
 - `features.ts`: global X feature switches, tweet toggles and profile flags; no operation-registry imports.
 - `catalog.ts`: compatibility exports for the operation IDs and flags.
+- `session.ts`, `errors.ts`, `validators.ts`: reusable session headers, error decoding, and ID validation.
 - `client.ts`: Broto transport, CSRF, request handling, cursor pagination, deduplicated item streaming.
 - `pagination.ts`: bounded GraphQL response traversal and cursor extraction.
 - `normalize.ts`: conservative user/tweet/trend projections; retain `raw` for future parser improvements.

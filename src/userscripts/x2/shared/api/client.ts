@@ -3,6 +3,8 @@ import { discoverOperationIds, isSafeOperationId, type XOperationName } from "@/
 import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
 import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import type { X2Http, XEntity, XOperation } from "@/userscripts/x2/shared/api/types.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 export type XQueryOperation = keyof typeof GQL_OPS;
 export interface QueryOptions {
@@ -28,24 +30,6 @@ export function buildQueryUrl(
   return url;
 }
 
-function csrf(): string {
-  const raw = document.cookie.match(/(?:^|;\s*)ct0=([^;]+)/)?.[1] || "";
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return "";
-  }
-}
-
-function responseError(data: unknown): string {
-  if (!data || typeof data !== "object" || !("errors" in data) || !Array.isArray(data.errors)) return "";
-  return data.errors
-    .map((item: unknown) =>
-      item && typeof item === "object" && "message" in item ? String(item.message) : "GraphQL error",
-    )
-    .join("; ");
-}
-
 export async function queryX(
   http: X2Http,
   operation: XQueryOperation,
@@ -54,7 +38,7 @@ export async function queryX(
   options: QueryOptions = {},
 ): Promise<unknown> {
   if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
-  const token = csrf();
+  const token = csrfToken();
   if (!token) throw new Error("Cookie CSRF ct0 indisponível.");
   const response = await http.request(
     buildQueryUrl(
@@ -71,15 +55,11 @@ export async function queryX(
       cacheMode: "off",
       signal,
       timeoutMs: options.timeoutMs ?? 15000,
-      headers: {
-        "x-csrf-token": token,
-        "x-twitter-active-user": "yes",
-        "x-twitter-auth-type": "OAuth2Session",
-      },
+      headers: xSessionHeaders(token),
     },
   );
   const data: unknown = await response.json().catch(() => null);
-  const error = responseError(data);
+  const error = graphqlError(data);
   if (!response.ok || error || data === null) throw new Error(error || `X GraphQL HTTP ${response.status}`);
   return data;
 }
