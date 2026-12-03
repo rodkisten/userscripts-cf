@@ -2,13 +2,17 @@ import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 
 /** Local-only event; never forward to persistent or remote diagnostics. */
 export const X2_HTTP_EVENT = "rod-http:exchange";
-const secret = /^(authorization|cookie|set-cookie|x-csrf-token|ct0|auth_token|access_token|refresh_token|password|token|api[_-]?key)$/i;
+const secret =
+  /^(authorization|cookie|set-cookie|x-csrf-token|ct0|auth_token|access_token|refresh_token|password|token|api[_-]?key)$/i;
 
 function redact(value: string): string {
   try {
-    return JSON.stringify(JSON.parse(value), (key, item) => secret.test(key) ? "[REDACTED]" : item);
+    return JSON.stringify(JSON.parse(value), (key, item) => (secret.test(key) ? "[REDACTED]" : item));
   } catch {
-    return value.replace(/((?:^|[&;])(?:ct0|auth_token|access_token|refresh_token|password|token)=)[^&;]*/gi, "$1[REDACTED]");
+    return value.replace(
+      /((?:^|[&;])(?:ct0|auth_token|access_token|refresh_token|password|token)=)[^&;]*/gi,
+      "$1[REDACTED]",
+    );
   }
 }
 
@@ -21,7 +25,9 @@ function safeUrl(value: string): string {
 }
 
 function headersOf(input?: HeadersInit): Record<string, string> {
-  return Object.fromEntries([...new Headers(input)].map(([key, value]) => [key, secret.test(key) ? "[REDACTED]" : value]));
+  return Object.fromEntries(
+    [...new Headers(input)].map(([key, value]) => [key, secret.test(key) ? "[REDACTED]" : value]),
+  );
 }
 
 export function inspectHttp(http: X2Http): X2Http {
@@ -37,8 +43,21 @@ export function inspectHttp(http: X2Http): X2Http {
       };
       const emit = (detail: Record<string, unknown>) => {
         try {
-          document.dispatchEvent(new CustomEvent(X2_HTTP_EVENT, { detail: { version: 1, script: "x2", id, request, durationMs: performance.now() - started, ...detail } }));
-        } catch { /* Inspection must not change request outcome. */ }
+          document.dispatchEvent(
+            new CustomEvent(X2_HTTP_EVENT, {
+              detail: {
+                version: 1,
+                script: "x2",
+                id,
+                request,
+                durationMs: performance.now() - started,
+                ...detail,
+              },
+            }),
+          );
+        } catch {
+          /* Inspection must not change request outcome. */
+        }
       };
       emit({ phase: "request" });
       try {
@@ -46,11 +65,26 @@ export function inspectHttp(http: X2Http): X2Http {
         try {
           const clone = response.clone();
           void clone.text().then(
-            (body) => emit({ phase: "response", response: { status: response.status, headers: headersOf(response.headers), body: redact(body) } }),
-            () => emit({ phase: "response", response: { status: response.status, body: null, bodyUnavailable: true } }),
+            (body) =>
+              emit({
+                phase: "response",
+                response: {
+                  status: response.status,
+                  headers: headersOf(response.headers),
+                  body: redact(body),
+                },
+              }),
+            () =>
+              emit({
+                phase: "response",
+                response: { status: response.status, body: null, bodyUnavailable: true },
+              }),
           );
         } catch {
-          emit({ phase: "response", response: { status: response.status, body: null, bodyUnavailable: true } });
+          emit({
+            phase: "response",
+            response: { status: response.status, body: null, bodyUnavailable: true },
+          });
         }
         return response;
       } catch (error) {
