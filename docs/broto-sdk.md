@@ -23,6 +23,10 @@ The callable handle returned by `ui.mount()` still disposes the mount. Its `retr
 
 Global window errors, resource failures, unhandled rejections and page-wide network observations without verified ownership are recorded as `page/global`, with an empty `scripts` array. This means unknown ownership, not proof that the host page caused the error. Explicit script diagnostics retain their owner. Existing historical records are not rewritten.
 
+## X2 architecture pilot
+
+X2 is isolated from other userscripts. Its current dependency direction is entrypoint → setup → UI/state/API; UI may use state, API and primitives; primitives may use styles. State and API do not import other X2 modules. The AST test in `build/rod-ast.test.mjs` checks this policy for root-level production modules, including literal dynamic imports. New root modules require explicit classification. This pilot does not yet enforce reverse imports from runtime or nested feature directories. Keep the existing layout until the policy has been validated.
+
 ## Migration and removal gates
 
 - X2 is the first consumer of both SDK lifecycle and inline metadata. Its old manifest has been removed; all URL patterns, grants, connect hosts and sandbox settings are preserved. Validate its panel, navigation and profile mounts.

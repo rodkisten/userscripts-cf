@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import ts from "typescript";
 
 import { analyzeRuntimeUsage } from "./analyzeRuntimeUsage.mjs";
 import { analyzeRuntimeGraph } from "./analyzeRuntimeGraph.mjs";
@@ -9,6 +10,49 @@ import { analyzeImportGraph } from "./analyzeImportGraph.mjs";
 import { transformRodAst, rodAstPlugin } from "./rod-ast.mjs";
 
 const tempDirs = [];
+
+// Pilot policy: X2 is isolated from other scripts and has an acyclic layer direction.
+describe("X2 architecture boundaries", () => {
+  it("keeps dependencies within their declared layer", async () => {
+    const root = path.resolve("src/userscripts/x2");
+    const allowed = {
+      index: ["setup"],
+      setup: ["state", "api", "ui", "X2.module.css"],
+      ui: ["state", "api", "primitives", "X2.module.css"],
+      primitives: ["X2.module.css"],
+      state: [],
+      api: [],
+    };
+    const violations = [];
+    for (const file of await fs.readdir(root)) {
+      if (!/\.[jt]sx?$/.test(file) || /\.test\./.test(file)) continue;
+      const layer = file.replace(/\.[jt]sx?$/, "");
+      if (!Object.hasOwn(allowed, layer)) {
+        violations.push("Unclassified X2 file: " + file);
+        continue;
+      }
+      const source = ts.createSourceFile(file, await fs.readFile(path.join(root, file), "utf8"), ts.ScriptTarget.Latest, true);
+      const visit = (node) => {
+        const spec = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+          ? node.moduleSpecifier
+          : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+            ? node.arguments[0]
+            : undefined;
+        if (spec && ts.isStringLiteralLike(spec)) {
+          const value = spec.text;
+          if (value.startsWith(".") || value.startsWith("@/userscripts/")) {
+            const target = value.startsWith(".") ? path.resolve(root, value) : path.resolve("src", value.slice(2));
+            const relative = path.relative(root, target).replace(/\\/g, "/").replace(/\.[jt]sx?$/, "");
+            if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(violations).toEqual([]);
+  });
+});
 
 async function createTempProject(files) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "rod-ast-test-"));
