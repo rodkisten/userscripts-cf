@@ -17,7 +17,7 @@ Broto owns transport, QueryClient, store, storage and lifecycle. X2 shared modul
 
 ## Required next steps
 
-- Resolve stable authenticated account identity and account-switch handling. Instance partition is not a substitute for account identity.
+- Query keys now include a numeric twid account hint; reads check identity before and after transport. Lists reloads on detected account change to discard old UI. Verify Safari cookie availability and replace reload with runtime-managed remount when supported. This is not server-verified identity. Journal and mutation isolation remain pending.
 - Expose typed operation-to-query and infinite-query adapters using existing registry, not another transport.
 - Replace manual member UI loading/data with observer results; move DOM fallback subscriptions to Broto store.
 - Consolidate bundle discovery and session bootstrap; one X client per owner.

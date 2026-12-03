@@ -126,7 +126,19 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;
     },
   });
+  let switchingAccount = false;
+  const checkAccount = () => {
+    if (!switchingAccount && queries.account.changed()) {
+      switchingAccount = true;
+      queries.clear();
+      state.patch({ open: false });
+      location.reload();
+    }
+  };
+  const accountTimer = window.setInterval(checkAccount, 1000);
+  ctx.onDispose(() => window.clearInterval(accountTimer));
   watch(() => {
+    checkAccount();
     if (fallbackEnabled) rememberVisibleLists();
     const handle = profileFromPath(location.pathname);
     const current = state.get();
