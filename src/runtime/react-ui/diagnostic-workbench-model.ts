@@ -146,14 +146,8 @@ export function buildDiagnosticHealth(live: readonly RuntimeDiagnosticDetail[]):
       (item.source.startsWith("rodx.bootstrap") || Boolean(item.message?.includes("React mount adapter"))),
   );
   const rodxReady = newest(live, (item) => item.script === "rodx-studio" && item.source === "rodx.ready");
-  const rodxSkipped = newest(
-    live,
-    (item) => item.script === "rodx-studio" && item.source === "module.skip",
-  );
-  const rodxStarted = newest(
-    live,
-    (item) => item.script === "rodx-studio" && item.source !== "module.skip",
-  );
+  const rodxSkipped = newest(live, (item) => item.script === "rodx-studio" && item.source === "module.skip");
+  const rodxStarted = newest(live, (item) => item.script === "rodx-studio" && item.source !== "module.skip");
 
   const captureFailure = newest(
     live,
