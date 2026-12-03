@@ -114,17 +114,32 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
           )}
           <div className={styles.actions} role="group" aria-label="Filtrar timeline">
             {(["all", "video", "media"] as const).map((value) => (
-              <Button key={value} type="button" variant={media === value ? "default" : "ghost"} aria-pressed={media === value} onClick={() => setMedia(value)}>
+              <Button
+                key={value}
+                type="button"
+                variant={media === value ? "default" : "ghost"}
+                aria-pressed={media === value}
+                onClick={() => setMedia(value)}
+              >
                 {{ all: "Tudo", video: "Vídeos", media: "Mídia" }[value]}
               </Button>
             ))}
-            <label><input type="checkbox" checked={reposts} onChange={(event) => setReposts(event.target.checked)} /> Reposts</label>
+            <label>
+              <input
+                type="checkbox"
+                checked={reposts}
+                onChange={(event) => setReposts(event.target.checked)}
+              />{" "}
+              Reposts
+            </label>
           </div>
           <ul className={styles.list}>
             {lists.map((item) => (
               <li className={styles.item} key={item.id}>
                 <div className={styles.itemRow}>
-                  <a className={styles.listName} href={"/i/lists/" + item.id}>{item.name}</a>
+                  <a className={styles.listName} href={"/i/lists/" + item.id}>
+                    {item.name}
+                  </a>
                   <small className={styles.muted}>#{item.id}</small>
                 </div>
                 <div className={styles.actions}>

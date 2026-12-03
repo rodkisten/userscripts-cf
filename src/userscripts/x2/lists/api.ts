@@ -34,8 +34,20 @@ export function searchHref(listId: string, media: "all" | "video" | "media" = "a
     throw new Error("ID de lista inválido.");
   }
 
-  const filter = media === "video" ? " filter:native_video" : media === "media" ? " (filter:images OR filter:native_video)" : "";
-  return "/search?" + new URLSearchParams({ q: "list:" + listId + filter + (reposts ? "" : " -filter:retweets"), src: "typed_query", f: "live" });
+  const filter =
+    media === "video"
+      ? " filter:native_video"
+      : media === "media"
+        ? " (filter:images OR filter:native_video)"
+        : "";
+  return (
+    "/search?" +
+    new URLSearchParams({
+      q: "list:" + listId + filter + (reposts ? "" : " -filter:retweets"),
+      src: "typed_query",
+      f: "live",
+    })
+  );
 }
 
 export { postAddMember } from "@/userscripts/x2/shared/api/operations/list-add-member.js";

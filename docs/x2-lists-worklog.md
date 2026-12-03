@@ -4,20 +4,20 @@
 
 Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto and one operation per file. Do not remove legacy features before verified parity.
 
-| Legacy file | Scope | Status |
-| --- | --- | --- |
-| access.tsx | Entry points and media search | Partial: native links, media/repost filters |
-| client.js | Initialization and service contract | Pending |
-| dom-capture.tsx | List/member discovery and scanning | Partial: list discovery |
-| graphql.ts | Reads and metadata | Pending |
-| import-export.js | CSV/JSON backup and restore | Pending |
-| name-discovery.js | Name repair | Pending |
-| profile.tsx | Profile integration | Partial |
-| queue.tsx | Writes, deduplication, lease, rate limits | Pending |
-| quick-picker.tsx | Searchable picker, follow/repost options | Partial |
-| render.tsx | Management, settings, presets | Pending |
-| timeline.tsx | Timeline and media filters | Partial: native search |
-| view.tsx | Accessible native shell | Initial palette only |
+| Legacy file       | Scope                                     | Status                                      |
+| ----------------- | ----------------------------------------- | ------------------------------------------- |
+| access.tsx        | Entry points and media search             | Partial: native links, media/repost filters |
+| client.js         | Initialization and service contract       | Pending                                     |
+| dom-capture.tsx   | List/member discovery and scanning        | Partial: list discovery                     |
+| graphql.ts        | Reads and metadata                        | Pending                                     |
+| import-export.js  | CSV/JSON backup and restore               | Pending                                     |
+| name-discovery.js | Name repair                               | Pending                                     |
+| profile.tsx       | Profile integration                       | Partial                                     |
+| queue.tsx         | Writes, deduplication, lease, rate limits | Pending                                     |
+| quick-picker.tsx  | Searchable picker, follow/repost options  | Partial                                     |
+| render.tsx        | Management, settings, presets             | Pending                                     |
+| timeline.tsx      | Timeline and media filters                | Partial: native search                      |
+| view.tsx          | Accessible native shell                   | Initial palette only                        |
 
 ## Acceptance gates
 
