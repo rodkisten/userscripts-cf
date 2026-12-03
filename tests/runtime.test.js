@@ -56,6 +56,11 @@ test("fixed top-layer mode avoids Safari popover promotion churn", async () => {
     layer.ensure();
     assert.equal(shows, 0);
     assert.equal(hides, 0);
+
+    node.remove();
+    assert.equal(node.isConnected, false);
+    layer.ensure();
+    assert.equal(node.isConnected, true, "Dock host must recover when the page removes it");
   } finally {
     layer.dispose();
   }
