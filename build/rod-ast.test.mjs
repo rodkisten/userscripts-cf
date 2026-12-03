@@ -66,7 +66,13 @@ describe("X2 architecture boundaries", () => {
       "lists/trigger": ["lists/store", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
       "lists/primitives": ["lists/styles.module.css"],
       "lists/store": [],
-      "lists/api": ["shared/api/types", "shared/api/catalog", "shared/api/client", "shared/api/validators", "shared/api/operations/list-add-member"],
+      "lists/api": [
+        "shared/api/types",
+        "shared/api/catalog",
+        "shared/api/client",
+        "shared/api/validators",
+        "shared/api/operations/list-add-member",
+      ],
       "shared/selectors": [],
     };
     const violations = [];

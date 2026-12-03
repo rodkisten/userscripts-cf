@@ -43,7 +43,10 @@ export async function postAddMember(
     cacheMode: "off",
     timeoutMs: 15000,
     signal,
-    headers: { ...xSessionHeaders(token), "content-type": graphql ? "application/json" : "application/x-www-form-urlencoded" },
+    headers: {
+      ...xSessionHeaders(token),
+      "content-type": graphql ? "application/json" : "application/x-www-form-urlencoded",
+    },
     body,
   });
   const data: unknown = await response.json().catch(() => null);

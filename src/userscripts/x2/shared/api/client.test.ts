@@ -103,8 +103,9 @@ describe("X2 GraphQL service", () => {
         { src: "https://abs.twimg.com/responsive-web/client-web/main.abc123.js" },
       ],
     });
-    const request = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) =>
-      new Response('queryId:"abcdefgh123",operationName:"ListMembers"', { status: 200 }),
+    const request = vi.fn(
+      async (_url: RequestInfo | URL, _options?: RequestInit) =>
+        new Response('queryId:"abcdefgh123",operationName:"ListMembers"', { status: 200 }),
     );
     const api = createXApi({ request }, new AbortController().signal);
     expect(await api.refreshFromCurrentPage()).toEqual({ ListMembers: "abcdefgh123" });

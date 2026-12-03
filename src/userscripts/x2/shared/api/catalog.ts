@@ -7,4 +7,8 @@ export const GQL_OPS = Object.fromEntries(
 
 export const GQL_URL = "https://x.com/i/api/graphql";
 
-export { ARTICLE_FIELD_TOGGLES, GQL_FEATURES, USER_PROFILE_FEATURES } from "@/userscripts/x2/shared/api/features.js";
+export {
+  ARTICLE_FIELD_TOGGLES,
+  GQL_FEATURES,
+  USER_PROFILE_FEATURES,
+} from "@/userscripts/x2/shared/api/features.js";

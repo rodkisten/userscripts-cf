@@ -1,5 +1,9 @@
 import { ARTICLE_FIELD_TOGGLES, GQL_FEATURES, GQL_OPS } from "@/userscripts/x2/shared/api/catalog.js";
-import { discoverOperationIds, isSafeOperationId, type XOperationName } from "@/userscripts/x2/shared/api/discovery.js";
+import {
+  discoverOperationIds,
+  isSafeOperationId,
+  type XOperationName,
+} from "@/userscripts/x2/shared/api/discovery.js";
 import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
 import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import type { X2Http, XEntity, XOperation } from "@/userscripts/x2/shared/api/types.js";
@@ -150,18 +154,28 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
     /** Opt-in ID refresh from the currently loaded, trusted X main bundle. */
     async refreshFromCurrentPage() {
       if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
-      const script = [...document.scripts].map((node) => node.src).find((source) => {
-        try {
-          const url = new URL(source);
-          return url.protocol === "https:" && url.hostname === "abs.twimg.com" &&
-            url.pathname.startsWith("/responsive-web/") && /\/main\.[^/]+\.js$/.test(url.pathname);
-        } catch {
-          return false;
-        }
-      });
+      const script = [...document.scripts]
+        .map((node) => node.src)
+        .find((source) => {
+          try {
+            const url = new URL(source);
+            return (
+              url.protocol === "https:" &&
+              url.hostname === "abs.twimg.com" &&
+              url.pathname.startsWith("/responsive-web/") &&
+              /\/main\.[^/]+\.js$/.test(url.pathname)
+            );
+          } catch {
+            return false;
+          }
+        });
       if (!script) throw new Error("X main bundle not found on this page");
       const response = await http.request(script, {
-        method: "GET", signal, transport: "gm", cacheMode: "on", timeoutMs: 30000,
+        method: "GET",
+        signal,
+        transport: "gm",
+        cacheMode: "on",
+        timeoutMs: 30000,
       });
       if (!response.ok) throw new Error(`X bundle HTTP ${response.status}`);
       const found = discoverOperationIds(await response.text());
