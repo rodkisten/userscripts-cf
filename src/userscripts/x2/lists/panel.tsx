@@ -95,18 +95,23 @@ export function X2Panel({
 
   useEffect(() => {
     let active = true;
-    void preferences.load().then((value) => {
-      if (active && !signal.aborted) {
-        prefsRef.current = value;
-        setPrefs(value);
-        setPrefsReady(true);
-      }
-    }).catch((error: unknown) => {
-      if (active && !signal.aborted) {
-        state.patch({ error: String(error) });
-      }
-    });
-    return () => { active = false; };
+    void preferences
+      .load()
+      .then((value) => {
+        if (active && !signal.aborted) {
+          prefsRef.current = value;
+          setPrefs(value);
+          setPrefsReady(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active && !signal.aborted) {
+          state.patch({ error: String(error) });
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [preferences, signal, state]);
 
   function recordListUse(id: string, preset?: { media: typeof media; reposts: boolean }) {
@@ -125,14 +130,16 @@ export function X2Panel({
     };
     prefsRef.current = next;
     setPrefs(next);
-    preferenceWrites.current = preferenceWrites.current.then(async () => {
-      queries.account.assert();
-      await preferences.save(next);
-    }).catch((error: unknown) => {
-      if (!signal.aborted) {
-        state.patch({ error: String(error) });
-      }
-    });
+    preferenceWrites.current = preferenceWrites.current
+      .then(async () => {
+        queries.account.assert();
+        await preferences.save(next);
+      })
+      .catch((error: unknown) => {
+        if (!signal.aborted) {
+          state.patch({ error: String(error) });
+        }
+      });
   }
 
   const [memberList, setMemberList] = useState("");
@@ -140,10 +147,11 @@ export function X2Panel({
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
   const lists = accountLists
     .filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()))
-    .sort((a, b) =>
-      (prefs[b.id]?.uses ?? 0) - (prefs[a.id]?.uses ?? 0) ||
-      (prefs[b.id]?.lastUsed ?? 0) - (prefs[a.id]?.lastUsed ?? 0) ||
-      a.name.localeCompare(b.name),
+    .sort(
+      (a, b) =>
+        (prefs[b.id]?.uses ?? 0) - (prefs[a.id]?.uses ?? 0) ||
+        (prefs[b.id]?.lastUsed ?? 0) - (prefs[a.id]?.lastUsed ?? 0) ||
+        a.name.localeCompare(b.name),
     );
 
   async function add(...ids: string[]) {

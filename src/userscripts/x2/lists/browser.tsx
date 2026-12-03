@@ -70,9 +70,9 @@ export function ListBrowser({
     );
   });
   function exportMembers() {
-    const csv = memberCSV(rows
-      .filter((item) => item.handle)
-      .map((item) => ({ listId, username: item.handle ?? "" })));
+    const csv = memberCSV(
+      rows.filter((item) => item.handle).map((item) => ({ listId, username: item.handle ?? "" })),
+    );
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -113,11 +113,7 @@ export function ListBrowser({
       )}
       {result.hasNextPage && (
         <label className={styles.muted}>
-          <input
-            type="checkbox"
-            checked={autoPage}
-            onChange={(event) => setAutoPage(event.target.checked)}
-          />{" "}
+          <input type="checkbox" checked={autoPage} onChange={(event) => setAutoPage(event.target.checked)} />{" "}
           Carregar mais ao rolar
         </label>
       )}

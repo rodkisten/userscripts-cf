@@ -17,15 +17,18 @@ function validate(raw: unknown): ListPreferences {
 
     const entry = input as Partial<ListPreferences[string]>;
     const preset = entry.preset;
-    const uses = typeof entry.uses === "number" && Number.isSafeInteger(entry.uses) && entry.uses >= 0
-      ? entry.uses : 0;
-    const lastUsed = typeof entry.lastUsed === "number" && Number.isFinite(entry.lastUsed) && entry.lastUsed > 0
-      ? entry.lastUsed : undefined;
+    const uses =
+      typeof entry.uses === "number" && Number.isSafeInteger(entry.uses) && entry.uses >= 0 ? entry.uses : 0;
+    const lastUsed =
+      typeof entry.lastUsed === "number" && Number.isFinite(entry.lastUsed) && entry.lastUsed > 0
+        ? entry.lastUsed
+        : undefined;
     result[id] = {
       uses,
       ...(lastUsed === undefined ? {} : { lastUsed }),
       ...(preset && ["all", "video", "media"].includes(preset.media) && typeof preset.reposts === "boolean"
-        ? { preset: { media: preset.media, reposts: preset.reposts } } : {}),
+        ? { preset: { media: preset.media, reposts: preset.reposts } }
+        : {}),
     };
   }
 

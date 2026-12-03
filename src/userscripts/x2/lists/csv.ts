@@ -1,6 +1,10 @@
 import { HANDLE, LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
 
-export interface MemberCSVRow { listId: string; username: string; name?: string }
+export interface MemberCSVRow {
+  listId: string;
+  username: string;
+  name?: string;
+}
 
 function quote(value: string): string {
   return '"' + value.replace(/"/g, '""') + '"';
