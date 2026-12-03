@@ -5,13 +5,17 @@
 export function createTopLayer(
   document: Document,
   host: HTMLElement,
+  options: { usePopover?: boolean } = {},
 ): {
   ensure(): void;
   dispose(): void;
 } {
   let closed = false;
   let pending = false;
-  const supportsPopover = typeof host.showPopover === "function" && typeof host.hidePopover === "function";
+  const supportsPopover =
+    options.usePopover !== false &&
+    typeof host.showPopover === "function" &&
+    typeof host.hidePopover === "function";
   if (supportsPopover) {
     host.setAttribute("popover", "manual");
   }
@@ -57,7 +61,13 @@ export function createTopLayer(
       return;
     }
     ensure();
-    if (!supportsPopover || !isOpen()) {
+    if (!supportsPopover) {
+      if (host.parentElement === document.documentElement) {
+        document.documentElement.append(host);
+      }
+      return;
+    }
+    if (!isOpen()) {
       return;
     }
     try {

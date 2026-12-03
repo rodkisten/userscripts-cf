@@ -52,6 +52,16 @@ type DockController = {
   portal: HTMLElement;
 };
 
+type InstalledDock = {
+  host: HTMLElement;
+  setModules(next: DockModule[]): void;
+  setScripts(next: DockScript[]): void;
+  open(): void;
+  close(): void;
+  ensure(): void;
+  dispose(): void;
+};
+
 type RegisterMenu = (caption: string, callback: () => void) => string | number | undefined;
 type UnregisterMenu = (id: string | number) => void;
 
@@ -778,6 +788,7 @@ const gmMenu = globalThis as typeof globalThis & {
   GM_registerMenuCommand?: RegisterMenu;
   GM_unregisterMenuCommand?: UnregisterMenu;
   __rodDockCleanup?: () => void;
+  __rodDockInstance?: InstalledDock;
 };
 
 export function installRodDock({
@@ -796,17 +807,55 @@ export function installRodDock({
     container: HTMLElement,
   ) => { update: (component: ReactElement) => void; dispose: () => void };
 }) {
-  gmMenu.__rodDockCleanup?.();
-  // Coordinate replacement across isolated userscript execution worlds.
-  for (const previous of document.querySelectorAll<HTMLElement>("[data-rod-dock]")) {
-    previous.dispatchEvent(new Event("rod-dock:dispose"));
-    previous.remove();
+  const owned = gmMenu.__rodDockInstance;
+  if (owned?.host.isConnected) {
+    owned.setModules(modules);
+    owned.setScripts(scripts);
+    owned.ensure();
+    return owned;
+  }
+  if (owned) {
+    owned.dispose();
+  } else {
+    gmMenu.__rodDockCleanup?.();
+  }
+
+  // A separate userscript execution world may already own the document-level Dock.
+  // Never race it by tearing its host down and mounting a second launcher.
+  const foreign = document.querySelector<HTMLElement>("[data-rod-dock]");
+  if (foreign?.isConnected) {
+    const proxy: InstalledDock = {
+      host: foreign,
+      setModules(next) {
+        for (const module of next) {
+          document.dispatchEvent(
+            new CustomEvent("rod-dock:registry", { detail: { type: "register", module } }),
+          );
+        }
+      },
+      setScripts() {},
+      open() {
+        foreign.dispatchEvent(new Event("rod-dock:open"));
+      },
+      close() {
+        foreign.dispatchEvent(new Event("rod-dock:close"));
+      },
+      ensure() {
+        foreign.dispatchEvent(new Event("rod-dock:ensure"));
+      },
+      dispose() {},
+    };
+    proxy.setModules(modules);
+    proxy.ensure();
+    return proxy;
   }
 
   const host = document.createElement("div");
   host.dataset.rodDock = "";
   host.style.cssText = "position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;";
-  const layer = createTopLayer(document, host);
+  // Safari can leave a manual popover visually present but outside reliable hit-testing
+  // after repeated top-layer promotions. The Dock uses a stable fixed host instead.
+  const layer = createTopLayer(document, host, { usePopover: false });
 
   const shadow = host.attachShadow({ mode: "open" });
 
@@ -933,6 +982,7 @@ export function installRodDock({
   let sharedMount: ReturnType<typeof mountSharedReact> | undefined;
   let disposed = false;
   let currentModules = modules;
+  let currentScripts = scripts;
   let isOpen = false;
 
   const render = () => {
@@ -941,7 +991,7 @@ export function installRodDock({
       <DockView
         controller={{
           modules: currentModules,
-          scripts,
+          scripts: currentScripts,
           open: isOpen,
           setOpen,
           portal: portalPoint,
@@ -957,6 +1007,7 @@ export function installRodDock({
 
   const setOpen = (next: boolean) => {
     if (disposed) return;
+    layer.ensure();
     isOpen = next;
     launcher.hidden = next;
     if (next) {
@@ -969,6 +1020,11 @@ export function installRodDock({
 
   const setModules = (next: DockModule[]) => {
     currentModules = next;
+    render();
+  };
+
+  const setScripts = (next: DockScript[]) => {
+    currentScripts = next;
     render();
   };
 
@@ -1009,8 +1065,15 @@ export function installRodDock({
     ]);
   };
 
+  const onExternalOpen = () => setOpen(true);
+  const onExternalClose = () => setOpen(false);
+  const onExternalEnsure = () => layer.ensure();
+
   document.addEventListener("rod-dock:registry", onRegistration);
   document.addEventListener("rod-dock:menu", onMenu);
+  host.addEventListener("rod-dock:open", onExternalOpen);
+  host.addEventListener("rod-dock:close", onExternalClose);
+  host.addEventListener("rod-dock:ensure", onExternalEnsure);
 
   layer.ensure();
   render();
@@ -1030,6 +1093,9 @@ export function installRodDock({
     document.removeEventListener("rod-diagnostics:event", onDiagnostic);
     document.removeEventListener("rod-dock:registry", onRegistration);
     document.removeEventListener("rod-dock:menu", onMenu);
+    host.removeEventListener("rod-dock:open", onExternalOpen);
+    host.removeEventListener("rod-dock:close", onExternalClose);
+    host.removeEventListener("rod-dock:ensure", onExternalEnsure);
     host.removeEventListener("rod-dock:dispose", dispose);
     sharedMount?.dispose();
     layer.dispose();
@@ -1039,15 +1105,24 @@ export function installRodDock({
     if (gmMenu.__rodDockCleanup === dispose) {
       delete gmMenu.__rodDockCleanup;
     }
+    if (gmMenu.__rodDockInstance === instance) {
+      delete gmMenu.__rodDockInstance;
+    }
+  };
+
+  const instance: InstalledDock = {
+    host,
+    setModules,
+    setScripts,
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    ensure: () => layer.ensure(),
+    dispose,
   };
 
   host.addEventListener("rod-dock:dispose", dispose, { once: true });
   gmMenu.__rodDockCleanup = dispose;
+  gmMenu.__rodDockInstance = instance;
 
-  return {
-    setModules,
-    open: () => setOpen(true),
-    close: () => setOpen(false),
-    dispose,
-  };
+  return instance;
 }

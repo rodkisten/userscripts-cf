@@ -11,7 +11,31 @@ import { css } from "@/userscripts/x2/X2.module.css";
 import type { ReactElement } from "react";
 
 const EXCLUDE_SELF = "[data-x2-root]";
+const X2_RUNTIME_KEY = "__rodX2RuntimeV1";
+
+type X2RuntimeLease = {
+  marker: HTMLElement;
+  stop(): void;
+};
+
 function start(ctx: ScriptContext): () => void {
+  const runtimeOwner = window as typeof window & { __rodX2RuntimeV1?: X2RuntimeLease };
+  const existing = runtimeOwner[X2_RUNTIME_KEY];
+  if (existing?.marker.isConnected) {
+    emitRuntimeDiagnostic(document, {
+      kind: "lifecycle",
+      script: "x2",
+      source: "x2.singleton",
+      message: "Existing X2 runtime retained; duplicate start suppressed",
+    });
+    return () => {};
+  }
+  existing?.stop();
+
+  for (const stale of document.querySelectorAll<HTMLElement>("[data-x2-root], [data-x2-runtime]")) {
+    stale.remove();
+  }
+
   if (!ctx.ui?.mountReact) {
     throw new Error("X2 requires the shared React mount");
   }
@@ -24,10 +48,29 @@ function start(ctx: ScriptContext): () => void {
     emitRuntimeDiagnostic(document, { kind: "error", script: "x2", source: id, message });
   });
   const mounts = new Map<string, () => void>();
+  const marker = document.createElement("span");
+  marker.dataset.x2Runtime = "v1";
+  marker.hidden = true;
+  document.documentElement.append(marker);
+
+  let stopped = false;
   const stop = () => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
     runtime.dispose();
+    for (const cleanup of [...mounts.values()]) {
+      cleanup();
+    }
+    mounts.clear();
     state.dispose();
+    marker.remove();
+    if (runtimeOwner[X2_RUNTIME_KEY]?.marker === marker) {
+      delete runtimeOwner[X2_RUNTIME_KEY];
+    }
   };
+  runtimeOwner[X2_RUNTIME_KEY] = { marker, stop };
   ctx.onDispose(stop);
   ctx.signal.addEventListener("abort", stop, { once: true });
 

@@ -40,6 +40,27 @@ afterEach(async () => {
   }
 });
 
+test("fixed top-layer mode avoids Safari popover promotion churn", async () => {
+  const host = createTestHost("https://x.com/home");
+  const node = host.document.createElement("div");
+  let shows = 0;
+  let hides = 0;
+  node.showPopover = () => shows++;
+  node.hidePopover = () => hides++;
+
+  const { createTopLayer } = await import("../src/runtime/react-ui/top-layer.ts");
+  const layer = createTopLayer(host.document, node, { usePopover: false });
+  try {
+    assert.equal(node.isConnected, true);
+    assert.equal(node.hasAttribute("popover"), false);
+    layer.ensure();
+    assert.equal(shows, 0);
+    assert.equal(hides, 0);
+  } finally {
+    layer.dispose();
+  }
+});
+
 test("React menus are unavailable without a runtime-owned shared mount", () => {
   const host = createTestHost("https://example.com/");
   Object.defineProperty(host, "RodStorage", {
