@@ -180,6 +180,25 @@ describe("buildDiagnosticHealth", () => {
     ]);
   });
 
+  it("shows why RodX was skipped before initialization", () => {
+    const live = [
+      {
+        version: 1 as const,
+        kind: "lifecycle" as const,
+        script: "rodx-studio",
+        source: "module.skip",
+        message: "Disabled by Script Manager",
+        time: "2026-12-03T10:03:43.000Z",
+        url: "https://x.com/home",
+      },
+    ];
+
+    expect(buildDiagnosticHealth(live).find((item) => item.id === "rodx")).toMatchObject({
+      state: "pending",
+      detail: "Disabled by Script Manager",
+    });
+  });
+
   it("promotes current-session failures over earlier success", () => {
     const live = [
       {

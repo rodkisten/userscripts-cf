@@ -146,7 +146,14 @@ export function buildDiagnosticHealth(live: readonly RuntimeDiagnosticDetail[]):
       (item.source.startsWith("rodx.bootstrap") || Boolean(item.message?.includes("React mount adapter"))),
   );
   const rodxReady = newest(live, (item) => item.script === "rodx-studio" && item.source === "rodx.ready");
-  const rodxStarted = newest(live, (item) => item.script === "rodx-studio");
+  const rodxSkipped = newest(
+    live,
+    (item) => item.script === "rodx-studio" && item.source === "module.skip",
+  );
+  const rodxStarted = newest(
+    live,
+    (item) => item.script === "rodx-studio" && item.source !== "module.skip",
+  );
 
   const captureFailure = newest(
     live,
@@ -176,9 +183,11 @@ export function buildDiagnosticHealth(live: readonly RuntimeDiagnosticDetail[]):
       ? health("rodx", "RodX", "error", rodxFailure.message || rodxFailure.source)
       : rodxReady
         ? health("rodx", "RodX", "ok", rodxReady.message || "Bootstrap concluído")
-        : rodxStarted
-          ? health("rodx", "RodX", "pending", "Inicialização em andamento")
-          : health("rodx", "RodX", "pending", "Sem evento RodX nesta sessão"),
+        : rodxSkipped
+          ? health("rodx", "RodX", "pending", rodxSkipped.message || "Módulo não iniciado")
+          : rodxStarted
+            ? health("rodx", "RodX", "pending", "Inicialização em andamento")
+            : health("rodx", "RodX", "pending", "Sem evento RodX nesta sessão"),
     captureFailure
       ? health("capture", "Capture", "error", captureFailure.message || "Falha no envio")
       : captureSent
