@@ -15,9 +15,11 @@ export interface MountOptions {
   attributes?: Record<string, string>;
   updateHost?: (host: HTMLElement, target: Element) => void;
 }
+export type ManagedMount = Cleanup & { retry(): void };
+
 export interface BrotoScriptContext {
   ctx: ScriptContext;
-  ui: { mount(component: Component, options?: MountOptions): Cleanup };
+  ui: { mount(component: Component, options?: MountOptions): ManagedMount };
   watch(callback: Cleanup): Cleanup;
   log: { info(message: string): void; warn(message: string): void; error(message: string): void };
 }
@@ -101,7 +103,7 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     container.setAttribute("data-broto-managed-mount", "");
     shadow.append(container);
     let releaseReact: Cleanup | undefined;
-    const stop = watch(() => {
+    const reconcile = () => {
       const target =
         typeof options.target === "function"
           ? options.target()
@@ -140,7 +142,8 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
           container,
         );
       }
-    });
+    };
+    const stop = watch(reconcile);
     let released = false;
     const cleanup = () => {
       if (released) {
@@ -154,7 +157,16 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
       host.remove();
     };
     mounts.add(cleanup);
-    return cleanup;
+    return Object.assign(cleanup, {
+      retry: bindRuntimeCallback(() => {
+        if (released || disposed || ctx.signal.aborted) {
+          return;
+        }
+        releaseReact?.();
+        releaseReact = undefined;
+        invoke(reconcile);
+      }, ctx),
+    });
   };
   return { ctx, ui: { mount }, watch, log };
 }

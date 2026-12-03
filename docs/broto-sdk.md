@@ -15,6 +15,10 @@ export default defineScript({
 
 `ui.mount` owns a shadow host, styles, React mount and cleanup. Targets can be selectors or functions; missing targets are retried on DOM/navigation changes. `watch` subscribes to coalesced DOM and navigation changes. `ctx` preserves existing storage, HTTP and other capabilities. `log` emits the existing diagnostic event protocol.
 
+## Explicit recovery
+
+The callable handle returned by `ui.mount()` still disposes the mount. Its `retry()` method explicitly replaces the React portal while retaining the managed shadow host. Use it from an intentional recovery action, not a DOM observer or an automatic error loop. A retry resets component-local React state. Disposed mounts cannot be retried.
+
 ## Migration and removal gates
 
 - X2 is the first consumer of both SDK lifecycle and inline metadata. Its old manifest has been removed; all URL patterns, grants, connect hosts and sandbox settings are preserved. Validate its panel, navigation and profile mounts.
