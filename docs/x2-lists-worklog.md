@@ -10,7 +10,7 @@ Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto an
 | client.js         | Initialization and service contract       | Pending                                     |
 | dom-capture.tsx   | List/member discovery and scanning        | Partial: list discovery                     |
 | graphql.ts        | Reads and metadata                        | Pending                                     |
-| import-export.js  | CSV/JSON backup and restore               | Pending                                     |
+| import-export.js  | CSV/JSON backup and restore               | TODO: explicitly deferred                   |
 | name-discovery.js | Name repair                               | Pending                                     |
 | profile.tsx       | Profile integration                       | Partial                                     |
 | queue.tsx         | Writes, deduplication, lease, rate limits | Pending                                     |
@@ -18,6 +18,13 @@ Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto an
 | render.tsx        | Management, settings, presets             | Pending                                     |
 | timeline.tsx      | Timeline and media filters                | Partial: native search                      |
 | view.tsx          | Accessible native shell                   | Initial palette only                        |
+
+## Deferred TODO — backup and restore
+
+- [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.
+- [ ] Preserve legacy backup compatibility and account-scoped preferences.
+
+Deferred at the user's request; do not implement in the current Lists migration block. Existing loaded-member CSV export remains available. Track this exception separately from active functional parity work.
 
 ## Acceptance gates
 
