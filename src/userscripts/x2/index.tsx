@@ -1,5 +1,5 @@
 import { defineScript } from "@/runtime/broto/sdk.js";
-import { setupX2 } from "@/userscripts/x2/setup.js";
+import { setupX2 } from "@/userscripts/x2/lists/index.js";
 
 export default defineScript({
   id: "x2",

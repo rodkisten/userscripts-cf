@@ -47,12 +47,14 @@ describe("X2 architecture boundaries", () => {
   it("keeps dependencies within their declared layer", async () => {
     const root = path.resolve("src/userscripts/x2");
     const allowed = {
-      index: ["setup"],
-      setup: ["state", "api", "ui", "X2.module.css"],
-      ui: ["state", "api", "primitives", "X2.module.css"],
-      primitives: ["X2.module.css"],
-      state: [],
-      api: [],
+      index: ["lists/index"],
+      "lists/index": ["lists/store", "lists/api", "lists/panel", "lists/trigger", "lists/styles.module.css", "shared/selectors"],
+      "lists/panel": ["lists/store", "lists/api", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
+      "lists/trigger": ["lists/store", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
+      "lists/primitives": ["lists/styles.module.css"],
+      "lists/store": [],
+      "lists/api": [],
+      "shared/selectors": [],
     };
     const violations = [];
     for await (const filename of architectureFiles(root)) {
@@ -79,6 +81,26 @@ describe("X2 architecture boundaries", () => {
           .replace(/\.[cm]?[jt]sx?$/, "");
         if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
       });
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("centralizes literal DOM selectors in shared/selectors.ts", async () => {
+    const root = path.resolve("src/userscripts/x2");
+    const violations = [];
+    const methods = new Set(["querySelector", "querySelectorAll", "closest", "matches"]);
+    for await (const filename of architectureFiles(root)) {
+      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      const visit = (node) => {
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && methods.has(node.expression.name.text)) {
+          const selector = node.arguments[0];
+          if (selector && ts.isStringLiteralLike(selector)) {
+            violations.push(path.relative(root, filename) + ": " + selector.text);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
     }
     expect(violations).toEqual([]);
   });

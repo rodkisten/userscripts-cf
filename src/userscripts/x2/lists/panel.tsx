@@ -1,11 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ListPlus, List, X, ExternalLink, CheckCircle2 } from "lucide-react";
-import type { X2State } from "@/userscripts/x2/state.js";
-import type { X2Http } from "@/userscripts/x2/api.js";
-import { HANDLE, postAddMember, searchHref } from "@/userscripts/x2/api.js";
-import styles from "@/userscripts/x2/X2.module.css";
-import { Button, Input } from "@/userscripts/x2/primitives.js";
+import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
+import type { X2State } from "@/userscripts/x2/lists/store.js";
+import type { X2Http } from "@/userscripts/x2/lists/api.js";
+import { HANDLE, postAddMember, searchHref } from "@/userscripts/x2/lists/api.js";
+import styles from "@/userscripts/x2/lists/styles.module.css";
+import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 
 interface Props {
   state: X2State;
@@ -146,18 +146,3 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   );
 }
 
-export function X2Trigger({ state, profile = false }: { state: X2State; profile?: boolean }) {
-  useSyncExternalStore(state.subscribe, state.snapshot);
-  return (
-    <Button
-      className={styles.trigger}
-      variant="ghost"
-      type="button"
-      onClick={() => state.patch({ open: true })}
-      aria-label={profile ? "Adicionar usuário a uma lista" : "Abrir listas X2"}
-    >
-      {profile ? <ListPlus size={17} /> : <List size={17} />}
-      {profile ? "Adicionar à lista" : "Listas X2"}
-    </Button>
-  );
-}

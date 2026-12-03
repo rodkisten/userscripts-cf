@@ -1,10 +1,11 @@
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
-import { createX2State, type X2List } from "@/userscripts/x2/state.js";
-import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/api.js";
-import { X2Panel, X2Trigger } from "@/userscripts/x2/ui.js";
-import { css } from "@/userscripts/x2/X2.module.css";
+import { createX2State, type X2List } from "@/userscripts/x2/lists/store.js";
+import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/lists/api.js";
+import { X2Panel } from "@/userscripts/x2/lists/panel.js";
+import { css } from "@/userscripts/x2/lists/styles.module.css";
 
-const EXCLUDE_SELF = "[data-x2-root]";
+import { selectors } from "@/userscripts/x2/shared/selectors.js";
+import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
 
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State();
@@ -12,9 +13,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
 
   function rememberVisibleLists() {
     const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
-    const nodes = document.querySelectorAll<HTMLAnchorElement>("a[href*='/lists/']");
+    const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
-      if (anchor.closest(EXCLUDE_SELF)) {
+      if (anchor.closest(selectors.root)) {
         continue;
       }
 
@@ -24,7 +25,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       }
 
       const candidate =
-        anchor.querySelector("[dir='auto']")?.textContent?.trim() || anchor.textContent?.trim() || "";
+        anchor.querySelector(selectors.autoText)?.textContent?.trim() || anchor.textContent?.trim() || "";
       const label = candidate
         .split("\n")[0]
         .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
@@ -35,7 +36,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     const current = listFromHref(location.href, location.origin);
     if (current && !found.has(current)) {
       const title = document
-        .querySelector<HTMLElement>("[data-testid='primaryColumn'] h2")
+        .querySelector<HTMLElement>(selectors.listTitle)
         ?.textContent?.trim();
       found.set(current, { id: current, name: title && title.length < 90 ? title : "Lista " + current });
     }
@@ -65,8 +66,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     styles: [css],
     attributes: { "data-x2-root": "trigger" },
     target: () =>
-      document.querySelector("[data-testid='AppTabBar_Home_Link']")?.closest("nav") ||
-      document.querySelector("nav[role='navigation']") ||
+      document.querySelector(selectors.homeLink)?.closest(selectors.nav) ||
+      document.querySelector(selectors.navigation) ||
       document.body,
     updateHost: (host, target) => {
       const position = target === document.body ? "floating" : "navigation";
@@ -80,8 +81,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",
     target: () => {
-      const node = document.querySelector("[data-testid='primaryColumn'] [data-testid='UserName']");
-      return profileFromPath(location.pathname) && node && !node.closest("article") ? node : null;
+      const node = document.querySelector(selectors.profileName);
+      return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;
     },
   });
   watch(() => {
