@@ -74,6 +74,12 @@ Disambiguate the generic query options factory from JSX and select JSX parsing b
 
 Members and embedded list timeline now consume typed infinite observers, deduplicate loaded entities and provide local filters and explicit next-page controls. Legacy member state removed. Full media cards, automatic pagination, presets, import/export and profile membership remain pending. CI and live X validation required.
 
+## Presets, usage and CSV
+
+- Added account-scoped list preferences using Broto storage, explicit filter preset save/restore and ranking by confirmed UI usage count/recency.
+- Added quoted, BOM-prefixed CSV export utility for validated member records. Export UI and automatic pagination are tracked separately.
+- No legacy data is migrated silently, no secrets are persisted. Live Safari and pipeline checks remain mandatory.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

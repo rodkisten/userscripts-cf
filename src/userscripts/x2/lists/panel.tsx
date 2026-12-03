@@ -10,6 +10,7 @@ import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import { ListBrowser } from "@/userscripts/x2/lists/browser.js";
+import type { createListPreferences, ListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { HANDLE, searchHref } from "@/userscripts/x2/lists/api.js";
 import { runListQueue } from "@/userscripts/x2/lists/queue.js";
@@ -25,6 +26,7 @@ interface Props {
   listsObserver: QueryObserver<X2List[]>;
   queries: X2Queries;
   operations: ReturnType<typeof createOperationQueries>;
+  preferences: ReturnType<typeof createListPreferences>;
   fallbackLists(): X2List[];
   subscribeFallback(listener: () => void): () => void;
   getFallbackSnapshot(): number;
@@ -41,6 +43,7 @@ export function X2Panel({
   listsObserver,
   queries,
   operations,
+  preferences,
   fallbackLists,
   subscribeFallback,
   getFallbackSnapshot,
@@ -85,12 +88,63 @@ export function X2Panel({
       });
   }, [journal, signal]);
 
+  const [prefs, setPrefs] = useState<ListPreferences>({});
+  const [prefsReady, setPrefsReady] = useState(false);
+  const prefsRef = useRef<ListPreferences>({});
+  const preferenceWrites = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let active = true;
+    void preferences.load().then((value) => {
+      if (active && !signal.aborted) {
+        prefsRef.current = value;
+        setPrefs(value);
+        setPrefsReady(true);
+      }
+    }).catch((error: unknown) => {
+      if (active && !signal.aborted) {
+        state.patch({ error: String(error) });
+      }
+    });
+    return () => { active = false; };
+  }, [preferences, signal, state]);
+
+  function recordListUse(id: string, preset?: { media: typeof media; reposts: boolean }) {
+    if (!prefsReady || signal.aborted) {
+      return;
+    }
+
+    const current = prefsRef.current[id] ?? { uses: 0 };
+    const next = {
+      ...prefsRef.current,
+      [id]: {
+        ...current,
+        uses: current.uses + (preset ? 0 : 1),
+        ...(preset ? { preset } : { lastUsed: Date.now() }),
+      },
+    };
+    prefsRef.current = next;
+    setPrefs(next);
+    preferenceWrites.current = preferenceWrites.current.then(async () => {
+      queries.account.assert();
+      await preferences.save(next);
+    }).catch((error: unknown) => {
+      if (!signal.aborted) {
+        state.patch({ error: String(error) });
+      }
+    });
+  }
+
   const [memberList, setMemberList] = useState("");
   const [mode, setMode] = useState<"members" | "timeline">("members");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
-  const lists = accountLists.filter((item) =>
-    (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()),
-  );
+  const lists = accountLists
+    .filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) =>
+      (prefs[b.id]?.uses ?? 0) - (prefs[a.id]?.uses ?? 0) ||
+      (prefs[b.id]?.lastUsed ?? 0) - (prefs[a.id]?.lastUsed ?? 0) ||
+      a.name.localeCompare(b.name),
+    );
 
   async function add(...ids: string[]) {
     if (!HANDLE.test(handle)) {
@@ -333,6 +387,7 @@ export function X2Panel({
                     onClick={() => {
                       setMode("members");
                       setMemberList(item.id);
+                      recordListUse(item.id);
                     }}
                   >
                     Membros
@@ -342,6 +397,12 @@ export function X2Panel({
                     onClick={() => {
                       setMode("timeline");
                       setMemberList(item.id);
+                      recordListUse(item.id);
+                      const preset = prefs[item.id]?.preset;
+                      if (preset) {
+                        setMedia(preset.media);
+                        setReposts(preset.reposts);
+                      }
                     }}
                   >
                     Timeline integrada
@@ -370,6 +431,16 @@ export function X2Panel({
               </li>
             )}
           </ul>
+          {memberList && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={!prefsReady}
+              onClick={() => recordListUse(memberList, { media, reposts })}
+            >
+              Salvar filtros desta lista
+            </Button>
+          )}
           {memberList && (
             <ListBrowser
               key={memberList + mode}

@@ -5,6 +5,7 @@ import { createX2State } from "@/userscripts/x2/lists/store.js";
 import { listFromHref, profileFromPath, LIST_ID, readAccountLists } from "@/userscripts/x2/lists/api.js";
 import { X2Panel } from "@/userscripts/x2/lists/panel.js";
 import { createListJournal } from "@/userscripts/x2/lists/journal.js";
+import { createListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
@@ -18,6 +19,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const queries = createX2Queries(ctx);
   const operations = createOperationQueries(queries, http, ctx.http);
   const journal = createListJournal(ctx.storage, queries.account.id);
+  const preferences = createListPreferences(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
   let fallbackEnabled = false;
@@ -98,6 +100,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         getFallbackSnapshot={getFallbackSnapshot}
         queries={queries}
         operations={operations}
+        preferences={preferences}
         onRefresh={refreshLists}
         onNativeLists={() => {
           state.patch({ open: false });
