@@ -565,6 +565,7 @@ export function createCoreRuntime(
   if (clipboard) host.document.addEventListener("keydown", clipboardKeydown as EventListener, true);
 
   const rules = () => readScriptRules(host.localStorage);
+  const scriptPreference = (definition: ScriptDefinition) => rules()[definition.id] ?? {};
   const permitted = (definition: ScriptDefinition, url: string) =>
     matches(
       {
@@ -577,7 +578,7 @@ export function createCoreRuntime(
         excludes: definition.excludes ? [...definition.excludes] : undefined,
       },
       url,
-      rules()[definition.id],
+      scriptPreference(definition),
     );
 
   const onRulesChange = () => {
@@ -1169,8 +1170,20 @@ export function createCoreRuntime(
       }
       for (const definition of definitions) {
         if (closed || desiredURL !== url) break;
-        if (active.has(definition.id) || failures.get(definition.id) === url || !permitted(definition, url))
+        if (active.has(definition.id) || failures.get(definition.id) === url) {
           continue;
+        }
+        if (!permitted(definition, url)) {
+          const preference = scriptPreference(definition);
+          reportLifecycle(
+            definition.id,
+            "module.skip",
+            preference.enabled === false
+              ? "Disabled by Script Manager"
+              : "Current URL is not permitted by script rules",
+          );
+          continue;
+        }
         reportLifecycle(definition.id, "module.init", "Starting module initialization");
         let ctx: ReturnType<typeof createContext> | undefined;
         try {
