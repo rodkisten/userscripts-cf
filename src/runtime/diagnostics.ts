@@ -17,6 +17,7 @@ export type DiagnosticRecord = {
 type DiagnosticRegistry = {
   history: DiagnosticRecord[];
   capture(error: unknown, source?: string, owner?: string | null): void;
+  testRemote?(): void;
   export(): string;
   clear(): void;
 };

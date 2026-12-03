@@ -10,6 +10,8 @@ test("serialized diagnostic prelude emits sanitized custom events", () => {
   assert.match(source, /message: String\(record\.message/);
   assert.match(source, /stack: String\(record\.stack/);
   assert.doesNotMatch(source, /detail:\s*error/);
+  assert.match(source, /state\.testRemote = \(\) =>/);
+  assert.match(source, /diagnostics\.manual-test/);
 });
 
 test("runtime diagnostic reader rejects oversized or malformed page events", () => {

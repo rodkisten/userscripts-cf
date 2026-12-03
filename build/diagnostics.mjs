@@ -642,6 +642,27 @@ export function diagnosticPrelude(target, version, scripts) {
       } catch {}
     };
 
+    state.testRemote = () => {
+      try {
+        const nowIso = new Date().toISOString();
+        const activeScripts = Object.keys(state.scripts);
+        sendRemote({
+          fingerprint: "diagnostics.manual-test|" + nowIso,
+          script: "rod-dock",
+          scripts: activeScripts,
+          source: "diagnostics.manual-test",
+          message: "Manual capture transport test",
+          stack: "",
+          count: 1,
+          firstSeen: nowIso,
+          lastSeen: nowIso,
+          url: (root.location?.origin || "") + (root.location?.pathname || ""),
+          request: null,
+          response: null,
+        });
+      } catch {}
+    };
+
     root.addEventListener(
       "error",
       (event) => {

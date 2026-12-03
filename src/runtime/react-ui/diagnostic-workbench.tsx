@@ -42,6 +42,7 @@ export function DiagnosticWorkbench({
   const [scrollTop, setScrollTop] = useState(0);
   const [frozen, setFrozen] = useState<DiagnosticEntry[] | null>(null);
   const [copyStatus, setCopyStatus] = useState("");
+  const [captureTestStatus, setCaptureTestStatus] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"stack" | "payload" | "response" | "context">("stack");
   const entries = useMemo(() => buildDiagnosticEntries(records, live), [records, live]);
@@ -126,6 +127,24 @@ export function DiagnosticWorkbench({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+      <div className="devtools-actions">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            const diagnostics = getDiagnostics();
+            if (!diagnostics?.testRemote) {
+              setCaptureTestStatus("Capture indisponível");
+              return;
+            }
+            diagnostics.testRemote();
+            setCaptureTestStatus("Teste enviado; acompanhe o card Capture");
+          }}
+        >
+          Testar Capture
+        </Button>
+        <small role="status">{captureTestStatus}</small>
+      </div>
       <div className="devtools-actions">
         <Button
           size="sm"
