@@ -8,6 +8,7 @@ import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { createListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
+import { ProfileStrip } from "@/userscripts/x2/lists/profile-strip.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
 import { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
@@ -143,7 +144,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       }
     },
   });
-  ui.mount(<X2Trigger state={state} profile />, {
+  ui.mount(<ProfileStrip state={state} queries={queries} http={http} bootstrapHttp={ctx.http} />, {
     styles: [css],
     attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",

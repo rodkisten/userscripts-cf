@@ -220,6 +220,7 @@ export function X2Panel({
           readJournal();
           if (entry.status === "confirmed") {
             void queries.invalidate("ListMembers");
+            void queries.invalidate("ListMemberships");
             void queries.invalidate("account-lists");
             setSelected((previous) => previous.filter((value) => value !== entry.id));
           }

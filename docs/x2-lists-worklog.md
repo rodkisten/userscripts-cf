@@ -27,6 +27,10 @@ Shared display projection and list cards render author identity, long tweet text
 
 Queue can pause between requests and resume in the same live session; cancellation still aborts pending waits. Account checks precede journal creation, identity resolution and each mutation. Picker exposes native profile and memberships links. API memberships, persisted resume after reload and rate limits remain pending; no uncertain mutation is replayed automatically.
 
+## Profile memberships
+
+Profile strip replaces the previous profile trigger. GraphQL ListMemberships is discovered from the trusted bundle, with legacy REST memberships fallback and native memberships link. Account-scoped TanStack query, bounded pagination, deduplication, partial result labels and mutation invalidation. Live API and Safari validation pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.
