@@ -596,7 +596,7 @@ function DockView({ controller }: { controller: DockController }) {
                         ? "Desativado"
                         : !permitted
                           ? "Fora da página"
-                          : runtimeStatus.get(script.id) ?? "Permitido · sem inicializar"}
+                          : (runtimeStatus.get(script.id) ?? "Permitido · sem inicializar")}
                     </small>
                   </span>
                   <Checkbox.Root
