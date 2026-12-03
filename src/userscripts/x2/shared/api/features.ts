@@ -49,7 +49,6 @@ export const GQL_FEATURES = {
   responsive_web_grok_show_grok_translated_post: true,
 };
 
-
 /** Feature flags used by the original RodX user lookup. */
 export const USER_PROFILE_FEATURES = {
   highlights_tweets_tab_ui_enabled: true,

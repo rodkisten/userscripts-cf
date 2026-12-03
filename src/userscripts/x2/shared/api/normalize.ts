@@ -1,7 +1,9 @@
 import type { XEntity } from "./types.js";
 
 function record(input: unknown): Record<string, unknown> | null {
-  return input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : null;
+  return input && typeof input === "object" && !Array.isArray(input)
+    ? (input as Record<string, unknown>)
+    : null;
 }
 
 /** Minimal stable user/tweet projection. Keep raw for future parsers, do not guess missing fields. */

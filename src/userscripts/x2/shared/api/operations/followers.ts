@@ -5,7 +5,9 @@ export const operation = defineOperation(
   "Followers",
   "Xe3y9_ndZ9-RtWz8zd_wpg/Followers",
   (input: { userId: string; count?: number; overrides?: Record<string, unknown> }) => ({
-    userId: input.userId, count: input.count ?? 20, includePromotedContent: false,
+    userId: input.userId,
+    count: input.count ?? 20,
+    includePromotedContent: false,
     ...input.overrides,
   }),
   {},

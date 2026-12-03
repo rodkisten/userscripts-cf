@@ -30,12 +30,20 @@ export function buildQueryUrl(
 
 function csrf(): string {
   const raw = document.cookie.match(/(?:^|;\s*)ct0=([^;]+)/)?.[1] || "";
-  try { return decodeURIComponent(raw); } catch { return ""; }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return "";
+  }
 }
 
 function responseError(data: unknown): string {
   if (!data || typeof data !== "object" || !("errors" in data) || !Array.isArray(data.errors)) return "";
-  return data.errors.map((item: unknown) => item && typeof item === "object" && "message" in item ? String(item.message) : "GraphQL error").join("; ");
+  return data.errors
+    .map((item: unknown) =>
+      item && typeof item === "object" && "message" in item ? String(item.message) : "GraphQL error",
+    )
+    .join("; ");
 }
 
 export async function queryX(
@@ -49,10 +57,25 @@ export async function queryX(
   const token = csrf();
   if (!token) throw new Error("Cookie CSRF ct0 indisponível.");
   const response = await http.request(
-    buildQueryUrl(operation, variables, options.features, options.fieldToggles, location.origin, options.operationId),
-    { method: "GET", credentials: "include", cacheMode: "off", signal,
+    buildQueryUrl(
+      operation,
+      variables,
+      options.features,
+      options.fieldToggles,
+      location.origin,
+      options.operationId,
+    ),
+    {
+      method: "GET",
+      credentials: "include",
+      cacheMode: "off",
+      signal,
       timeoutMs: options.timeoutMs ?? 15000,
-      headers: { "x-csrf-token": token, "x-twitter-active-user": "yes", "x-twitter-auth-type": "OAuth2Session" },
+      headers: {
+        "x-csrf-token": token,
+        "x-twitter-active-user": "yes",
+        "x-twitter-auth-type": "OAuth2Session",
+      },
     },
   );
   const data: unknown = await response.json().catch(() => null);
@@ -83,7 +106,11 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
     });
   };
 
-  async function* pages<Input>(operation: XOperation<Input>, input: Input, options: PageOptions = {}): AsyncGenerator<XPage> {
+  async function* pages<Input>(
+    operation: XOperation<Input>,
+    input: Input,
+    options: PageOptions = {},
+  ): AsyncGenerator<XPage> {
     const visitedCursors = new Set<string>();
     let cursor: string | null = null;
     let emptyPages = 0;
@@ -106,12 +133,18 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
       entriesCount += entries.length;
       emptyPages = entries.length === 0 ? emptyPages + 1 : 0;
       yield { raw, entries, cursor: next };
-      if (!next || emptyPages >= 3 || (options.limit && options.limit > 0 && entriesCount >= options.limit)) return;
+      if (!next || emptyPages >= 3 || (options.limit && options.limit > 0 && entriesCount >= options.limit))
+        return;
       cursor = next;
     }
   }
 
-  async function* items<Input>(operation: XOperation<Input>, input: Input, kind: XEntity["kind"], options: PageOptions = {}): AsyncGenerator<XEntity> {
+  async function* items<Input>(
+    operation: XOperation<Input>,
+    input: Input,
+    kind: XEntity["kind"],
+    options: PageOptions = {},
+  ): AsyncGenerator<XEntity> {
     const seen = new Set<string>();
     let emitted = 0;
     for await (const page of pages(operation, input, { ...options, limit: undefined })) {

@@ -6,7 +6,8 @@ export const operation = defineOperation(
   "UserByScreenName",
   "AMIBMjtxEEATh4z8V9GtRg/UserByScreenName",
   (input: { screen_name: string; overrides?: Record<string, unknown> }) => ({
-    screen_name: input.screen_name, withSafetyModeUserFields: true,
+    screen_name: input.screen_name,
+    withSafetyModeUserFields: true,
     ...input.overrides,
   }),
   { features: USER_PROFILE_FEATURES },

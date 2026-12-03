@@ -5,7 +5,12 @@ export const operation = defineOperation(
   "UserTweetsAndReplies",
   "FmuxExUC21Xn_C2NwtX5sQ/UserTweetsAndReplies",
   (input: { userId: string; count?: number; overrides?: Record<string, unknown> }) => ({
-    userId: input.userId, count: input.count ?? 40, includePromotedContent: true, withCommunity: true, withVoice: true, withV2Timeline: true,
+    userId: input.userId,
+    count: input.count ?? 40,
+    includePromotedContent: true,
+    withCommunity: true,
+    withVoice: true,
+    withV2Timeline: true,
     ...input.overrides,
   }),
   {},

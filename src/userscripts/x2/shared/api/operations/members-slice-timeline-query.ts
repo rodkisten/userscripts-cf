@@ -5,7 +5,9 @@ export const operation = defineOperation(
   "membersSliceTimeline_Query",
   "woAp_YdzAdqnWDrqLTNpAw/membersSliceTimeline_Query",
   (input: { communityId: string; count?: number; overrides?: Record<string, unknown> }) => ({
-    communityId: input.communityId, count: input.count ?? 20, includePromotedContent: false,
+    communityId: input.communityId,
+    count: input.count ?? 20,
+    includePromotedContent: false,
     ...input.overrides,
   }),
   {},

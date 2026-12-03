@@ -9,7 +9,7 @@ The source of the operation IDs and initial variables is `src/userscripts/rodx-s
 - `client.ts`: Broto transport, CSRF, request handling, cursor pagination, deduplicated item streaming.
 - `pagination.ts`: bounded GraphQL response traversal and cursor extraction.
 - `normalize.ts`: conservative user/tweet/trend projections; retain `raw` for future parser improvements.
-- `discovery.ts`: parse *supplied* X bundle text to refresh known operation IDs without executing it. Fetching bundles is not automatic.
+- `discovery.ts`: parse _supplied_ X bundle text to refresh known operation IDs without executing it. Fetching bundles is not automatic.
 
 ## Example
 
@@ -18,12 +18,9 @@ import { createXApi } from "@/userscripts/x2/shared/api/client.js";
 import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
 
 const api = createXApi(ctx.http, ctx.signal);
-for await (const tweet of api.items(
-  operations.ListLatestTweetsTimeline,
-  { listId: "123456" },
-  "tweet",
-  { limit: 100 },
-)) {
+for await (const tweet of api.items(operations.ListLatestTweetsTimeline, { listId: "123456" }, "tweet", {
+  limit: 100,
+})) {
   console.log(tweet.id, tweet.text);
 }
 ```

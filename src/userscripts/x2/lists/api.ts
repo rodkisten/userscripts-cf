@@ -1,7 +1,12 @@
 /** Native X list operations, isolated from RodX and deliberately fail-closed. */
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 export type { X2Http } from "@/userscripts/x2/shared/api/types.js";
-export { GQL_OPS, GQL_URL, ARTICLE_FIELD_TOGGLES, GQL_FEATURES } from "@/userscripts/x2/shared/api/catalog.js";
+export {
+  GQL_OPS,
+  GQL_URL,
+  ARTICLE_FIELD_TOGGLES,
+  GQL_FEATURES,
+} from "@/userscripts/x2/shared/api/catalog.js";
 export { buildQueryUrl, queryX, createXApi } from "@/userscripts/x2/shared/api/client.js";
 export type { XQueryOperation } from "@/userscripts/x2/shared/api/client.js";
 
