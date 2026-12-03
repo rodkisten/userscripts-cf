@@ -5,9 +5,22 @@ import { operation as userByScreenName } from "@/userscripts/x2/shared/api/opera
 export async function resolveUserId(http: X2Http, handle: string, signal: AbortSignal): Promise<string> {
   if (!HANDLE.test(handle)) throw new Error("Usuário inválido.");
   const raw = await createXApi(http, signal).request(userByScreenName, { screen_name: handle });
-  const result = (raw as { data?: { user?: { result?: { rest_id?: unknown; core?: { screen_name?: string }; legacy?: { screen_name?: string } } } } })?.data?.user?.result;
+  const result = (
+    raw as {
+      data?: {
+        user?: {
+          result?: { rest_id?: unknown; core?: { screen_name?: string }; legacy?: { screen_name?: string } };
+        };
+      };
+    }
+  )?.data?.user?.result;
   const name = result?.core?.screen_name ?? result?.legacy?.screen_name;
-  if (typeof result?.rest_id !== "string" || !LIST_ID.test(result.rest_id) || typeof name !== "string" || name.toLowerCase() !== handle.toLowerCase()) {
+  if (
+    typeof result?.rest_id !== "string" ||
+    !LIST_ID.test(result.rest_id) ||
+    typeof name !== "string" ||
+    name.toLowerCase() !== handle.toLowerCase()
+  ) {
     throw new Error("O X não confirmou a identidade do usuário.");
   }
   return result.rest_id;
