@@ -110,6 +110,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       <X2Panel
         state={state}
         http={http}
+        bootstrapHttp={ctx.http}
         journal={journal}
         signal={ctx.signal}
         portal={portal}

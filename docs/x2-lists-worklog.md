@@ -31,6 +31,10 @@ Queue can pause between requests and resume in the same live session; cancellati
 
 Profile strip replaces the previous profile trigger. GraphQL ListMemberships is discovered from the trusted bundle, with legacy REST memberships fallback and native memberships link. Account-scoped TanStack query, bounded pagination, deduplication, partial result labels and mutation invalidation. Live API and Safari validation pending.
 
+## Membership picker
+
+Searchable profile memberships dialog and known-positive membership indicators in the picker. Known memberships are excluded from add requests; absence is not proof of non-membership. Shared account/profile query keys and raw bootstrap transport. Live validation pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

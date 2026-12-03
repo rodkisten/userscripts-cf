@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRuntime } from "@/core/runtime-context-react.js";
 import type { QueryObserver } from "@tanstack/query-core";
 import { useX2Query } from "@/userscripts/x2/shared/query/react.js";
@@ -9,6 +9,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
+import { readProfileMemberships } from "@/userscripts/x2/shared/api/operations/list-memberships.js";
 import { ListBrowser } from "@/userscripts/x2/lists/browser.js";
 import type { createListPreferences, ListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
@@ -20,6 +21,7 @@ import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 interface Props {
   state: X2State;
   http: X2Http;
+  bootstrapHttp: X2Http;
   journal: ListJournal;
   signal: AbortSignal;
   portal: ShadowRoot;
@@ -37,6 +39,7 @@ interface Props {
 export function X2Panel({
   state,
   http,
+  bootstrapHttp,
   journal,
   signal,
   portal,
@@ -180,6 +183,10 @@ export function X2Panel({
   const [memberList, setMemberList] = useState("");
   const [mode, setMode] = useState<"members" | "timeline">("members");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
+  const membershipObserver = useMemo(() => queries.observe("ListMemberships", { handle: handle.toLowerCase() }, (requestSignal) => readProfileMemberships(http, bootstrapHttp, handle, requestSignal)), [queries, http, bootstrapHttp, handle]);
+  const subscribeMembership = useMemo(() => (notify: () => void) => current.open && HANDLE.test(handle) ? membershipObserver.subscribe(notify) : () => {}, [membershipObserver, current.open, handle]);
+  const membershipResult = useSyncExternalStore(subscribeMembership, () => membershipObserver.getCurrentResult(), () => membershipObserver.getCurrentResult());
+  const membershipIds = new Set(membershipResult.data?.items.map((item) => item.id) ?? []);
   const lists = accountLists
     .filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()))
     .sort(
@@ -194,6 +201,7 @@ export function X2Panel({
       state.patch({ error: "Informe um @handle válido.", message: "" });
       return;
     }
+    ids = ids.filter((id) => !membershipIds.has(id));
     if (state.get().busy || !ids.length || !journalReady) {
       return;
     }
@@ -431,7 +439,7 @@ export function X2Panel({
                     type="checkbox"
                     aria-label={"Selecionar " + item.name}
                     checked={selected.includes(item.id)}
-                    disabled={current.busy}
+                    disabled={current.busy || membershipIds.has(item.id)}
                     onChange={(event) =>
                       setSelected((previous) =>
                         event.target.checked
@@ -443,7 +451,7 @@ export function X2Panel({
                   <a className={styles.listName} href={"/i/lists/" + item.id}>
                     {item.name}
                   </a>
-                  <small className={styles.muted}>#{item.id}</small>
+                  <small className={styles.muted}>{membershipIds.has(item.id) ? "Já pertence" : "#" + item.id}</small>
                 </div>
                 <div className={styles.actions}>
                   <Button
@@ -480,7 +488,7 @@ export function X2Panel({
                   <Button
                     variant="default"
                     type="button"
-                    disabled={current.busy || !journalReady || !HANDLE.test(handle)}
+                    disabled={current.busy || !journalReady || !HANDLE.test(handle) || membershipIds.has(item.id)}
                     onClick={() => void add(item.id)}
                   >
                     <ListPlus size={14} /> {current.busy ? "Enviando…" : "Adicionar usuário"}
