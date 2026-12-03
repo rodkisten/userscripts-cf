@@ -15,6 +15,7 @@ import { socialWrite, type SocialAction } from "@/userscripts/x2/shared/api/oper
 import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
 import { listScore } from "@/userscripts/x2/lists/preferences.js";
 import { ListBrowser } from "@/userscripts/x2/lists/browser.js";
+import { RateLimitPanel } from "@/userscripts/x2/lists/rate-limit-panel.js";
 import type { createListPreferences, ListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { HANDLE, searchHref } from "@/userscripts/x2/lists/api.js";
@@ -72,6 +73,7 @@ export function X2Panel({
   const [manualHandle, setManualHandle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
+  const [budgetRevision, setBudgetRevision] = useState(0);
   const [followAfterAdd, setFollowAfterAdd] = useState(false);
   const [disableRepostsAfterAdd, setDisableRepostsAfterAdd] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -256,6 +258,7 @@ export function X2Panel({
     } catch (error) {
       state.patch({ error: String(error) + " Confira no X antes de repetir." });
     } finally {
+      setBudgetRevision(value => value + 1);
       readJournal();
       state.patch({ busy: false });
     }
@@ -320,6 +323,7 @@ export function X2Panel({
         togglePause(false);
         setProgress("");
         readJournal();
+        setBudgetRevision(value => value + 1);
         state.patch({ busy: false });
       }
     }
@@ -345,6 +349,7 @@ export function X2Panel({
               {String(query.error)}
             </p>
           )}
+          <RateLimitPanel budget={budget} open={current.open} busy={current.busy} paused={paused} progress={progress} signal={signal} revision={budgetRevision} />
           <div className={styles.actions}>
             <Button type="button" disabled={query.isFetching} onClick={() => void onRefresh()}>
               Atualizar listas

@@ -51,6 +51,10 @@ Native standalone and batch social writes now record action type and write-ahead
 
 Legacy local limits (10 writes/hour, 40/day) now apply to all list and friendship mutations through account-scoped persisted attempt reservations. Native HTTP 429 honors Retry-After and x-rate-limit-reset, with a minimum one-minute cooldown. No automatic retries. Reservations are conservative and may count an unsent attempt. Cross-tab exclusivity depends on Web Locks; live verification pending.
 
+## Write budget visibility
+
+The picker shows the account-scoped persisted write budget for the rolling hour/day windows, available reservations, actual cooldown and next release times, plus live queue/paused/progress states. The display reads the single existing budget service; no duplicate storage or polling. Manual refresh and refresh after mutations. Figures count local attempt reservations, not official X quotas. CI and Safari verification pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

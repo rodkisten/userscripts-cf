@@ -42,6 +42,23 @@ export function createWriteBudget(storage: JournalStorage, account: string | nul
     return { attempts, until };
   }
   return {
+    async status(now = Date.now()) {
+      const ledger = await read();
+      const hourly = ledger.attempts.filter(value => value > now - HOUR);
+      const daily = ledger.attempts.filter(value => value > now - DAY);
+      const hourlyUntil = hourly.length >= MAX_WRITES_HOUR ? hourly[hourly.length - MAX_WRITES_HOUR] + HOUR : 0;
+      const dailyUntil = daily.length >= MAX_WRITES_DAY ? daily[daily.length - MAX_WRITES_DAY] + DAY : 0;
+      return {
+        hour: hourly.length,
+        day: daily.length,
+        hourLimit: MAX_WRITES_HOUR,
+        dayLimit: MAX_WRITES_DAY,
+        hourReset: hourlyUntil,
+        dayReset: dailyUntil,
+        cooldownUntil: ledger.until > now ? ledger.until : 0,
+        availableAt: Math.max(hourlyUntil, dailyUntil, ledger.until > now ? ledger.until : 0),
+      };
+    },
     async reserve() {
       const ledger = await read();
       const now = Date.now();
