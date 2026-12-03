@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { parse } from "@babel/parser";
 import { analyzeRuntimeUsage } from "./runtime-usage.mjs";
+import { analyzeSDKRuntimeUsage } from "./sdk-runtime-usage.mjs";
 
 const extensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json"];
 const scriptExtRegex = /\.(?:[cm]?[jt]sx?)$/i;
@@ -84,12 +85,26 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
   const specifiers = new Set();
 
   for (const node of ast.program.body) {
-    if (
-      (node.type === "ImportDeclaration" ||
-        node.type === "ExportNamedDeclaration" ||
-        node.type === "ExportAllDeclaration") &&
-      node.source?.type === "StringLiteral"
-    ) {
+    if (!node.source || node.source.type !== "StringLiteral") {
+      continue;
+    }
+    if (node.type === "ImportDeclaration") {
+      if (node.importKind === "type") {
+        continue;
+      }
+      if (node.specifiers.length && node.specifiers.every((specifier) => specifier.importKind === "type")) {
+        continue;
+      }
+      specifiers.add(node.source.value);
+    } else if (node.type === "ExportNamedDeclaration") {
+      if (
+        node.exportKind === "type" ||
+        (node.specifiers.length && node.specifiers.every((specifier) => specifier.exportKind === "type"))
+      ) {
+        continue;
+      }
+      specifiers.add(node.source.value);
+    } else if (node.type === "ExportAllDeclaration" && node.exportKind !== "type") {
       specifiers.add(node.source.value);
     }
   }
@@ -207,6 +222,8 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   const dynamicImportFiles = new Set();
   /** @type {{ file: string, sourceBytes: number }[]} */
   const modules = [];
+  let unresolvedSDKSetup = false;
+  let verifiedSDKSetup = false;
 
   while (pending.length > 0) {
     const filename = /** @type {string} */ (pending.pop());
@@ -228,10 +245,21 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
     // Arquivos JSON não possuem código executável nem imports
     if (filename.endsWith(".json")) continue;
 
-    const usage = analyzeRuntimeUsage(source, filename, { includePaths: true });
-    for (const feature of usage.features) features.add(feature);
-    for (const capabilityPath of usage.paths || []) paths.add(capabilityPath);
-    if (usage.dynamic) dynamicContextFiles.add(relPath);
+    // !!! BROTO SDK COMPATIBILITY: Keep the adapter out of per-script capability inference.
+    // Its ctx accesses describe the framework implementation, not the consumer requirements.
+    // Only remove this exception after the SDK adapter and legacy runtime are fully unified.
+    const sdkAdapter = relPath === "src/runtime/broto/sdk.ts";
+    const usage = sdkAdapter
+      ? { features: [], paths: [], dynamic: false }
+      : analyzeRuntimeUsage(source, filename, { includePaths: true });
+    const sdkUsage = sdkAdapter
+      ? { features: [], paths: [], dynamic: false, externalSetup: false, typedSetup: false }
+      : analyzeSDKRuntimeUsage(source, filename);
+    for (const feature of [...usage.features, ...sdkUsage.features]) features.add(feature);
+    for (const capabilityPath of [...(usage.paths || []), ...sdkUsage.paths]) paths.add(capabilityPath);
+    if (usage.dynamic || sdkUsage.dynamic) dynamicContextFiles.add(relPath);
+    unresolvedSDKSetup ||= sdkUsage.externalSetup;
+    verifiedSDKSetup ||= sdkUsage.typedSetup;
 
     const specifiers = collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles);
 
@@ -250,7 +278,7 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
     // therefore runtime feature tree-shaking must fall back to the full API.
     // Non-literal import() is tracked independently: loading an arbitrary
     // module does not imply arbitrary access to the userscript ScriptContext.
-    dynamic: dynamicContextFiles.size > 0,
+    dynamic: dynamicContextFiles.size > 0 || (unresolvedSDKSetup && !verifiedSDKSetup),
     dynamicFiles: [...dynamicContextFiles].sort(),
     dynamicImports: dynamicImportFiles.size > 0,
     dynamicImportFiles: [...dynamicImportFiles].sort(),

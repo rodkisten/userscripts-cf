@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { readSDKManifest } from "./sdk-manifest.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const userscriptsRoot = path.join(root, "src/userscripts");
 const entryExtensions = [".tsx", ".ts", ".jsx", ".js"];
@@ -30,10 +32,20 @@ export async function discoverUserscripts() {
     try {
       await fs.access(manifestPath);
     } catch (error) {
-      if (error.code === "ENOENT") continue;
-      throw error;
+      if (error.code !== "ENOENT") throw error;
+      let entry;
+      try {
+        entry = await resolveEntry(path.join(userscriptsRoot, directory.name), directory.name);
+      } catch (entryError) {
+        if (entryError.message.includes("needs an index")) continue;
+        throw entryError;
+      }
+      const manifest = readSDKManifest(await fs.readFile(path.join(root, entry), "utf8"), directory.name);
+      if (manifest) manifests.push(Object.freeze({ ...manifest, entry }));
+      continue;
     }
 
+    // !!! LEGACY COMPATIBILITY: REMOVE MANIFEST.JS DISCOVERY ONLY AFTER ALL USERSCRIPTS MIGRATE TO STATIC SDK METADATA !!!
     const module = await import(pathToFileURL(manifestPath).href);
     const manifest = module.default;
     if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {

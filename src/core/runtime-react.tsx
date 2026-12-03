@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { Component, useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { RuntimeMount } from "@/core/runtime-mount-react.js";
@@ -93,17 +93,49 @@ function MountProbe({ children, onCommit }: { children: ReactNode; onCommit: () 
   return <>{children}</>;
 }
 
+class ScriptPortalBoundary extends Component<
+  { children: ReactNode; report: (error: unknown) => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.report(error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 function PortalOutlet({
   registry,
+  releaseRemoved,
+  reportScriptError,
 }: {
   registry: PortalRegistry<ReactNode, ReactScriptContext>;
+  releaseRemoved: (active: ReadonlySet<PortalId>) => void;
+  reportScriptError: (error: unknown, script: string) => void;
 }): ReactElement {
   const entries = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
+  useEffect(() => {
+    releaseRemoved(new Set(entries.map((entry) => entry.id)));
+  }, [entries, releaseRemoved]);
   return (
     <>
       {entries.map(({ id, target, node, context }) =>
         createPortal(
-          context ? <RuntimeMount context={context}>{node}</RuntimeMount> : node,
+          context ? (
+            <ScriptPortalBoundary report={(error) => reportScriptError(error, context.id)}>
+              <RuntimeMount context={context}>{node}</RuntimeMount>
+            </ScriptPortalBoundary>
+          ) : (
+            node
+          ),
           target,
           String(id),
         ),
@@ -127,6 +159,15 @@ export function createRuntime(
 
   const registry = createPortalRegistry<ReactNode, ReactScriptContext>();
   const portalDisposers = new Map<PortalId, () => void>();
+  const pendingContainerRemoval = new Map<PortalId, Element>();
+  const releaseRemoved = (active: ReadonlySet<PortalId>): void => {
+    for (const [id, container] of pendingContainerRemoval) {
+      if (!active.has(id)) {
+        pendingContainerRemoval.delete(id);
+        container.remove();
+      }
+    }
+  };
 
   let nextId = 0;
   let reactHost: HTMLDivElement | undefined;
@@ -216,7 +257,13 @@ export function createRuntime(
         captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),
     });
     emitMountStage(host, release?.id ?? "runtime", "react.root", "Shared React root created");
-    reactRoot.render(<PortalOutlet registry={registry} />);
+    reactRoot.render(
+      <PortalOutlet
+        registry={registry}
+        releaseRemoved={releaseRemoved}
+        reportScriptError={(error, script) => captureDiagnostic(error, "react.uncaught", script, host)}
+      />,
+    );
   };
 
   const unsubscribeShadowObservers = registry.subscribe(syncShadowObservers);
@@ -235,7 +282,11 @@ export function createRuntime(
     portalDisposers.clear();
     registry.clear();
 
-    reactRoot?.unmount();
+    try {
+      reactRoot?.unmount();
+    } finally {
+      releaseRemoved(new Set());
+    }
     reactRoot = undefined;
     reactHost?.remove();
     reactHost = undefined;
@@ -278,7 +329,7 @@ export function createRuntime(
       if (initialized && !container.isConnected) return;
       initialized = true;
       ensureReactHost();
-      registry.add({ id, target: container, node: next });
+      registry.add({ id, target: container, node: next, retainOnDetach: true });
     };
 
     try {
@@ -360,10 +411,14 @@ export function createRuntime(
               if (disposed) return;
               disposed = true;
               portalDisposers.delete(id);
-              registry.remove(id);
               if (owned && !isShadowRoot(mountPoint)) {
-                mountPoint.remove();
+                if (reactRoot && registry.getSnapshot().some((entry) => entry.id === id)) {
+                  pendingContainerRemoval.set(id, mountPoint);
+                } else {
+                  mountPoint.remove();
+                }
               }
+              registry.remove(id);
             };
 
             portalDisposers.set(id, dispose);
@@ -388,6 +443,8 @@ export function createRuntime(
                 target: mountPoint,
                 node: <MountProbe onCommit={onCommit}>{component}</MountProbe>,
                 context: getContext(),
+                retainOnDetach:
+                  !owned && !isShadowRoot(mountPoint) && mountPoint.hasAttribute("data-broto-managed-mount"),
               });
               onDispose(dispose);
             } catch (error) {

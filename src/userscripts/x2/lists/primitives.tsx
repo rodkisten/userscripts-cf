@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import { clsx } from "clsx";
-import styles from "@/userscripts/x2/X2.module.css";
+import styles from "@/userscripts/x2/lists/styles.module.css";
 
 /** Small shadcn-style primitives, scoped to X2's Shadow DOM. */
 const variants = cva(styles.button, {
