@@ -70,6 +70,10 @@ Deduplicated the trusted X main-bundle discovery path and metadata extraction. A
 
 Disambiguate the generic query options factory from JSX and select JSX parsing by file extension. Parser failures now identify the source filename. Update the trusted bundle test fixture to include synthetic client metadata required by the shared bootstrap. CI verification pending.
 
+## Lists parity: paginated browsing
+
+Members and embedded list timeline now consume typed infinite observers, deduplicate loaded entities and provide local filters and explicit next-page controls. Legacy member state removed. Full media cards, automatic pagination, presets, import/export and profile membership remain pending. CI and live X validation required.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

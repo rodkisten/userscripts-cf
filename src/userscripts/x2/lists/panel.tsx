@@ -362,37 +362,6 @@ export function X2Panel({
           {memberList && (
             <ListBrowser key={memberList + mode} api={operations} listId={memberList} mode={mode} media={media} reposts={reposts} />
           )}
-          {false && (
-            <section aria-label="Membros da lista">
-              <div className={styles.head}>
-                <h2 className={styles.title}>Membros ({members.length})</h2>
-                <Button asChild variant="ghost">
-                  <a href={"/i/lists/" + memberList + "/members"}>Ver no X</a>
-                </Button>
-              </div>
-              <p className={styles.muted}>Prévia de até 100 membros.</p>
-              {reading && <p role="status">Carregando…</p>}
-              {readError && (
-                <p role="alert" className={styles.error}>
-                  {readError}
-                </p>
-              )}
-              {!reading && !readError && !members.length && <p>Nenhum membro retornado.</p>}
-              <ul className={styles.list}>
-                {members.map((member) => (
-                  <li key={member.id} className={styles.item}>
-                    {member.handle && HANDLE.test(member.handle) ? (
-                      <a className={styles.listName} href={"/" + member.handle}>
-                        @{member.handle}
-                      </a>
-                    ) : (
-                      <span>{member.id}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -13,6 +13,8 @@ export function normalizeEntity(input: unknown, kind: XEntity["kind"]): XEntity 
     return null;
   }
   const legacy = record(node.legacy);
+  const core = record(node.core);
+  const handle = core?.screen_name ?? legacy?.screen_name;
   const id = node.rest_id ?? legacy?.id_str;
   if (typeof id !== "string" && typeof id !== "number") {
     return null;
@@ -21,7 +23,7 @@ export function normalizeEntity(input: unknown, kind: XEntity["kind"]): XEntity 
   if (kind === "tweet" && typename !== "Tweet" && typeof legacy?.full_text !== "string") {
     return null;
   }
-  if (kind === "user" && typename !== "User" && typeof legacy?.screen_name !== "string") {
+  if (kind === "user" && typename !== "User" && typeof handle !== "string") {
     return null;
   }
   if (kind === "trend" && typename !== "Trend") {
@@ -31,7 +33,7 @@ export function normalizeEntity(input: unknown, kind: XEntity["kind"]): XEntity 
     id: String(id),
     kind,
     ...(typeof legacy?.full_text === "string" ? { text: legacy.full_text } : {}),
-    ...(typeof legacy?.screen_name === "string" ? { handle: legacy.screen_name } : {}),
+    ...(typeof handle === "string" ? { handle } : {}),
     raw: node,
   };
 }
