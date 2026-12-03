@@ -329,7 +329,7 @@ export function createRuntime(
       if (initialized && !container.isConnected) return;
       initialized = true;
       ensureReactHost();
-      registry.add({ id, target: container, node: next });
+      registry.add({ id, target: container, node: next, retainOnDetach: true });
     };
 
     try {

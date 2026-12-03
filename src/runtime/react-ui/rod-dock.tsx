@@ -790,7 +790,7 @@ export function installRodDock({
   const launcher = document.createElement("button");
   launcher.className = "launcher";
   launcher.type = "button";
-  launcher.textContent = "165"; // Preview branch identifier; replace with build metadata before merge.
+  launcher.textContent = "R";
   launcher.setAttribute("aria-label", "Abrir Rod Dock");
 
   let savedPosition = NaN;
@@ -870,7 +870,9 @@ export function installRodDock({
 
   launcher.addEventListener("pointerup", (event) => {
     event.stopPropagation();
-    if (!dragStart) return;
+    if (!dragStart) {
+      return;
+    }
     const { moved } = dragStart;
     dragStart = null;
     suppressLauncherClick = moved;
@@ -888,6 +890,16 @@ export function installRodDock({
   launcher.addEventListener("pointercancel", () => {
     dragStart = null;
   });
+
+  launcher.addEventListener(
+    "touchend",
+    () => {
+      if (!suppressLauncherClick && !dragStart) {
+        setOpen(true);
+      }
+    },
+    { passive: true },
+  );
 
   launcher.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -1004,7 +1016,7 @@ export function installRodDock({
       gmMenu.GM_unregisterMenuCommand(command);
     }
     if (gmMenu.__rodDockCleanup === dispose) {
-      delete gmMenu.__rodDockCleanup;
+      Reflect.deleteProperty(gmMenu, "__rodDockCleanup");
     }
   };
 

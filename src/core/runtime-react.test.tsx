@@ -140,6 +140,44 @@ describe("createRuntime (runtime-react)", () => {
       await runtime.dispose();
     });
 
+    it("retém mount compartilhado durante detach temporário e volta a atualizar após reattach", async () => {
+      const bridge = createMockBridge();
+      const runtime = createRuntime([], bridge, window);
+      await runtime.ready;
+
+      const container = document.createElement("div");
+      document.body.append(container);
+
+      let handle!: ReturnType<typeof runtime.mountSharedReact>;
+      await act(async () => {
+        handle = runtime.mountSharedReact(<span data-testid="dock-state">closed</span>, container);
+      });
+      expect(container.querySelector('[data-testid="dock-state"]')?.textContent).toBe("closed");
+
+      await act(async () => {
+        container.remove();
+        const trigger = document.createElement("div");
+        document.body.append(trigger);
+        trigger.remove();
+      });
+      await flushMicrotasks();
+
+      await act(async () => {
+        document.body.append(container);
+      });
+      await flushMicrotasks();
+
+      await act(async () => {
+        handle.update(<span data-testid="dock-state">open</span>);
+      });
+      expect(container.querySelector('[data-testid="dock-state"]')?.textContent).toBe("open");
+
+      await act(async () => {
+        handle.dispose();
+        await runtime.dispose();
+      });
+    });
+
     it("lança erro ao montar após dispose e torna update() um no-op seguro", async () => {
       const bridge = createMockBridge();
       const runtime = createRuntime([], bridge, window);
