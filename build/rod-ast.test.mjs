@@ -24,11 +24,12 @@ async function* architectureFiles(directory) {
 
 function architectureImports(source, callback) {
   const visit = (node) => {
-    const spec = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-      ? node.moduleSpecifier
-      : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
-        ? node.arguments[0]
-        : undefined;
+    const spec =
+      ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+        ? node.moduleSpecifier
+        : ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword
+          ? node.arguments[0]
+          : undefined;
     if (spec && ts.isStringLiteralLike(spec)) callback(spec.text);
     ts.forEachChild(node, visit);
   };
@@ -61,13 +62,21 @@ describe("X2 architecture boundaries", () => {
         violations.push("Unclassified X2 file: " + file);
         continue;
       }
-      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      const source = ts.createSourceFile(
+        filename,
+        await fs.readFile(filename, "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+      );
       architectureImports(source, (value) => {
         const target = architectureTarget(filename, value);
         if (!target) return;
         const scriptsRoot = path.resolve("src/userscripts") + path.sep;
         if (!target.startsWith(scriptsRoot)) return;
-        const relative = path.relative(root, target).replaceAll(path.sep, "/").replace(/\.[cm]?[jt]sx?$/, "");
+        const relative = path
+          .relative(root, target)
+          .replaceAll(path.sep, "/")
+          .replace(/\.[cm]?[jt]sx?$/, "");
         if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
       });
     }
@@ -79,7 +88,12 @@ describe("X2 architecture boundaries", () => {
     const root = path.resolve("src/userscripts/x2");
     for (const directory of ["src/runtime", "src/core"]) {
       for await (const filename of architectureFiles(directory)) {
-        const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+        const source = ts.createSourceFile(
+          filename,
+          await fs.readFile(filename, "utf8"),
+          ts.ScriptTarget.Latest,
+          true,
+        );
         architectureImports(source, (value) => {
           const target = architectureTarget(filename, value);
           if (target === root || target?.startsWith(root + path.sep)) {
