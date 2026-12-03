@@ -157,15 +157,18 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
       host.remove();
     };
     mounts.add(cleanup);
+    const retryBound = bindRuntimeCallback(() => {
+      releaseReact?.();
+      releaseReact = undefined;
+      invoke(reconcile);
+    }, ctx);
     return Object.assign(cleanup, {
-      retry: bindRuntimeCallback(() => {
+      retry() {
         if (released || disposed || ctx.signal.aborted) {
           return;
         }
-        releaseReact?.();
-        releaseReact = undefined;
-        invoke(reconcile);
-      }, ctx),
+        retryBound();
+      },
     });
   };
   return { ctx, ui: { mount }, watch, log };

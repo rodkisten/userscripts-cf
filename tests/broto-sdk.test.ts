@@ -43,14 +43,23 @@ describe("Broto SDK managed mounts", () => {
       await win.happyDOM.waitUntilComplete();
       expect(target.querySelector("[data-broto-script]")).toBe(host);
       expect(mountReact).toHaveBeenCalledTimes(1);
-      stop();
-      stop();
+      stop.retry();
       expect(unmount).toHaveBeenCalledTimes(1);
+      expect(mountReact).toHaveBeenCalledTimes(2);
+      expect(target.querySelector("[data-broto-script]")).toBe(host);
+      stop();
+      stop();
+      stop.retry();
+      expect(unmount).toHaveBeenCalledTimes(2);
+      expect(mountReact).toHaveBeenCalledTimes(2);
       expect(target.querySelector("[data-broto-script]")).toBeNull();
       abort.abort();
       for (const dispose of disposers) {
         dispose();
       }
+      scope.dispose();
+      expect(() => stop.retry()).not.toThrow();
+      expect(mountReact).toHaveBeenCalledTimes(2);
       expect(() => sdk.ui.mount(createElement("button"))).toThrow("disposed");
     } finally {
       abort.abort();
