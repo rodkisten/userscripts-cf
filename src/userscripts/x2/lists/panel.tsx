@@ -1,6 +1,8 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRuntime } from "@/core/runtime-context-react.js";
 import type { QueryObserver } from "@tanstack/query-core";
+import { useX2Query } from "@/userscripts/x2/shared/query/react.js";
+import type { X2Queries } from "@/userscripts/x2/shared/query/client.js";
 import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { type ListJournal, type JournalEntry } from "@/userscripts/x2/lists/journal.js";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -19,6 +21,7 @@ interface Props {
   signal: AbortSignal;
   portal: ShadowRoot;
   listsObserver: QueryObserver<X2List[]>;
+  queries: X2Queries;
   fallbackLists(): X2List[];
   subscribeFallback(listener: () => void): () => void;
   getFallbackSnapshot(): number;
@@ -26,15 +29,11 @@ interface Props {
   onRefresh(): Promise<void>;
 }
 
-export function X2Panel({ state, http, journal, signal, portal, listsObserver, fallbackLists, subscribeFallback, getFallbackSnapshot, onNativeLists, onRefresh }: Props) {
+export function X2Panel({ state, http, journal, signal, portal, listsObserver, queries, fallbackLists, subscribeFallback, getFallbackSnapshot, onNativeLists, onRefresh }: Props) {
   // RuntimeProvider owns subscription and disposal. No X2-specific store subscriber bridge.
   useRuntime("x2");
   const current = state.get();
-  const query = useSyncExternalStore(
-    (notify) => listsObserver.subscribe(notify),
-    () => listsObserver.getCurrentResult(),
-    () => listsObserver.getCurrentResult(),
-  );
+  const query = useX2Query(listsObserver);
   useSyncExternalStore(subscribeFallback, getFallbackSnapshot, getFallbackSnapshot);
   const listsSource = query.isError ? "dom" : "api";
   const accountLists = query.isError ? fallbackLists() : (query.data ?? []);
@@ -78,9 +77,15 @@ export function X2Panel({ state, http, journal, signal, portal, listsObserver, f
     setReadError("");
     setReading(true);
     try {
-      for await (const member of readMembers(http, id, signal)) {
-        if (signal.aborted) return;
-        setMembers((previous) => [...previous, { id: member.id, handle: member.handle }]);
+      const result = await queries.fetch("list-members", { listId: id }, async (requestSignal) => {
+        const items: { id: string; handle?: string }[] = [];
+        for await (const member of readMembers(http, id, requestSignal)) {
+          items.push({ id: member.id, handle: member.handle });
+        }
+        return items;
+      });
+      if (!signal.aborted) {
+        setMembers(result);
       }
     } catch (error) {
       if (!signal.aborted) setReadError(String(error));
@@ -118,6 +123,8 @@ export function X2Panel({ state, http, journal, signal, portal, listsObserver, f
           if (signal.aborted) return;
           readJournal();
           if (entry.status === "confirmed") {
+            void queries.invalidate("list-members");
+            void queries.invalidate("account-lists");
             setSelected((previous) => previous.filter((value) => value !== entry.id));
           }
         },

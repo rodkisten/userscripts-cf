@@ -8,25 +8,17 @@ import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
-import { QueryObserver, type QueryClient } from "@tanstack/query-core";
+import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
 
 /** The X2 account lists are remote data, not a second persisted Broto Store. */
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
-  const queryClient = (ctx.query as { readonly client?: QueryClient } | undefined)?.client;
-  if (!queryClient) {
-    throw new Error("X2 requires the Broto TanStack Query capability");
-  }
-
-  const listsKey = ["x2", ctx.id, location.origin, "account-lists"] as const;
+  const queries = createX2Queries(ctx);
   const journal = createListJournal(ctx.storage);
-  const observer = new QueryObserver<X2List[]>(queryClient, {
-    queryKey: listsKey,
-    queryFn: ({ signal }) => readAccountLists(http, signal, ctx.http),
-    retry: false,
-    staleTime: 60_000,
-  });
+  const observer = queries.observe("account-lists", {}, (signal) =>
+    readAccountLists(http, signal, ctx.http),
+  );
   const fallback = new Map<string, X2List>();
   let fallbackEnabled = false;
   let fallbackRevision = 0;
@@ -88,14 +80,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   ctx.onDispose(() => {
     unsubscribeQuery();
     fallbackListeners.clear();
-    void queryClient.cancelQueries({ queryKey: listsKey, exact: true });
-    queryClient.removeQueries({ queryKey: listsKey, exact: true });
   });
 
-  function refreshLists() {
-    // The observer owns loading, error and cached data for this operation.
-    return observer.refetch({ cancelRefetch: true }).then(() => undefined);
-  }
+  const refreshLists = () => observer.refetch({ cancelRefetch: true }).then(() => undefined);
 
   ui.mount(
     (portal) => (
@@ -109,6 +96,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         fallbackLists={fallbackLists}
         subscribeFallback={subscribeFallback}
         getFallbackSnapshot={getFallbackSnapshot}
+        queries={queries}
         onRefresh={refreshLists}
         onNativeLists={() => {
           state.patch({ open: false });

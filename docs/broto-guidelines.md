@@ -31,6 +31,10 @@ Audited against d43ef83a47c9cdf7c0285bd7dde9eb4613abb9c5. Read this before imple
 - Validate API authentication and real list names in Safari; fix native theme and duplicate entry points.
 - Follow testing policy: runtime/utility tests only, typecheck/build mandatory, manual Safari smoke test.
 
+## X2 shared SDK
+
+Read [x2-sdk.md](x2-sdk.md) before implementing X2 features. Extend the existing operation registry and shared query policy; do not create feature-local infrastructure.
+
 ## Review gate
 
 Every PR must explain which existing capabilities were reused, any gap requiring shared runtime changes, state ownership, persistence, cancellation, API fallback, and verified checks. No completion claims without evidence. Update WORKBOARD and feature worklog. Runtime contract changes require Rod AST synchronization gate in AGENTS.md.
