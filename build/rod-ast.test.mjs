@@ -66,14 +66,15 @@ describe("X2 architecture boundaries", () => {
       "lists/trigger": ["lists/store", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
       "lists/primitives": ["lists/styles.module.css"],
       "lists/store": [],
-      "lists/api": [],
+      "lists/api": ["shared/api/types", "shared/api/catalog", "shared/api/client"],
       "shared/selectors": [],
     };
     const violations = [];
     for await (const filename of architectureFiles(root)) {
       const file = path.relative(root, filename).replaceAll(path.sep, "/");
       const layer = file.replace(/\.[cm]?[jt]sx?$/, "");
-      if (!Object.hasOwn(allowed, layer)) {
+      const isSharedApi = layer.startsWith("shared/api/");
+      if (!isSharedApi && !Object.hasOwn(allowed, layer)) {
         violations.push("Unclassified X2 file: " + file);
         continue;
       }
@@ -92,7 +93,10 @@ describe("X2 architecture boundaries", () => {
           .relative(root, target)
           .replaceAll(path.sep, "/")
           .replace(/\.[cm]?[jt]sx?$/, "");
-        if (!allowed[layer].includes(relative)) violations.push(file + " -> " + value);
+        const permitted = isSharedApi
+          ? relative.startsWith("shared/api/") && relative !== layer
+          : allowed[layer].includes(relative);
+        if (!permitted) violations.push(file + " -> " + value);
       });
     }
     expect(violations).toEqual([]);

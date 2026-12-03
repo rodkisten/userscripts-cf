@@ -1,0 +1,46 @@
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Traverse an untrusted GraphQL response without recursion or unbounded work. */
+function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unknown>> {
+  const queue: unknown[] = [root];
+  const visited = new WeakSet<object>();
+  for (let offset = 0; offset < queue.length && offset < max; offset++) {
+    const item = queue[offset];
+    if (!item || typeof item !== "object" || visited.has(item)) continue;
+    visited.add(item);
+    if (Array.isArray(item)) {
+      queue.push(...item.slice(0, 250));
+      continue;
+    }
+    yield item as Record<string, unknown>;
+    queue.push(...Object.values(item).slice(0, 100));
+  }
+}
+
+export function extractEntries(response: unknown): unknown[] {
+  for (const node of visitObjects(response)) {
+    for (const field of ["entries", "items_results"]) {
+      if (!Array.isArray(node[field])) continue;
+      const rows = node[field] as unknown[];
+      return rows.filter((item) => {
+        if (!isObject(item) || typeof item.entryId !== "string") return true;
+        return !["cursor-", "messageprompt-", "module-", "who-to-follow-"].some((prefix) =>
+          (item.entryId as string).startsWith(prefix),
+        );
+      });
+    }
+  }
+  return [];
+}
+
+export function findCursor(response: unknown, cursorType = "Bottom"): string | null {
+  for (const node of visitObjects(response)) {
+    if (node.cursorType === cursorType && typeof node.value === "string") return node.value;
+  }
+  for (const node of visitObjects(response)) {
+    if (typeof node.next_cursor === "string") return node.next_cursor;
+  }
+  return null;
+}
