@@ -20,7 +20,7 @@ export default defineScript({
 - X2 is the first consumer of both SDK lifecycle and inline metadata. Its old manifest has been removed; all URL patterns, grants, connect hosts and sandbox settings are preserved. Validate its panel, navigation and profile mounts.
 - Migrate remaining scripts incrementally; do not remove legacy entrypoints or manifests until all consumers and build tooling have migrated.
 - Search for `!!! LEGACY COMPATIBILITY` to locate temporary contracts.
-- New scripts: `pnpm broto create example 'https://example.com/*'` generates one SDK entry and registers version 0.1.0. The old `pnpm new` command remains an alias.
+- New scripts: `pnpm broto create example 'https://example.com/*'` generates one SDK entry and registers version 0.1.0. The old `pnpm new` command remains an alias. Supply multiple quoted match patterns to target multiple sites; add `--headless` for a non-React `index.ts`. The scaffold rejects existing IDs and serializes registry writes using an exclusive lock and atomic replacement. A lock left by a forcibly terminated process must be removed manually after confirming no scaffold is running.
 - Static `metadata` in `defineScript` replaces manifest.js for new scripts. The build parses literals without executing browser code. Existing manifest.js takes precedence during migration.
 - Capability audit: `build/sdk-runtime-usage.mjs` recognizes inline `setup({ui,ctx})` and imported functions typed with `BrotoScriptContext`. `ui` selects the React root; nested `ctx.*` keeps the required runtime features. Unverifiable or escaped contexts conservatively select the full runtime.
 - Type-only imports/exports are excluded from the runtime dependency graph; they never contribute executable capabilities.
