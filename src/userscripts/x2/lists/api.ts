@@ -91,10 +91,15 @@ export const GQL_FEATURES = {
   responsive_web_grok_show_grok_translated_post: true,
 };
 
-
 export type XQueryOperation = keyof typeof GQL_OPS;
 
-export function buildQueryUrl(operation: XQueryOperation, variables: Record<string, unknown>, features: Record<string, boolean> = {}, fieldToggles?: Record<string, boolean>, origin = location.origin): URL {
+export function buildQueryUrl(
+  operation: XQueryOperation,
+  variables: Record<string, unknown>,
+  features: Record<string, boolean> = {},
+  fieldToggles?: Record<string, boolean>,
+  origin = location.origin,
+): URL {
   const url = new URL(`/i/api/graphql/${GQL_OPS[operation]}`, origin);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("features", JSON.stringify({ ...GQL_FEATURES, ...features }));
@@ -102,16 +107,29 @@ export function buildQueryUrl(operation: XQueryOperation, variables: Record<stri
   return url;
 }
 
-export async function queryX(http: X2Http, operation: XQueryOperation, variables: Record<string, unknown>, signal: AbortSignal, options: { features?: Record<string, boolean>; fieldToggles?: Record<string, boolean> } = {}): Promise<unknown> {
+export async function queryX(
+  http: X2Http,
+  operation: XQueryOperation,
+  variables: Record<string, unknown>,
+  signal: AbortSignal,
+  options: { features?: Record<string, boolean>; fieldToggles?: Record<string, boolean> } = {},
+): Promise<unknown> {
   const token = csrf();
   if (!token) throw new Error("Cookie CSRF ct0 indisponível.");
-  const response = await http.request(buildQueryUrl(operation, variables, options.features, options.fieldToggles), {
-    method: "GET",
-    credentials: "include",
-    signal,
-    timeoutMs: 15000,
-    headers: { "x-csrf-token": token, "x-twitter-active-user": "yes", "x-twitter-auth-type": "OAuth2Session" },
-  });
+  const response = await http.request(
+    buildQueryUrl(operation, variables, options.features, options.fieldToggles),
+    {
+      method: "GET",
+      credentials: "include",
+      signal,
+      timeoutMs: 15000,
+      headers: {
+        "x-csrf-token": token,
+        "x-twitter-active-user": "yes",
+        "x-twitter-auth-type": "OAuth2Session",
+      },
+    },
+  );
   const data: unknown = await response.json();
   const error = responseError(data);
   if (!response.ok || error) throw new Error(error || `X HTTP ${response.status}`);
