@@ -127,6 +127,11 @@ describe("buildDiagnosticEntries", () => {
 });
 
 describe("buildDiagnosticHealth", () => {
+  it("treats an unused page world as healthy", () => {
+    const page = buildDiagnosticHealth([]).find((item) => item.id === "page-world");
+    expect(page).toMatchObject({ state: "ok", detail: "Não utilizado nesta sessão" });
+  });
+
   it("reports a clean current-session bootstrap", () => {
     const live = [
       {

@@ -164,7 +164,7 @@ export function buildDiagnosticHealth(live: readonly RuntimeDiagnosticDetail[]):
         ? health("page-world", "Page world", "ok", pageReady.message || "Runtime confirmado")
         : pageEntered
           ? health("page-world", "Page world", "pending", "Payload entrou; aguardando confirmação")
-          : health("page-world", "Page world", "pending", "Sem sinal nesta sessão"),
+          : health("page-world", "Page world", "ok", "Não utilizado nesta sessão"),
     reactFailure
       ? health("react", "React", "error", reactFailure.message || reactFailure.source)
       : reactCommit
