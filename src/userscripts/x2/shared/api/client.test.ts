@@ -90,8 +90,9 @@ describe("X2 GraphQL service", () => {
     );
     const api = createXApi({ request }, new AbortController().signal);
     const items = [];
-    for await (const item of api.items(operations.ListLatestTweetsTimeline, { listId: "123" }, "tweet"))
+    for await (const item of api.items(operations.ListLatestTweetsTimeline, { listId: "123" }, "tweet")) {
       items.push(item);
+    }
     expect(items).toHaveLength(1);
     expect(request).toHaveBeenCalledTimes(2);
   });

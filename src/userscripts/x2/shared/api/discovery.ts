@@ -14,7 +14,9 @@ export function discoverOperationIds(bundle: string): Partial<Record<XOperationN
     for (const match of bundle.matchAll(pattern)) {
       const name = index === 0 ? match[2] : match[1];
       const id = index === 0 ? match[1] : match[2];
-      if (known.has(name)) result[name as XOperationName] = id;
+      if (known.has(name)) {
+        result[name as XOperationName] = id;
+      }
     }
   }
   return result;

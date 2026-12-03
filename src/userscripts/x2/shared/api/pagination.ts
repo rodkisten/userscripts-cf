@@ -8,7 +8,9 @@ function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unk
   const visited = new WeakSet<object>();
   for (let offset = 0; offset < queue.length && offset < max; offset++) {
     const item = queue[offset];
-    if (!item || typeof item !== "object" || visited.has(item)) continue;
+    if (!item || typeof item !== "object" || visited.has(item)) {
+      continue;
+    }
     visited.add(item);
     if (Array.isArray(item)) {
       queue.push(...item.slice(0, Math.min(250, max - queue.length)));
@@ -22,10 +24,14 @@ function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unk
 export function extractEntries(response: unknown): unknown[] {
   for (const node of visitObjects(response)) {
     for (const field of ["entries", "items_results"]) {
-      if (!Array.isArray(node[field])) continue;
+      if (!Array.isArray(node[field])) {
+        continue;
+      }
       const rows = node[field] as unknown[];
       return rows.filter((item) => {
-        if (!isObject(item) || typeof item.entryId !== "string") return true;
+        if (!isObject(item) || typeof item.entryId !== "string") {
+          return true;
+        }
         return !["cursor-", "messageprompt-", "module-", "who-to-follow-"].some((prefix) =>
           (item.entryId as string).startsWith(prefix),
         );
@@ -37,10 +43,14 @@ export function extractEntries(response: unknown): unknown[] {
 
 export function findCursor(response: unknown, cursorType = "Bottom"): string | null {
   for (const node of visitObjects(response)) {
-    if (node.cursorType === cursorType && typeof node.value === "string") return node.value;
+    if (node.cursorType === cursorType && typeof node.value === "string") {
+      return node.value;
+    }
   }
   for (const node of visitObjects(response)) {
-    if (typeof node.next_cursor === "string") return node.next_cursor;
+    if (typeof node.next_cursor === "string") {
+      return node.next_cursor;
+    }
   }
   return null;
 }

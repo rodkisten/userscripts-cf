@@ -9,14 +9,24 @@ function record(input: unknown): Record<string, unknown> | null {
 /** Minimal stable user/tweet projection. Keep raw for future parsers, do not guess missing fields. */
 export function normalizeEntity(input: unknown, kind: XEntity["kind"]): XEntity | null {
   const node = record(input);
-  if (!node) return null;
+  if (!node) {
+    return null;
+  }
   const legacy = record(node.legacy);
   const id = node.rest_id ?? legacy?.id_str;
-  if (typeof id !== "string" && typeof id !== "number") return null;
+  if (typeof id !== "string" && typeof id !== "number") {
+    return null;
+  }
   const typename = node.__typename;
-  if (kind === "tweet" && typename !== "Tweet" && typeof legacy?.full_text !== "string") return null;
-  if (kind === "user" && typename !== "User" && typeof legacy?.screen_name !== "string") return null;
-  if (kind === "trend" && typename !== "Trend") return null;
+  if (kind === "tweet" && typename !== "Tweet" && typeof legacy?.full_text !== "string") {
+    return null;
+  }
+  if (kind === "user" && typename !== "User" && typeof legacy?.screen_name !== "string") {
+    return null;
+  }
+  if (kind === "trend" && typename !== "Trend") {
+    return null;
+  }
   return {
     id: String(id),
     kind,
@@ -35,10 +45,14 @@ export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kin
   let visits = 0;
   while (stack.length && visits++ < 30000) {
     const value = stack.pop();
-    if (!value || typeof value !== "object" || walked.has(value)) continue;
+    if (!value || typeof value !== "object" || walked.has(value)) {
+      continue;
+    }
     walked.add(value);
     if (Array.isArray(value)) {
-      for (const item of value.slice(0, Math.min(250, 30000 - stack.length)).reverse()) stack.push(item);
+      for (const item of value.slice(0, Math.min(250, 30000 - stack.length)).reverse()) {
+        stack.push(item);
+      }
       continue;
     }
     const node = value as Record<string, unknown>;
@@ -49,8 +63,9 @@ export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kin
     }
     for (const nested of Object.values(node)
       .slice(0, Math.min(100, 30000 - stack.length))
-      .reverse())
+      .reverse()) {
       stack.push(nested);
+    }
   }
   return found;
 }

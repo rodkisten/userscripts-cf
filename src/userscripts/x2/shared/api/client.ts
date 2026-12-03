@@ -26,11 +26,15 @@ export function buildQueryUrl(
   origin = location.origin,
   operationId = GQL_OPS[operation].split("/")[0],
 ): URL {
-  if (!isSafeOperationId(operationId)) throw new Error("Invalid X GraphQL operation ID");
+  if (!isSafeOperationId(operationId)) {
+    throw new Error("Invalid X GraphQL operation ID");
+  }
   const url = new URL(`/i/api/graphql/${operationId}/${operation}`, origin);
   url.searchParams.set("variables", JSON.stringify(variables));
   url.searchParams.set("features", JSON.stringify({ ...GQL_FEATURES, ...features }));
-  if (fieldToggles) url.searchParams.set("fieldToggles", JSON.stringify(fieldToggles));
+  if (fieldToggles) {
+    url.searchParams.set("fieldToggles", JSON.stringify(fieldToggles));
+  }
   return url;
 }
 
@@ -41,9 +45,13 @@ export async function queryX(
   signal: AbortSignal,
   options: QueryOptions = {},
 ): Promise<unknown> {
-  if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
+  if (signal.aborted) {
+    throw new DOMException("X request aborted", "AbortError");
+  }
   const token = csrfToken();
-  if (!token) throw new Error("Cookie CSRF ct0 indisponível.");
+  if (!token) {
+    throw new Error("Cookie CSRF ct0 indisponível.");
+  }
   const response = await http.request(
     buildQueryUrl(
       operation,
@@ -64,7 +72,9 @@ export async function queryX(
   );
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);
-  if (!response.ok || error || data === null) throw new Error(error || `X GraphQL HTTP ${response.status}`);
+  if (!response.ok || error || data === null) {
+    throw new Error(error || `X GraphQL HTTP ${response.status}`);
+  }
   return data;
 }
 
@@ -101,9 +111,13 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
     let entriesCount = 0;
     const maxPages = Math.min(Math.max(1, options.maxPages ?? 40), 200);
     for (let page = 0; page < maxPages; page++) {
-      if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
+      if (signal.aborted) {
+        throw new DOMException("X request aborted", "AbortError");
+      }
       const variables = operation.variables(input);
-      if (cursor) variables.cursor = cursor;
+      if (cursor) {
+        variables.cursor = cursor;
+      }
       const raw = await queryX(http, operation.name as XQueryOperation, variables, signal, {
         ...options,
         features: { ...operation.features, ...options.features },
@@ -112,13 +126,18 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
       });
       const entries = extractEntries(raw);
       const next = findCursor(raw, options.cursorType);
-      if (next && visitedCursors.has(next)) return;
-      if (next) visitedCursors.add(next);
+      if (next && visitedCursors.has(next)) {
+        return;
+      }
+      if (next) {
+        visitedCursors.add(next);
+      }
       entriesCount += entries.length;
       emptyPages = entries.length === 0 ? emptyPages + 1 : 0;
       yield { raw, entries, cursor: next };
-      if (!next || emptyPages >= 3 || (options.limit && options.limit > 0 && entriesCount >= options.limit))
+      if (!next || emptyPages >= 3 || (options.limit && options.limit > 0 && entriesCount >= options.limit)) {
         return;
+      }
       cursor = next;
     }
   }
@@ -133,11 +152,15 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
     let emitted = 0;
     for await (const page of pages(operation, input, { ...options, limit: undefined })) {
       for (const item of normalizeEntries(page.entries, kind)) {
-        if (seen.has(item.id)) continue;
+        if (seen.has(item.id)) {
+          continue;
+        }
         seen.add(item.id);
         yield item;
         emitted++;
-        if (options.limit && options.limit > 0 && emitted >= options.limit) return;
+        if (options.limit && options.limit > 0 && emitted >= options.limit) {
+          return;
+        }
       }
     }
   }
@@ -153,7 +176,9 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
     },
     /** Opt-in ID refresh from the currently loaded, trusted X main bundle. */
     async refreshFromCurrentPage() {
-      if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
+      if (signal.aborted) {
+        throw new DOMException("X request aborted", "AbortError");
+      }
       const script = [...document.scripts]
         .map((node) => node.src)
         .find((source) => {
@@ -169,7 +194,9 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
             return false;
           }
         });
-      if (!script) throw new Error("X main bundle not found on this page");
+      if (!script) {
+        throw new Error("X main bundle not found on this page");
+      }
       const response = await http.request(script, {
         method: "GET",
         signal,
@@ -177,9 +204,13 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
         cacheMode: "on",
         timeoutMs: 30000,
       });
-      if (!response.ok) throw new Error(`X bundle HTTP ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`X bundle HTTP ${response.status}`);
+      }
       const found = discoverOperationIds(await response.text());
-      if (!Object.keys(found).length) throw new Error("No known X operation IDs found");
+      if (!Object.keys(found).length) {
+        throw new Error("No known X operation IDs found");
+      }
       Object.assign(ids, found);
       return { ...ids };
     },
