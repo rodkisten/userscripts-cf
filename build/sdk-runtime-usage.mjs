@@ -74,11 +74,10 @@ export function analyzeSDKRuntimeUsage(source, filename = "entry.tsx") {
       const body = ts.isBlock(fn.body)
         ? fn.body.getText(file)
         : "{ return (" + fn.body.getText(file) + "); }";
-      const usage = analyzeRuntimeUsage(
-        "function __broto_context(" + alias + ") " + body,
-        filename,
-        { contextIdentifier: alias, includePaths: true },
-      );
+      const usage = analyzeRuntimeUsage("function __broto_context(" + alias + ") " + body, filename, {
+        contextIdentifier: alias,
+        includePaths: true,
+      });
       for (const feature of usage.features) {
         features.add(feature);
       }
@@ -111,10 +110,7 @@ export function analyzeSDKRuntimeUsage(source, filename = "entry.tsx") {
           dynamic = true;
         } else if (ts.isMethodDeclaration(setup)) {
           analyzeSetup(setup);
-        } else if (
-          ts.isArrowFunction(setup.initializer) ||
-          ts.isFunctionExpression(setup.initializer)
-        ) {
+        } else if (ts.isArrowFunction(setup.initializer) || ts.isFunctionExpression(setup.initializer)) {
           analyzeSetup(setup.initializer);
         } else {
           // A implementação pode estar num arquivo importado. O grafo resolve imports

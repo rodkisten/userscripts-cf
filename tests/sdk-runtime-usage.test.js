@@ -22,7 +22,7 @@ describe("Broto SDK capability analysis", () => {
   it("supports typed external setup and does not treat watch/log as React", () => {
     const source =
       'import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";' +
-      'export function setup({ctx,watch,log}:BrotoScriptContext) {' +
+      "export function setup({ctx,watch,log}:BrotoScriptContext) {" +
       'watch(() => {}); log.info("started"); ctx.storage.get("key"); }';
     const result = analyzeSDKRuntimeUsage(source, "setup.tsx");
     expect(result.features).toEqual(["storage"]);
@@ -38,8 +38,8 @@ describe("Broto SDK capability analysis", () => {
   });
 
   it("keeps legacy modules and unrelated setup functions outside SDK inference", () => {
-    expect(analyzeSDKRuntimeUsage('export default { init(ctx) { ctx.menu.open(); } };').features).toEqual([]);
-    expect(analyzeSDKRuntimeUsage('function setup({ui}) { ui.mount(null); }').features).toEqual([]);
+    expect(analyzeSDKRuntimeUsage("export default { init(ctx) { ctx.menu.open(); } };").features).toEqual([]);
+    expect(analyzeSDKRuntimeUsage("function setup({ui}) { ui.mount(null); }").features).toEqual([]);
   });
 
   it("does not traverse type-only imports; still follows runtime imports", async () => {
@@ -67,8 +67,8 @@ describe("Broto SDK capability analysis", () => {
       await fs.mkdir(sdkDir, { recursive: true });
       await fs.writeFile(
         path.join(sdkDir, "sdk.ts"),
-        'export function defineScript(value) { return value; }' +
-          'function internal(ctx) { someHelper(ctx); }',
+        "export function defineScript(value) { return value; }" +
+          "function internal(ctx) { someHelper(ctx); }",
       );
       await fs.writeFile(
         path.join(root, "entry.tsx"),
@@ -79,7 +79,7 @@ describe("Broto SDK capability analysis", () => {
       await fs.writeFile(
         path.join(root, "setup.tsx"),
         'import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";' +
-          'export function setup({ctx,ui}:BrotoScriptContext) {' +
+          "export function setup({ctx,ui}:BrotoScriptContext) {" +
           'ctx.storage.get("x"); ui.mount(null); }',
       );
       const graph = await analyzeRuntimeGraph("entry.tsx", { root });

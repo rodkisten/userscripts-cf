@@ -97,7 +97,10 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
       }
       specifiers.add(node.source.value);
     } else if (node.type === "ExportNamedDeclaration") {
-      if (node.exportKind === "type" || (node.specifiers.length && node.specifiers.every((specifier) => specifier.exportKind === "type"))) {
+      if (
+        node.exportKind === "type" ||
+        (node.specifiers.length && node.specifiers.every((specifier) => specifier.exportKind === "type"))
+      ) {
         continue;
       }
       specifiers.add(node.source.value);
