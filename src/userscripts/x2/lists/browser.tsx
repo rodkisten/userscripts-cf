@@ -1,7 +1,7 @@
-import { useMemo, useCallback, useSyncExternalStore } from "react";
+import { useMemo, useCallback, useSyncExternalStore, useEffect, useRef, useState } from "react";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
-import { useState } from "react";
+import { memberCSV } from "@/userscripts/x2/lists/csv.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 
 export function ListBrowser({
@@ -28,6 +28,22 @@ export function ListBrowser({
   const snapshot = useCallback(() => observer.getCurrentResult(), [observer]);
   const result = useSyncExternalStore(subscribe, snapshot, snapshot);
   const [filter, setFilter] = useState("");
+  const [autoPage, setAutoPage] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!autoPage || !result.hasNextPage || result.isFetching || result.error || !sentinel.current) {
+      return;
+    }
+
+    const observerControl = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        void observer.fetchNextPage({ cancelRefetch: false });
+      }
+    });
+    observerControl.observe(sentinel.current);
+    return () => observerControl.disconnect();
+  }, [autoPage, observer, result.hasNextPage, result.isFetching, result.error]);
   const rows = [
     ...new Map(
       (result.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [item.id, item]),
@@ -53,6 +69,18 @@ export function ListBrowser({
         : attachments.some((m) => m.type === "video" || m.type === "animated_gif"))
     );
   });
+  function exportMembers() {
+    const csv = memberCSV(rows
+      .filter((item) => item.handle)
+      .map((item) => ({ listId, username: item.handle ?? "" })));
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "x-list-" + listId + "-loaded-members.csv";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <section aria-label={mode === "members" ? "Membros" : "Timeline"}>
       <h2 className={styles.title}>
@@ -78,6 +106,22 @@ export function ListBrowser({
       <Button type="button" onClick={() => void observer.refetch()}>
         Atualizar
       </Button>
+      {mode === "members" && (
+        <Button type="button" disabled={!rows.some((item) => item.handle)} onClick={exportMembers}>
+          Exportar membros carregados (CSV)
+        </Button>
+      )}
+      {result.hasNextPage && (
+        <label className={styles.muted}>
+          <input
+            type="checkbox"
+            checked={autoPage}
+            onChange={(event) => setAutoPage(event.target.checked)}
+          />{" "}
+          Carregar mais ao rolar
+        </label>
+      )}
+      <div ref={sentinel} aria-hidden="true" />
       {result.hasNextPage && (
         <Button
           type="button"

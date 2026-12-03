@@ -77,7 +77,7 @@ Members and embedded list timeline now consume typed infinite observers, dedupli
 ## Presets, usage and CSV
 
 - Added account-scoped list preferences using Broto storage, explicit filter preset save/restore and ranking by confirmed UI usage count/recency.
-- Added quoted, BOM-prefixed CSV export utility for validated member records. Export UI and automatic pagination are tracked separately.
+- Added quoted, BOM-prefixed CSV export utility and a members-view download button for already loaded member records, explicitly marked partial until all pages have been loaded. Optional auto-pagination uses IntersectionObserver with TanStack infinite queries and existing cancellation. No automatic network crawling is enabled by default.
 - No legacy data is migrated silently, no secrets are persisted. Live Safari and pipeline checks remain mandatory.
 
 ## First block
