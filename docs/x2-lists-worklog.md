@@ -47,6 +47,10 @@ Explicit opt-in follow and disable-reposts options run once after all list addit
 
 Native standalone and batch social writes now record action type and write-ahead status in the account journal. Historical add entries remain readable. Dedicated X2 discovery Worker is planned in [RFC](rfc-x2-discovery-worker.md); no Worker provisioned in this PR. Rate limits and live verification remain pending.
 
+## Native write budget
+
+Legacy local limits (10 writes/hour, 40/day) now apply to all list and friendship mutations through account-scoped persisted attempt reservations. Native HTTP 429 honors Retry-After and x-rate-limit-reset, with a minimum one-minute cooldown. No automatic retries. Reservations are conservative and may count an unsent attempt. Cross-tab exclusivity depends on Web Locks; live verification pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

@@ -10,6 +10,7 @@ import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import { readProfileMemberships } from "@/userscripts/x2/shared/api/operations/list-memberships.js";
+import type { WriteBudget } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import { socialWrite, type SocialAction } from "@/userscripts/x2/shared/api/operations/social-write.js";
 import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
 import { listScore } from "@/userscripts/x2/lists/preferences.js";
@@ -25,6 +26,7 @@ interface Props {
   state: X2State;
   http: X2Http;
   bootstrapHttp: X2Http;
+  budget: WriteBudget;
   journal: ListJournal;
   signal: AbortSignal;
   portal: ShadowRoot;
@@ -43,6 +45,7 @@ export function X2Panel({
   state,
   http,
   bootstrapHttp,
+  budget,
   journal,
   signal,
   portal,
@@ -232,6 +235,7 @@ export function X2Panel({
     try {
       await withMutationLease("x2-list-mutations-v1", signal, async () => {
         queries.account.assert();
+        await budget.reserve();
         const batch = await journal.begin(task.handle, [task.listId], task.action);
         const key = batch.entries[0].key;
         await journal.update(key, "inflight");
@@ -241,6 +245,7 @@ export function X2Panel({
           );
           await journal.update(key, "confirmed");
         } catch (error) {
+          await budget.block(error);
           await journal.update(key, "uncertain", String(error));
           throw error;
         }
@@ -297,6 +302,7 @@ export function X2Panel({
         (done, total) => setProgress(`${done}/${total} · @${handle}`),
         {
           journal,
+          budget,
           assertAccount: queries.account.assert,
           waitUntilReady,
           follow: followAfterAdd,

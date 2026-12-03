@@ -1,12 +1,14 @@
 import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/lists/api.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import { socialWrite } from "@/userscripts/x2/shared/api/operations/social-write.js";
+import type { WriteBudget } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import type { ListJournal } from "@/userscripts/x2/lists/journal.js";
 import { guardedMutation, withMutationLease } from "@/userscripts/x2/shared/mutations/engine.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
 export interface QueueOptions {
   journal?: ListJournal;
+  budget?: WriteBudget;
   follow?: boolean;
   disableReposts?: boolean;
   assertAccount?: () => void;
@@ -48,6 +50,7 @@ async function executeListQueue(
       signal.throwIfAborted();
       options.assertAccount?.();
       onProgress(done, unique.length);
+      await options.budget?.reserve();
       const key = entries.get(id);
       if (journal && key) {
         await journal.update(key, "inflight");
@@ -57,6 +60,7 @@ async function executeListQueue(
           postAddMember(http, id, handle, signal, userId),
         );
       } catch (error) {
+        await options.budget?.block(error);
         const message = String(error);
         if (journal && key) {
           await journal.update(key, "uncertain", message);
@@ -80,6 +84,7 @@ async function executeListQueue(
       await options.waitUntilReady?.(signal);
       signal.throwIfAborted();
       options.assertAccount?.();
+      await options.budget?.reserve();
       const social = await journal?.begin(handle, [""], action);
       const socialKey = social?.entries[0]?.key;
       if (socialKey) {
@@ -93,6 +98,7 @@ async function executeListQueue(
           await journal?.update(socialKey, "confirmed");
         }
       } catch (error) {
+        await options.budget?.block(error);
         if (socialKey) {
           await journal?.update(socialKey, "uncertain", String(error));
         }

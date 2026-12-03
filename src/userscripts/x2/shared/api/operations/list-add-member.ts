@@ -1,6 +1,7 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { NativeRateLimitError, retryDeadline } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 /** Historical ListAddMember operation; supports GraphQL and native REST fallback. */
@@ -50,12 +51,7 @@ export async function postAddMember(
     body,
   });
   if (response.status === 429) {
-    const retryAfter = response.headers.get("retry-after");
-    const reset = response.headers.get("x-rate-limit-reset");
-    const hint = retryAfter ? ` Retry-After: ${retryAfter}.` : reset ? ` Reset: ${reset}.` : "";
-    throw new Error(
-      "Limite de requisições do X atingido (HTTP 429)." + hint + " Verifique a lista antes de repetir.",
-    );
+    throw new NativeRateLimitError(retryDeadline(response.headers));
   }
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);

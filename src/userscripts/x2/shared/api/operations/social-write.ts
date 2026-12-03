@@ -1,6 +1,7 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
 import { HANDLE, LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
+import { NativeRateLimitError, retryDeadline } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
 export type SocialAction = "remove" | "follow" | "disableReposts";
@@ -44,6 +45,9 @@ export async function socialWrite(
     headers: { ...xSessionHeaders(csrf), "content-type": "application/x-www-form-urlencoded" },
     body: form.toString(),
   });
+  if (response.status === 429) {
+    throw new NativeRateLimitError(retryDeadline(response.headers));
+  }
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);
   if (!response.ok || error || !data || typeof data !== "object") {

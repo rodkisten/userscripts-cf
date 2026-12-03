@@ -4,6 +4,7 @@ import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { createX2State } from "@/userscripts/x2/lists/store.js";
 import { listFromHref, profileFromPath, LIST_ID, readAccountLists } from "@/userscripts/x2/lists/api.js";
 import { X2Panel } from "@/userscripts/x2/lists/panel.js";
+import { createWriteBudget } from "@/userscripts/x2/shared/mutations/rate-limit.js";
 import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { createListPreferences } from "@/userscripts/x2/lists/preferences.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
@@ -19,6 +20,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const http = inspectHttp(ctx.http);
   const queries = createX2Queries(ctx);
   const operations = createOperationQueries(queries, http, ctx.http);
+  const budget = createWriteBudget(ctx.storage, queries.account.id);
   const journal = createListJournal(ctx.storage, queries.account.id);
   const preferences = createListPreferences(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
@@ -112,6 +114,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         http={http}
         bootstrapHttp={ctx.http}
         journal={journal}
+        budget={budget}
         signal={ctx.signal}
         portal={portal}
         listsObserver={observer}
