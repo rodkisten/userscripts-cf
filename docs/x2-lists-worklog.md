@@ -43,6 +43,10 @@ Explicitly confirmed REST removal, follow and disable-reposts actions use inspec
 
 Explicit opt-in follow and disable-reposts options run once after all list additions succeed, in that order, under the existing mutation lease and account guards. Pause/cancel applies between actions. Confirmed additions contribute to list ranking. Friendship operations use native REST endpoints from legacy; no automatic retry or DOM click. Social action journal and live verification remain pending.
 
+## Social journal and planned discovery
+
+Native standalone and batch social writes now record action type and write-ahead status in the account journal. Historical add entries remain readable. Dedicated X2 discovery Worker is planned in [RFC](rfc-x2-discovery-worker.md); no Worker provisioned in this PR. Rate limits and live verification remain pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

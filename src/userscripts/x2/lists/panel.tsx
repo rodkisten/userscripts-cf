@@ -223,24 +223,35 @@ export function X2Panel({
     label: string;
   } | null>(null);
   async function confirmSocialAction() {
-    if (!pendingAction || state.get().busy || pendingAction.handle !== handle) {
+    if (!pendingAction || state.get().busy || !journalReady || pendingAction.handle !== handle) {
       return;
     }
     const task = pendingAction;
     setPendingAction(null);
     state.patch({ busy: true, error: "", message: "" });
     try {
-      await withMutationLease("x2-list-mutations-v1", signal, () =>
-        guardedMutation(queries.account.assert, signal, () =>
-          socialWrite(http, task.action, task.handle, signal, task.listId),
-        ),
-      );
+      await withMutationLease("x2-list-mutations-v1", signal, async () => {
+        queries.account.assert();
+        const batch = await journal.begin(task.handle, [task.listId], task.action);
+        const key = batch.entries[0].key;
+        await journal.update(key, "inflight");
+        try {
+          await guardedMutation(queries.account.assert, signal, () =>
+            socialWrite(http, task.action, task.handle, signal, task.listId),
+          );
+          await journal.update(key, "confirmed");
+        } catch (error) {
+          await journal.update(key, "uncertain", String(error));
+          throw error;
+        }
+      });
       void queries.invalidate("ListMemberships");
       void queries.invalidate("ListMembers");
       state.patch({ message: "Solicitação concluída: " + task.label });
     } catch (error) {
       state.patch({ error: String(error) + " Confira no X antes de repetir." });
     } finally {
+      readJournal();
       state.patch({ busy: false });
     }
   }
@@ -529,14 +540,14 @@ export function X2Panel({
                 {history.map((entry) => (
                   <li className={styles.item} key={entry.key}>
                     <span>
-                      @{entry.handle} · Lista {entry.listId} ·{" "}
+                      @{entry.handle} · {entry.action ?? "add"} {entry.listId} ·{" "}
                       {entry.status === "confirmed"
                         ? "Confirmada"
                         : entry.status === "cancelled"
                           ? "Cancelada"
                           : "Verificar no X"}
                     </span>
-                    {entry.status !== "confirmed" && (
+                    {entry.status !== "confirmed" && entry.listId && (
                       <Button asChild variant="ghost">
                         <a href={"/i/lists/" + entry.listId + "/members"}>Conferir membros</a>
                       </Button>

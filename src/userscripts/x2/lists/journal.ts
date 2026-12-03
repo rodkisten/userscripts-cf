@@ -8,6 +8,7 @@ export interface JournalEntry {
   batch: string;
   handle: string;
   listId: string;
+  action?: "add" | "remove" | "follow" | "disableReposts";
   status: JournalStatus;
   time: number;
   message?: string;
@@ -32,7 +33,8 @@ function validate(value: unknown): value is JournalEntry {
     typeof entry.handle === "string" &&
     HANDLE.test(entry.handle) &&
     typeof entry.listId === "string" &&
-    LIST_ID.test(entry.listId) &&
+    (entry.action === undefined || ["add", "remove", "follow", "disableReposts"].includes(entry.action)) &&
+    (entry.action === "follow" || entry.action === "disableReposts" ? entry.listId === "" : LIST_ID.test(entry.listId)) &&
     typeof entry.status === "string" &&
     statuses.has(entry.status) &&
     typeof entry.time === "number" &&
@@ -87,9 +89,9 @@ export function createListJournal(storage: JournalStorage, account?: string | nu
     entries() {
       return entries.map((entry) => ({ ...entry }));
     },
-    async begin(handle: string, ids: readonly string[]) {
+    async begin(handle: string, ids: readonly string[], action: NonNullable<JournalEntry["action"]> = "add") {
       assertIdentity();
-      if (!HANDLE.test(handle) || ids.some((id) => !LIST_ID.test(id))) {
+      if (!HANDLE.test(handle) || ids.some((id) => action === "follow" || action === "disableReposts" ? id !== "" : !LIST_ID.test(id))) {
         throw new Error("Lista ou usuário inválido.");
       }
       const batch = crypto.randomUUID();
@@ -98,6 +100,7 @@ export function createListJournal(storage: JournalStorage, account?: string | nu
         batch,
         handle,
         listId: id,
+        action,
         status: "pending",
         time: Date.now(),
       }));

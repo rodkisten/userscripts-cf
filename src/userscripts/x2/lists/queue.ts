@@ -79,11 +79,23 @@ async function executeListQueue(
       }
       await options.waitUntilReady?.(signal);
       signal.throwIfAborted();
+      options.assertAccount?.();
+      const social = await journal?.begin(handle, [""], action);
+      const socialKey = social?.entries[0]?.key;
+      if (socialKey) {
+        await journal?.update(socialKey, "inflight");
+      }
       try {
         await guardedMutation(options.assertAccount ?? (() => {}), signal, () =>
           socialWrite(http, action, handle, signal),
         );
+        if (socialKey) {
+          await journal?.update(socialKey, "confirmed");
+        }
       } catch (error) {
+        if (socialKey) {
+          await journal?.update(socialKey, "uncertain", String(error));
+        }
         throw new Error(
           `${done}/${unique.length} listas confirmadas; ação ${action} não confirmada. Confira no X antes de repetir. ${String(error)}`,
         );
