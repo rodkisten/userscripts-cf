@@ -66,6 +66,10 @@ Account lists now use the runtime-owned `ctx.query.client` and a `QueryObserver`
 
 Deduplicated the trusted X main-bundle discovery path and metadata extraction. Account list reads and the generic GraphQL client now reuse shared bootstrap and discovered operation IDs. List cursor parsing reuses shared pagination. No Dock edits. Account identity isolation, runtime checks and live Safari validation remain pending.
 
+## Twelfth block — parser and validation repair
+
+Disambiguate the generic query options factory from JSX and select JSX parsing by file extension. Parser failures now identify the source filename. Update the trusted bundle test fixture to include synthetic client metadata required by the shared bootstrap. CI verification pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

@@ -11,7 +11,7 @@ export function createX2Queries(ctx: ScriptContext) {
   }
   const prefix = ["x2", ctx.id, location.origin, ++nextScope] as const;
   const key = (operation: string, input: Record<string, unknown>) => [...prefix, operation, input];
-  const options = <T>(
+  const options = <T,>(
     operation: string,
     input: Record<string, unknown>,
     read: (signal: AbortSignal) => Promise<T>,

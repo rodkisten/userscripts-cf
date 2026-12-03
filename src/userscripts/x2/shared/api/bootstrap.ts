@@ -33,15 +33,21 @@ function trustedBundle(): string | null {
 export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
   signal.throwIfAborted();
   const url = trustedBundle();
-  if (!url) throw new Error("Bundle atual do X não encontrado.");
+  if (!url) {
+    throw new Error("Bundle atual do X não encontrado.");
+  }
   if (!pending || bundleUrl !== url) {
     bundleUrl = url;
     pending = http
       .request(url, { signal, transport: "gm", cacheMode: "on", timeoutMs: 30_000 })
       .then(async (response) => {
-        if (!response.ok) throw new Error("Bundle do X: HTTP " + response.status);
+        if (!response.ok) {
+          throw new Error("Bundle do X: HTTP " + response.status);
+        }
         const parsed = parseBootstrap(await response.text());
-        if (!parsed.bearer) throw new Error("Credencial pública do cliente X não encontrada.");
+        if (!parsed.bearer) {
+          throw new Error("Credencial pública do cliente X não encontrada.");
+        }
         return parsed;
       })
       .catch((error: unknown) => {
