@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { Component, useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { RuntimeMount } from "@/core/runtime-mount-react.js";
@@ -93,12 +93,33 @@ function MountProbe({ children, onCommit }: { children: ReactNode; onCommit: () 
   return <>{children}</>;
 }
 
+class ScriptPortalBoundary extends Component<
+  { children: ReactNode; report: (error: unknown) => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.report(error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 function PortalOutlet({
   registry,
   releaseRemoved,
+  reportScriptError,
 }: {
   registry: PortalRegistry<ReactNode, ReactScriptContext>;
   releaseRemoved: (active: ReadonlySet<PortalId>) => void;
+  reportScriptError: (error: unknown, script: string) => void;
 }): ReactElement {
   const entries = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
   useEffect(() => {
@@ -108,7 +129,11 @@ function PortalOutlet({
     <>
       {entries.map(({ id, target, node, context }) =>
         createPortal(
-          context ? <RuntimeMount context={context}>{node}</RuntimeMount> : node,
+          context ? (
+            <ScriptPortalBoundary report={(error) => reportScriptError(error, context.id)}>
+              <RuntimeMount context={context}>{node}</RuntimeMount>
+            </ScriptPortalBoundary>
+          ) : node,
           target,
           String(id),
         ),
@@ -230,7 +255,11 @@ export function createRuntime(
         captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),
     });
     emitMountStage(host, release?.id ?? "runtime", "react.root", "Shared React root created");
-    reactRoot.render(<PortalOutlet registry={registry} releaseRemoved={releaseRemoved} />);
+    reactRoot.render(<PortalOutlet
+      registry={registry}
+      releaseRemoved={releaseRemoved}
+      reportScriptError={(error, script) => captureDiagnostic(error, "react.uncaught", script, host)}
+    />);
   };
 
   const unsubscribeShadowObservers = registry.subscribe(syncShadowObservers);
