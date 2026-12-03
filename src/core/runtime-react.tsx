@@ -133,7 +133,9 @@ function PortalOutlet({
             <ScriptPortalBoundary report={(error) => reportScriptError(error, context.id)}>
               <RuntimeMount context={context}>{node}</RuntimeMount>
             </ScriptPortalBoundary>
-          ) : node,
+          ) : (
+            node
+          ),
           target,
           String(id),
         ),
@@ -255,11 +257,13 @@ export function createRuntime(
         captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),
     });
     emitMountStage(host, release?.id ?? "runtime", "react.root", "Shared React root created");
-    reactRoot.render(<PortalOutlet
-      registry={registry}
-      releaseRemoved={releaseRemoved}
-      reportScriptError={(error, script) => captureDiagnostic(error, "react.uncaught", script, host)}
-    />);
+    reactRoot.render(
+      <PortalOutlet
+        registry={registry}
+        releaseRemoved={releaseRemoved}
+        reportScriptError={(error, script) => captureDiagnostic(error, "react.uncaught", script, host)}
+      />,
+    );
   };
 
   const unsubscribeShadowObservers = registry.subscribe(syncShadowObservers);
