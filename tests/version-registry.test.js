@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { bundleInventory, loadVersionRegistry, versionForTarget } from "../build/version-registry.mjs";
+import { bundleInventory, loadVersionRegistry, publicationVersion, versionForTarget } from "../build/version-registry.mjs";
 
 describe("userscript version registry", () => {
   it("validates configured IDs and resolves individual target versions", async () => {
@@ -13,8 +13,8 @@ describe("userscript version registry", () => {
     );
 
     const registry = await loadVersionRegistry(root, [{ id: "alpha" }]);
-    expect(versionForTarget("alpha", "8.0.0", registry)).toBe("1.2.3");
-    expect(versionForTarget("standalone", "8.0.0", registry)).toBe("8.0.0");
+    expect(versionForTarget("alpha", "8.0.0", registry)).toBe(publicationVersion("1.2.3"));
+    expect(versionForTarget("standalone", "8.0.0", registry)).toBe(publicationVersion("8.0.0"));
     await fs.rm(root, { recursive: true, force: true });
   });
 

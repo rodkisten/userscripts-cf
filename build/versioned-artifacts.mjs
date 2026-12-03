@@ -6,7 +6,7 @@ export async function materializeVersionedArtifacts(dist, manifest) {
   for (const script of manifest.scripts || []) {
     if (["standalone", "unified"].includes(script.id)) continue;
     const version = script.version;
-    if (!/^\d+\.\d+\.\d+$/.test(version || ""))
+    if (typeof version !== "string" || !/^\d+\.\d+\.\d+(?:\.\d+\.\d+)?$/.test(version))
       throw new Error(`Invalid manifest version for ${script.id}: ${version}`);
     const directory = path.join(dist, "releases", script.id, version);
     await fs.mkdir(directory, { recursive: true });
