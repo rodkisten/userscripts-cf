@@ -54,9 +54,8 @@ export function publicationVersion(base, env = process.env) {
 }
 
 export function versionForTarget(targetId, packageVersion, registry) {
-  const base = targetId === "standalone" || targetId === "unified"
-    ? packageVersion
-    : registry.scripts[targetId].version;
+  const base =
+    targetId === "standalone" || targetId === "unified" ? packageVersion : registry.scripts[targetId].version;
   return publicationVersion(base);
 }
 
