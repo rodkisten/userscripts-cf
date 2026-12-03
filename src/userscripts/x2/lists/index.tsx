@@ -3,6 +3,7 @@ import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
 import { createX2State, type X2List } from "@/userscripts/x2/lists/store.js";
 import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/lists/api.js";
 import { X2Panel } from "@/userscripts/x2/lists/panel.js";
+import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
@@ -11,6 +12,7 @@ import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State();
   const http = inspectHttp(ctx.http);
+  const journal = createListJournal(ctx.storage);
   ctx.onDispose(state.dispose);
 
   function rememberVisibleLists() {
@@ -52,6 +54,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       <X2Panel
         state={state}
         http={http}
+        journal={journal}
         signal={ctx.signal}
         portal={portal}
         onNativeLists={() => {

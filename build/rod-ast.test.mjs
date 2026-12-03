@@ -50,6 +50,7 @@ describe("X2 architecture boundaries", () => {
       index: ["lists/index"],
       "lists/index": [
         "shared/api/inspect-http",
+        "lists/journal",
         "lists/store",
         "lists/api",
         "lists/panel",
@@ -57,8 +58,10 @@ describe("X2 architecture boundaries", () => {
         "lists/styles.module.css",
         "shared/selectors",
       ],
-      "lists/queue": ["lists/api"],
+      "lists/queue": ["lists/api", "lists/journal"],
+      "lists/journal": ["lists/api"],
       "lists/panel": [
+        "lists/journal",
         "lists/queue",
         "lists/store",
         "lists/api",

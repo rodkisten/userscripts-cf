@@ -1,7 +1,11 @@
 import { HANDLE, LIST_ID, postAddMember, resolveUserId } from "@/userscripts/x2/lists/api.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
+import type { ListJournal } from "@/userscripts/x2/lists/journal.js";
 
 export type QueueEntry = { id: string; status: "confirmed" | "uncertain"; message?: string };
+export interface QueueOptions {
+  journal?: ListJournal;
+}
 async function executeListQueue(
   http: X2Http,
   handle: string,
@@ -9,31 +13,60 @@ async function executeListQueue(
   signal: AbortSignal,
   onEntry: (entry: QueueEntry) => void,
   onProgress: (done: number, total: number) => void,
+  options: QueueOptions = {},
 ) {
   const unique = [...new Set(ids)];
-  if (!HANDLE.test(handle) || unique.some((id) => !LIST_ID.test(id)))
+  if (!HANDLE.test(handle) || unique.some((id) => !LIST_ID.test(id))) {
     throw new Error("Lista ou usuário inválido.");
-  if (!unique.length) return 0;
-  signal.throwIfAborted();
-  const userId = await resolveUserId(http, handle, signal);
-  let done = 0;
-  for (const id of unique) {
-    signal.throwIfAborted();
-    onProgress(done, unique.length);
-    try {
-      await postAddMember(http, id, handle, signal, userId);
-    } catch (error) {
-      const message = String(error);
-      onEntry({ id, status: "uncertain", message });
-      throw new Error(
-        `${done}/${unique.length} confirmadas; verifique a lista ${id} antes de repetir. ${message}`,
-      );
-    }
-    done++;
-    onEntry({ id, status: "confirmed" });
-    onProgress(done, unique.length);
   }
-  return done;
+  if (!unique.length) {
+    return 0;
+  }
+  signal.throwIfAborted();
+  const journal = options.journal;
+  let batch = "";
+  let entries: ReadonlyMap<string, string> = new Map();
+  if (journal) {
+    const created = await journal.begin(handle, unique);
+    batch = created.batch;
+    entries = new Map(created.entries.map((entry) => [entry.listId, entry.key]));
+  }
+  let done = 0;
+  try {
+    signal.throwIfAborted();
+    const userId = await resolveUserId(http, handle, signal);
+    for (const id of unique) {
+      signal.throwIfAborted();
+      onProgress(done, unique.length);
+      const key = entries.get(id);
+      if (journal && key) {
+        await journal.update(key, "inflight");
+      }
+      try {
+        await postAddMember(http, id, handle, signal, userId);
+      } catch (error) {
+        const message = String(error);
+        if (journal && key) {
+          await journal.update(key, "uncertain", message);
+        }
+        onEntry({ id, status: "uncertain", message });
+        throw new Error(
+          `${done}/${unique.length} confirmadas; verifique a lista ${id} antes de repetir. ${message}`,
+        );
+      }
+      if (journal && key) {
+        await journal.update(key, "confirmed");
+      }
+      done++;
+      onEntry({ id, status: "confirmed" });
+      onProgress(done, unique.length);
+    }
+    return done;
+  } finally {
+    if (journal && batch) {
+      await journal.markUnfinished(batch);
+    }
+  }
 }
 
 /** Origin-wide exclusive lease where Web Locks is supported. Never queue silently. */
@@ -41,9 +74,13 @@ export async function runListQueue(...args: Parameters<typeof executeListQueue>)
   const signal = args[3];
   signal.throwIfAborted();
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  if (!locks) return executeListQueue(...args);
+  if (!locks) {
+    return executeListQueue(...args);
+  }
   return locks.request("x2-list-mutations-v1", { ifAvailable: true }, async (lock) => {
-    if (!lock) throw new Error("Outra aba está executando uma fila de listas.");
+    if (!lock) {
+      throw new Error("Outra aba está executando uma fila de listas.");
+    }
     signal.throwIfAborted();
     return executeListQueue(...args);
   });

@@ -1,22 +1,24 @@
 import { useRef, useState, useSyncExternalStore } from "react";
+import { type ListJournal, type JournalEntry } from "@/userscripts/x2/lists/journal.js";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
 import { HANDLE, readMembers, searchHref } from "@/userscripts/x2/lists/api.js";
-import { runListQueue, type QueueEntry } from "@/userscripts/x2/lists/queue.js";
+import { runListQueue } from "@/userscripts/x2/lists/queue.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 
 interface Props {
   state: X2State;
   http: X2Http;
+  journal: ListJournal;
   signal: AbortSignal;
   portal: ShadowRoot;
   onNativeLists(): void;
 }
 
-export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
+export function X2Panel({ state, http, journal, signal, portal, onNativeLists }: Props) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   const current = state.get();
   const [filter, setFilter] = useState("");
@@ -26,7 +28,23 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
   const controller = useRef<AbortController | null>(null);
-  const [history, setHistory] = useState<(QueueEntry & { handle: string; time: number })[]>([]);
+  const [history, setHistory] = useState<JournalEntry[]>([]);
+  const [journalError, setJournalError] = useState("");
+  const [journalReady, setJournalReady] = useState(false);
+  const journalLoading = useRef<Promise<void> | null>(null);
+  const readJournal = () => setHistory(journal.entries().slice().reverse());
+  if (!journalLoading.current) {
+    journalLoading.current = journal.load().then(() => {
+      if (!signal.aborted) {
+        setJournalReady(true);
+        readJournal();
+      }
+    }).catch((error: unknown) => {
+      if (!signal.aborted) {
+        setJournalError(String(error));
+      }
+    });
+  }
 
   const [memberList, setMemberList] = useState("");
   const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
@@ -60,7 +78,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
       state.patch({ error: "Informe um @handle válido.", message: "" });
       return;
     }
-    if (state.get().busy || !ids.length) {
+    if (state.get().busy || !ids.length || !journalReady) {
       return;
     }
 
@@ -78,11 +96,13 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
         batch.signal,
         (entry) => {
           if (signal.aborted) return;
-          setHistory((previous) => [{ ...entry, handle, time: Date.now() }, ...previous].slice(0, 100));
-          if (entry.status === "confirmed")
+          readJournal();
+          if (entry.status === "confirmed") {
             setSelected((previous) => previous.filter((value) => value !== entry.id));
+          }
         },
         (done, total) => setProgress(`${done}/${total} · @${handle}`),
+        { journal },
       );
       state.patch({ message: `${completed} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
@@ -93,6 +113,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
       controller.current = null;
       if (!signal.aborted) {
         setProgress("");
+        readJournal();
         state.patch({ busy: false });
       }
     }
@@ -196,7 +217,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             </Button>
             <Button
               type="button"
-              disabled={current.busy || !selected.length || !HANDLE.test(handle)}
+              disabled={current.busy || !journalReady || !selected.length || !HANDLE.test(handle)}
               onClick={() => void add(...selected)}
             >
               Adicionar @{handle || "usuário"} a {selected.length} listas
@@ -208,14 +229,25 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
               Cancelar fila
             </Button>
           )}
+          {journalError && <p role="alert" className={styles.error}>Journal indisponível: {journalError}. Escritas bloqueadas.</p>}
+          {!journalReady && !journalError && <p role="status">Carregando histórico local…</p>}
           {history.length > 0 && (
             <details>
-              <summary>Histórico desta sessão ({history.length})</summary>
+              <summary>Histórico local ({history.length})</summary>
+              <p className={styles.muted}>Nenhuma operação é repetida automaticamente após recarregar.</p>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={current.busy}
+                onClick={() => void journal.clearResolved().then(readJournal).catch((error: unknown) => setJournalError(String(error)))}
+              >
+                Limpar confirmadas
+              </Button>
               <ul className={styles.list}>
-                {history.map((entry, index) => (
-                  <li className={styles.item} key={index}>
-                    @{entry.handle} · {entry.id} ·{" "}
-                    {entry.status === "confirmed" ? "Confirmada" : "Verificar no X"}
+                {history.map((entry) => (
+                  <li className={styles.item} key={entry.key}>
+                    <span>@{entry.handle} · Lista {entry.listId} · {entry.status === "confirmed" ? "Confirmada" : entry.status === "cancelled" ? "Cancelada" : "Verificar no X"}</span>
+                    {entry.status !== "confirmed" && <Button asChild variant="ghost"><a href={"/i/lists/" + entry.listId + "/members"}>Conferir membros</a></Button>}
                   </li>
                 ))}
               </ul>
@@ -260,7 +292,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
                   <Button
                     variant="default"
                     type="button"
-                    disabled={current.busy || !HANDLE.test(handle)}
+                    disabled={current.busy || !journalReady || !HANDLE.test(handle)}
                     onClick={() => void add(item.id)}
                   >
                     <ListPlus size={14} /> {current.busy ? "Enviando…" : "Adicionar usuário"}

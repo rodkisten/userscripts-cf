@@ -50,6 +50,10 @@ Extracted sequential queue, cancellation linked to runtime lifetime, bounded in-
 
 Use an origin-wide exclusive Web Lock for the complete mutation batch, when supported. A competing tab is rejected immediately rather than silently queued. Browsers without Web Locks retain the existing single-panel guard only. HTTP 429 stops the batch and surfaces Retry-After or reset headers if available; no automatic replay of uncertain writes. Persistent journal and recovery UI remain pending. CI/live verification pending.
 
+## Eighth block — persistent queue journal and reload review
+
+Journal persists bounded per-list entries through runtime storage; writes are blocked until journal hydration finishes. On reload, pending and in-flight records become **uncertain**, never auto-replayed. Resolved history can be cleared without removing uncertain operations. UI links uncertain items to native X members pages for manual review. A pre-write journal update is awaited before each mutation, and confirmed status is awaited after the X response. Added unit tests for restart, deduplication and preservation of unresolved operations. CI pending; previous style check failed.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
