@@ -8,7 +8,12 @@ import { HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { GQL_FEATURES } from "@/userscripts/x2/shared/api/features.js";
 import { queryX } from "@/userscripts/x2/shared/api/client.js";
 
-export async function readProfileMemberships(http: X2Http, bootstrapHttp: X2Http, handle: string, signal: AbortSignal) {
+export async function readProfileMemberships(
+  http: X2Http,
+  bootstrapHttp: X2Http,
+  handle: string,
+  signal: AbortSignal,
+) {
   if (!HANDLE.test(handle)) {
     throw new Error("Perfil inválido.");
   }
@@ -23,7 +28,13 @@ export async function readProfileMemberships(http: X2Http, bootstrapHttp: X2Http
     if (!ids.ListMemberships) {
       throw new Error("ListMemberships indisponível no bundle.");
     }
-    const user = await queryX(http, "UserByScreenName", { screen_name: handle, withSafetyModeUserFields: true }, signal, { operationId: ids.UserByScreenName }) as { data?: { user?: { result?: { rest_id?: string } } } };
+    const user = (await queryX(
+      http,
+      "UserByScreenName",
+      { screen_name: handle, withSafetyModeUserFields: true },
+      signal,
+      { operationId: ids.UserByScreenName },
+    )) as { data?: { user?: { result?: { rest_id?: string } } } };
     const userId = user.data?.user?.result?.rest_id;
     if (!userId || !/^\d+$/.test(userId)) {
       throw new Error("ID do perfil não encontrado.");
@@ -34,7 +45,15 @@ export async function readProfileMemberships(http: X2Http, bootstrapHttp: X2Http
       const url = new URL("/i/api/graphql/" + ids.ListMemberships + "/ListMemberships", location.origin);
       url.searchParams.set("variables", JSON.stringify({ userId, count: 50, ...(cursor ? { cursor } : {}) }));
       url.searchParams.set("features", JSON.stringify(GQL_FEATURES));
-      const response = await http.request(url, { method: "GET", signal, credentials: "include", transport: "fetch", cacheMode: "off", timeoutMs: 15000, headers: xSessionHeaders(csrf) });
+      const response = await http.request(url, {
+        method: "GET",
+        signal,
+        credentials: "include",
+        transport: "fetch",
+        cacheMode: "off",
+        timeoutMs: 15000,
+        headers: xSessionHeaders(csrf),
+      });
       const raw = await response.json();
       const error = graphqlError(raw);
       if (!response.ok || error || !raw?.data) {
@@ -65,7 +84,15 @@ export async function readProfileMemberships(http: X2Http, bootstrapHttp: X2Http
       signal.throwIfAborted();
       const url = new URL("/i/api/1.1/lists/memberships.json", location.origin);
       url.search = new URLSearchParams({ screen_name: handle, count: "200", cursor }).toString();
-      const response = await http.request(url, { method: "GET", signal, credentials: "include", transport: "fetch", cacheMode: "off", timeoutMs: 15000, headers: xSessionHeaders(csrf) });
+      const response = await http.request(url, {
+        method: "GET",
+        signal,
+        credentials: "include",
+        transport: "fetch",
+        cacheMode: "off",
+        timeoutMs: 15000,
+        headers: xSessionHeaders(csrf),
+      });
       const raw = await response.json();
       if (!response.ok || !Array.isArray(raw?.lists)) {
         throw new Error("Memberships indisponível: " + String(error) + " / HTTP " + response.status);
