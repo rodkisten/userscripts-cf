@@ -1,11 +1,11 @@
 import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
 
-export type XOperationName = keyof typeof operations;
+export type XOperationName = keyof typeof operations | "ListsManagementPageTimeline";
 
 /** Only accept IDs for known operations. Never execute the inspected bundle. */
 export function discoverOperationIds(bundle: string): Partial<Record<XOperationName, string>> {
   const result: Partial<Record<XOperationName, string>> = {};
-  const known = new Set(Object.keys(operations));
+  const known = new Set([...Object.keys(operations), "ListsManagementPageTimeline"]);
   const patterns = [
     /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']([\w]+)["']/g,
     /operationName\s*:\s*["']([\w]+)["']\s*,\s*queryId\s*:\s*["']([\w-]{8,64})["']/g,

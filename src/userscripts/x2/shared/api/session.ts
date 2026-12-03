@@ -1,5 +1,6 @@
 /** Read session state on demand. Never persist CSRF tokens or cookies. */
 let clientBearer = "";
+// Credentials are ephemeral and refreshed from the page client bundle only.
 export function setClientBearer(value: string) {
   clientBearer = value;
 }

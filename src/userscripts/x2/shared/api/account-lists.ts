@@ -1,5 +1,7 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
-import { csrfToken, xSessionHeaders, setClientBearer } from "@/userscripts/x2/shared/api/session.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
+import { findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
@@ -36,42 +38,15 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
   if (!csrf) {
     throw new Error("Sessão do X indisponível: ct0 ausente.");
   }
-  const bundle = [...document.scripts]
-    .map((script) => script.src)
-    .find((src) => /^https:\/\/abs\.twimg\.com\/responsive-web\/.*\/main\.[^/]+\.js$/.test(src));
-  if (!bundle) {
-    throw new Error("Bundle atual do X não encontrado.");
-  }
-  const source = await bootstrapHttp.request(bundle, {
-    signal,
-    transport: "gm",
-    cacheMode: "on",
-    timeoutMs: 30000,
-  });
-  if (!source.ok) {
-    throw new Error("Bundle do X: HTTP " + source.status);
-  }
-  const code = await source.text();
-  const bearer = code.match(/AAAA[A-Za-z0-9%_-]{70,250}/)?.[0];
-  if (!bearer) {
-    throw new Error("Credencial pública do cliente X não encontrada.");
-  }
-  setClientBearer(bearer);
-  const operation = [
-    ...code.matchAll(/queryId:["']([\w-]{8,64})["'],operationName:["']ListsManagementPageTimeline["']/g),
-  ][0];
-  if (!operation) {
-    throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
-  }
-  const context = code.slice(operation.index, (operation.index ?? 0) + 5000);
-  const flags = context.match(/featureSwitches:\[([^\]]*)\]/)?.[1] ?? "";
-  const features = Object.fromEntries([...flags.matchAll(/["']([^"']+)["']/g)].map((m) => [m[1], false]));
+  const { ids, features } = await getX2Bootstrap(bootstrapHttp, signal);
+  const operationId = ids.ListsManagementPageTimeline;
+  if (!operationId) throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
   const lists = new Map<string, { id: string; name: string }>();
   const seen = new Set<string>();
   let cursor = "";
   for (let page = 0; page < 40; page++) {
     signal.throwIfAborted();
-    const url = new URL("/i/api/graphql/" + operation[1] + "/ListsManagementPageTimeline", location.origin);
+    const url = new URL("/i/api/graphql/" + operationId + "/ListsManagementPageTimeline", location.origin);
     url.searchParams.set("variables", JSON.stringify({ count: 100, ...(cursor ? { cursor } : {}) }));
     url.searchParams.set("features", JSON.stringify(features));
     const response = await http.request(url, {
@@ -80,7 +55,7 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
       transport: "fetch",
       cacheMode: "off",
       timeoutMs: 15000,
-      headers: { ...xSessionHeaders(csrf), authorization: "Bearer " + bearer },
+      headers: xSessionHeaders(csrf),
     });
     const raw = await response.json().catch(() => null);
     const error = graphqlError(raw);
@@ -90,10 +65,7 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     for (const list of parseAccountLists(raw)) {
       lists.set(list.id, list);
     }
-    const next =
-      JSON.stringify(raw).match(/"cursorType":"Bottom","value":"([^"]+)"/)?.[1] ??
-      JSON.stringify(raw).match(/"value":"([^"]+)","cursorType":"Bottom"/)?.[1] ??
-      "";
+    const next = findCursor(raw) ?? "";
     if (!next || seen.has(next)) {
       return [...lists.values()];
     }

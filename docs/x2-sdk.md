@@ -9,6 +9,12 @@ Broto owns transport, QueryClient, store, storage and lifecycle. X2 shared modul
 - shared/query/react.ts: stable React subscription to a TanStack observer.
 - lists/: first consumer; account lists and member preview use shared query policy. Confirmed writes invalidate affected reads.
 
+## Shared bootstrap implementation
+
+- `shared/api/bootstrap.ts` performs a single-flight trusted main-bundle read, extracts public client bearer and recognized GraphQL IDs without evaluating the bundle, and provides feature flags for account lists. The authenticated transport remains `ctx.http`.
+- `shared/api/account-lists.ts` and `shared/api/client.ts` now consume that one discovery path. `ListsManagementPageTimeline` is recognized as a read-only discovered operation even though it does not yet have a static operation definition.
+- The source bundle and bearer are not logged, persisted or emitted into full-body HTTP diagnostics. Account identity and authenticated query cache isolation remain a subsequent security gate.
+
 ## Required next steps
 
 - Resolve stable authenticated account identity and account-switch handling. Instance partition is not a substitute for account identity.

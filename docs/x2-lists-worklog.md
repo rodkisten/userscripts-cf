@@ -62,6 +62,10 @@ Fetch current X client metadata and authenticated ListsManagementPageTimeline be
 
 Account lists now use the runtime-owned `ctx.query.client` and a `QueryObserver` (not an X2 fetch/cache/loading/error store). The existing X2 HTTP transport remains `ctx.http`, wrapped by the previous local-only inspector until the shared interception contract is migrated in coordination with the Dock. The fallback is transient DOM data only after a failed remote query; it cannot overwrite a successful empty API response. No stale list snapshot is rehydrated from RodStorage. The owner-scoped Broto runtime store contains presentation and workflow flags only, with the existing React `useRuntime("x2")` subscription rather than X2's duplicate listener registry. Remote list queries are cancelled and evicted on script disposal. Journal persistence and mutation confirmation semantics remain unchanged. Implementation committed; typecheck/build/CI and Safari verification pending.
 
+## Eleventh block — shared GraphQL bootstrap
+
+Deduplicated the trusted X main-bundle discovery path and metadata extraction. Account list reads and the generic GraphQL client now reuse shared bootstrap and discovered operation IDs. List cursor parsing reuses shared pagination. No Dock edits. Account identity isolation, runtime checks and live Safari validation remain pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
