@@ -95,10 +95,15 @@ function MountProbe({ children, onCommit }: { children: ReactNode; onCommit: () 
 
 function PortalOutlet({
   registry,
+  releaseRemoved,
 }: {
   registry: PortalRegistry<ReactNode, ReactScriptContext>;
+  releaseRemoved: (active: ReadonlySet<PortalId>) => void;
 }): ReactElement {
   const entries = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
+  useEffect(() => {
+    releaseRemoved(new Set(entries.map((entry) => entry.id)));
+  }, [entries, releaseRemoved]);
   return (
     <>
       {entries.map(({ id, target, node, context }) =>
@@ -127,6 +132,15 @@ export function createRuntime(
 
   const registry = createPortalRegistry<ReactNode, ReactScriptContext>();
   const portalDisposers = new Map<PortalId, () => void>();
+  const pendingContainerRemoval = new Map<PortalId, Element>();
+  const releaseRemoved = (active: ReadonlySet<PortalId>): void => {
+    for (const [id, container] of pendingContainerRemoval) {
+      if (!active.has(id)) {
+        pendingContainerRemoval.delete(id);
+        container.remove();
+      }
+    }
+  };
 
   let nextId = 0;
   let reactHost: HTMLDivElement | undefined;
@@ -216,7 +230,7 @@ export function createRuntime(
         captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),
     });
     emitMountStage(host, release?.id ?? "runtime", "react.root", "Shared React root created");
-    reactRoot.render(<PortalOutlet registry={registry} />);
+    reactRoot.render(<PortalOutlet registry={registry} releaseRemoved={releaseRemoved} />);
   };
 
   const unsubscribeShadowObservers = registry.subscribe(syncShadowObservers);
@@ -235,7 +249,11 @@ export function createRuntime(
     portalDisposers.clear();
     registry.clear();
 
-    reactRoot?.unmount();
+    try {
+      reactRoot?.unmount();
+    } finally {
+      releaseRemoved(new Set());
+    }
     reactRoot = undefined;
     reactHost?.remove();
     reactHost = undefined;
@@ -360,10 +378,14 @@ export function createRuntime(
               if (disposed) return;
               disposed = true;
               portalDisposers.delete(id);
-              registry.remove(id);
               if (owned && !isShadowRoot(mountPoint)) {
-                mountPoint.remove();
+                if (reactRoot && registry.getSnapshot().some((entry) => entry.id === id)) {
+                  pendingContainerRemoval.set(id, mountPoint);
+                } else {
+                  mountPoint.remove();
+                }
               }
+              registry.remove(id);
             };
 
             portalDisposers.set(id, dispose);
