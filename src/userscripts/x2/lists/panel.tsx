@@ -22,6 +22,8 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   const [media, setMedia] = useState<"all" | "video" | "media">("all");
   const [reposts, setReposts] = useState(true);
   const [manualHandle, setManualHandle] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [progress, setProgress] = useState("");
 
   const [memberList, setMemberList] = useState("");
   const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
@@ -50,12 +52,12 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()),
   );
 
-  async function add(id: string) {
+  async function add(...ids: string[]) {
     if (!HANDLE.test(handle)) {
       state.patch({ error: "Informe um @handle válido.", message: "" });
       return;
     }
-    if (current.busy) {
+    if (state.get().busy || !ids.length) {
       return;
     }
 
@@ -63,11 +65,25 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     try {
       const userId = await resolveUserId(http, handle, signal);
       if (signal.aborted) return;
-      await postAddMember(http, id, handle, signal, userId);
-      state.patch({ message: `Solicitação confirmada pelo X para @${handle}.`, busy: false });
+      const unique = [...new Set(ids)];
+      let completed = 0;
+      for (const id of unique) {
+        if (signal.aborted) return;
+        setProgress(`${completed}/${unique.length} · @${handle}`);
+        try {
+          await postAddMember(http, id, handle, signal, userId);
+        } catch (error) {
+          throw new Error(`${completed}/${unique.length} confirmadas; fila interrompida na lista ${id}: ${String(error)}`);
+        }
+        completed++;
+        setSelected((previous) => previous.filter((value) => value !== id));
+      }
+      state.patch({ message: `${completed}/${unique.length} solicitações confirmadas pelo X para @${handle}.`, busy: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       state.patch({ error: message, busy: false });
+    } finally {
+      if (!signal.aborted) setProgress("");
     }
   }
   return (
@@ -148,10 +164,17 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
               Reposts
             </label>
           </div>
+          <div className={styles.actions}>
+            <Button type="button" variant="ghost" disabled={current.busy || !lists.length} onClick={() => setSelected((previous) => [...new Set([...previous, ...lists.map((item) => item.id)])])}>Selecionar visíveis</Button>
+            <Button type="button" variant="ghost" disabled={current.busy || !selected.length} onClick={() => setSelected([])}>Limpar seleção</Button>
+            <Button type="button" disabled={current.busy || !selected.length || !HANDLE.test(handle)} onClick={() => void add(...selected)}>Adicionar @{handle || "usuário"} a {selected.length} listas</Button>
+          </div>
+          {progress && <p role="status">{progress}</p>}
           <ul className={styles.list}>
             {lists.map((item) => (
               <li className={styles.item} key={item.id}>
                 <div className={styles.itemRow}>
+                  <input type="checkbox" aria-label={"Selecionar " + item.name} checked={selected.includes(item.id)} disabled={current.busy} onChange={(event) => setSelected((previous) => event.target.checked ? [...new Set([...previous, item.id])] : previous.filter((id) => id !== item.id))} />
                   <a className={styles.listName} href={"/i/lists/" + item.id}>
                     {item.name}
                   </a>

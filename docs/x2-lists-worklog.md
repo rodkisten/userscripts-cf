@@ -38,6 +38,10 @@ X2 panel transport emits `rod-http:exchange` request/response/error events with 
 
 Quick picker resolves the selected handle through UserByScreenName before ListAddMember. Requires matching returned handle and numeric ID; fails closed on mismatch, no automatic mutation retry. Removed manual numeric ID input. Dock consumer and live validation remain pending.
 
+## Fifth block — multi-list quick picker
+
+Explicit selection of individual or all visible lists, clear selection, sequential writes with one identity lookup per batch, deduplicated IDs and progress. Stop on first failure; confirmed items are removed from selection, unconfirmed items remain. No automatic retry, persistent queue, cross-tab lease or rate-limit recovery yet. CI/live verification pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
