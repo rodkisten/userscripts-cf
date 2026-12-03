@@ -32,25 +32,35 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   };
   const notifyFallback = () => {
     fallbackRevision++;
-    for (const listener of fallbackListeners) listener();
+    for (const listener of fallbackListeners) {
+      listener();
+    }
   };
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
   function rememberVisibleLists() {
-    if (!fallbackEnabled || ctx.signal.aborted) return;
+    if (!fallbackEnabled || ctx.signal.aborted) {
+      return;
+    }
     let changed = false;
     const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
-      if (anchor.closest(selectors.root)) continue;
+      if (anchor.closest(selectors.root)) {
+        continue;
+      }
       const id = listFromHref(anchor.href, location.origin);
-      if (!id || !LIST_ID.test(id)) continue;
+      if (!id || !LIST_ID.test(id)) {
+        continue;
+      }
       const candidate =
         anchor.querySelector(selectors.autoText)?.textContent?.trim() || anchor.textContent?.trim() || "";
       const label = candidate
         .split("\n")[0]
         .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
         .trim();
-      if (!label || label.length >= 90 || /^\d+$/.test(label)) continue;
+      if (!label || label.length >= 90 || /^\d+$/.test(label)) {
+        continue;
+      }
       if (fallback.get(id)?.name !== label) {
         fallback.set(id, { id, name: label });
         changed = true;
@@ -64,17 +74,25 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         changed = true;
       }
     }
-    if (changed) notifyFallback();
+    if (changed) {
+      notifyFallback();
+    }
   }
 
   function syncFallback() {
-    if (ctx.signal.aborted) return;
+    if (ctx.signal.aborted) {
+      return;
+    }
     const error = observer.getCurrentResult().isError;
-    if (fallbackEnabled === error) return;
+    if (fallbackEnabled === error) {
+      return;
+    }
     fallbackEnabled = error;
     fallback.clear();
     notifyFallback();
-    if (fallbackEnabled) rememberVisibleLists();
+    if (fallbackEnabled) {
+      rememberVisibleLists();
+    }
   }
 
   const unsubscribeQuery = observer.subscribe(syncFallback);
@@ -120,7 +138,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       document.body,
     updateHost: (host, target) => {
       const position = target === document.body ? "floating" : "navigation";
-      if (host.dataset.x2Position !== position) host.dataset.x2Position = position;
+      if (host.dataset.x2Position !== position) {
+        host.dataset.x2Position = position;
+      }
     },
   });
   ui.mount(<X2Trigger state={state} profile />, {
@@ -145,7 +165,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   ctx.onDispose(() => window.clearInterval(accountTimer));
   watch(() => {
     checkAccount();
-    if (fallbackEnabled) rememberVisibleLists();
+    if (fallbackEnabled) {
+      rememberVisibleLists();
+    }
     const handle = profileFromPath(location.pathname);
     const current = state.get();
     if (handle && !current.open && current.activeUser !== handle) {

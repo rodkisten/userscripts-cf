@@ -14,6 +14,7 @@ function fixture() {
   };
   return { storage };
 }
+
 describe("X2 journal", () => {
   it("records a batch and preserves confirmed entries after reload", async () => {
     const { storage } = fixture();

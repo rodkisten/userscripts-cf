@@ -170,7 +170,9 @@ export function X2Panel({
     controller.current = batch;
     const abort = () => batch.abort();
     signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) abort();
+    if (signal.aborted) {
+      abort();
+    }
     try {
       const completed = await runListQueue(
         http,
@@ -178,7 +180,9 @@ export function X2Panel({
         ids,
         batch.signal,
         (entry) => {
-          if (signal.aborted) return;
+          if (signal.aborted) {
+            return;
+          }
           readJournal();
           if (entry.status === "confirmed") {
             void queries.invalidate("ListMembers");

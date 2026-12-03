@@ -182,7 +182,9 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
       }
       const bootstrap = await getX2Bootstrap(http, signal);
       const found = bootstrap.ids;
-      if (!Object.keys(found).length) throw new Error("No known X operation IDs found");
+      if (!Object.keys(found).length) {
+        throw new Error("No known X operation IDs found");
+      }
       Object.assign(ids, found);
       return { ...ids };
     },

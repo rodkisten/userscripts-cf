@@ -40,6 +40,7 @@ function validate(value: unknown): value is JournalEntry {
     (entry.message === undefined || (typeof entry.message === "string" && entry.message.length <= 500))
   );
 }
+
 export function recoverJournal(value: unknown): JournalEntry[] {
   if (!Array.isArray(value)) {
     return [];

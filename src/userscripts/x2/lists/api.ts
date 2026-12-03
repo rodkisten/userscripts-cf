@@ -5,7 +5,9 @@ import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { operation as userByScreenName } from "@/userscripts/x2/shared/api/operations/user-by-screen-name.js";
 
 export async function resolveUserId(http: X2Http, handle: string, signal: AbortSignal): Promise<string> {
-  if (!HANDLE.test(handle)) throw new Error("Usuário inválido.");
+  if (!HANDLE.test(handle)) {
+    throw new Error("Usuário inválido.");
+  }
   const raw = await createXApi(http, signal).request(userByScreenName, { screen_name: handle });
   const result = (
     raw as {
@@ -36,7 +38,9 @@ export async function* readMembers(
   listId: string,
   signal: AbortSignal,
 ): AsyncGenerator<XEntity> {
-  if (!LIST_ID.test(listId)) throw new Error("ID de lista inválido.");
+  if (!LIST_ID.test(listId)) {
+    throw new Error("ID de lista inválido.");
+  }
   yield* createXApi(http, signal).items(listMembers, { listId, count: 20 }, "user", {
     limit: 100,
     maxPages: 10,

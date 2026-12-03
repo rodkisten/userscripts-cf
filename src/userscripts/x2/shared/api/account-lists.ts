@@ -40,7 +40,9 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
   }
   const { ids, features } = await getX2Bootstrap(bootstrapHttp, signal);
   const operationId = ids.ListsManagementPageTimeline;
-  if (!operationId) throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
+  if (!operationId) {
+    throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
+  }
   const lists = new Map<string, { id: string; name: string }>();
   const seen = new Set<string>();
   let cursor = "";
