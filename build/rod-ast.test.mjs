@@ -48,8 +48,21 @@ describe("X2 architecture boundaries", () => {
     const root = path.resolve("src/userscripts/x2");
     const allowed = {
       index: ["lists/index"],
-      "lists/index": ["lists/store", "lists/api", "lists/panel", "lists/trigger", "lists/styles.module.css", "shared/selectors"],
-      "lists/panel": ["lists/store", "lists/api", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
+      "lists/index": [
+        "lists/store",
+        "lists/api",
+        "lists/panel",
+        "lists/trigger",
+        "lists/styles.module.css",
+        "shared/selectors",
+      ],
+      "lists/panel": [
+        "lists/store",
+        "lists/api",
+        "lists/primitives",
+        "lists/styles.module.css",
+        "shared/selectors",
+      ],
       "lists/trigger": ["lists/store", "lists/primitives", "lists/styles.module.css", "shared/selectors"],
       "lists/primitives": ["lists/styles.module.css"],
       "lists/store": [],
@@ -90,9 +103,18 @@ describe("X2 architecture boundaries", () => {
     const violations = [];
     const methods = new Set(["querySelector", "querySelectorAll", "closest", "matches"]);
     for await (const filename of architectureFiles(root)) {
-      const source = ts.createSourceFile(filename, await fs.readFile(filename, "utf8"), ts.ScriptTarget.Latest, true);
+      const source = ts.createSourceFile(
+        filename,
+        await fs.readFile(filename, "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+      );
       const visit = (node) => {
-        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && methods.has(node.expression.name.text)) {
+        if (
+          ts.isCallExpression(node) &&
+          ts.isPropertyAccessExpression(node.expression) &&
+          methods.has(node.expression.name.text)
+        ) {
           const selector = node.arguments[0];
           if (selector && ts.isStringLiteralLike(selector)) {
             violations.push(path.relative(root, filename) + ": " + selector.text);

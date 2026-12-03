@@ -35,9 +35,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     }
     const current = listFromHref(location.href, location.origin);
     if (current && !found.has(current)) {
-      const title = document
-        .querySelector<HTMLElement>(selectors.listTitle)
-        ?.textContent?.trim();
+      const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
       found.set(current, { id: current, name: title && title.length < 90 ? title : "Lista " + current });
     }
     const next = [...found.values()].slice(-250);

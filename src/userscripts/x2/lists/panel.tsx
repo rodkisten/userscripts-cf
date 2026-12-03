@@ -145,4 +145,3 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
     </Dialog.Root>
   );
 }
-
