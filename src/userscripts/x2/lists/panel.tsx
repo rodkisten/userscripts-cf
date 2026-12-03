@@ -29,7 +29,20 @@ interface Props {
   onRefresh(): Promise<void>;
 }
 
-export function X2Panel({ state, http, journal, signal, portal, listsObserver, queries, fallbackLists, subscribeFallback, getFallbackSnapshot, onNativeLists, onRefresh }: Props) {
+export function X2Panel({
+  state,
+  http,
+  journal,
+  signal,
+  portal,
+  listsObserver,
+  queries,
+  fallbackLists,
+  subscribeFallback,
+  getFallbackSnapshot,
+  onNativeLists,
+  onRefresh,
+}: Props) {
   // RuntimeProvider owns subscription and disposal. No X2-specific store subscriber bridge.
   useRuntime("x2");
   const current = state.get();
@@ -167,11 +180,7 @@ export function X2Panel({ state, http, journal, signal, portal, listsObserver, q
             </p>
           )}
           <div className={styles.actions}>
-            <Button
-              type="button"
-              disabled={query.isFetching}
-              onClick={() => void onRefresh()}
-            >
+            <Button type="button" disabled={query.isFetching} onClick={() => void onRefresh()}>
               Atualizar listas
             </Button>
             <Button type="button" onClick={onNativeLists}>
