@@ -1,5 +1,17 @@
 /** Native X list operations, isolated from RodX and deliberately fail-closed. */
-import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
+import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
+import { operation as userByScreenName } from "@/userscripts/x2/shared/api/operations/user-by-screen-name.js";
+
+export async function resolveUserId(http: X2Http, handle: string, signal: AbortSignal): Promise<string> {
+  if (!HANDLE.test(handle)) throw new Error("Usuário inválido.");
+  const raw = await createXApi(http, signal).request(userByScreenName, { screen_name: handle });
+  const result = (raw as { data?: { user?: { result?: { rest_id?: unknown; core?: { screen_name?: string }; legacy?: { screen_name?: string } } } } })?.data?.user?.result;
+  const name = result?.core?.screen_name ?? result?.legacy?.screen_name;
+  if (typeof result?.rest_id !== "string" || !LIST_ID.test(result.rest_id) || typeof name !== "string" || name.toLowerCase() !== handle.toLowerCase()) {
+    throw new Error("O X não confirmou a identidade do usuário.");
+  }
+  return result.rest_id;
+}
 import { createXApi } from "@/userscripts/x2/shared/api/client.js";
 import { operation as listMembers } from "@/userscripts/x2/shared/api/operations/list-members.js";
 import type { X2Http, XEntity } from "@/userscripts/x2/shared/api/types.js";

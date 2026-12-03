@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
-import { HANDLE, postAddMember, readMembers, searchHref } from "@/userscripts/x2/lists/api.js";
+import { HANDLE, postAddMember, readMembers, resolveUserId, searchHref } from "@/userscripts/x2/lists/api.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
 
@@ -22,7 +22,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
   const [media, setMedia] = useState<"all" | "video" | "media">("all");
   const [reposts, setReposts] = useState(true);
   const [manualHandle, setManualHandle] = useState("");
-  const [userId, setUserId] = useState("");
+
   const [memberList, setMemberList] = useState("");
   const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
   const [reading, setReading] = useState(false);
@@ -61,7 +61,9 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
 
     state.patch({ busy: true, error: "", message: "" });
     try {
-      await postAddMember(http, id, handle, signal, userId.trim());
+      const userId = await resolveUserId(http, handle, signal);
+      if (signal.aborted) return;
+      await postAddMember(http, id, handle, signal, userId);
       state.patch({ message: `Solicitação confirmada pelo X para @${handle}.`, busy: false });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -114,16 +116,7 @@ export function X2Panel({ state, http, signal, portal, onNativeLists }: Props) {
             placeholder="@usuario"
             autoCapitalize="none"
           />
-          <label className={styles.muted} htmlFor="x2-user-id">
-            User ID numérico (opcional, ativa GraphQL)
-          </label>
-          <Input
-            id="x2-user-id"
-            value={userId}
-            onChange={(event) => setUserId(event.target.value)}
-            placeholder="Caso conhecido"
-            inputMode="numeric"
-          />
+
           {current.error && (
             <p role="alert" className={styles.error}>
               {current.error}

@@ -34,6 +34,10 @@ Read-only ListMembers integration with incremental results, native profile links
 
 X2 panel transport emits `rod-http:exchange` request/response/error events with correlated IDs, headers, duration and complete text bodies (credential fields masked). Response clones preserve the original consumer stream. No persistence or remote forwarding is implemented. Dock consumer integration remains pending; binary and non-string request bodies are not captured. CI and live verification pending.
 
+## Fourth block — profile resolution
+
+Quick picker resolves the selected handle through UserByScreenName before ListAddMember. Requires matching returned handle and numeric ID; fails closed on mismatch, no automatic mutation retry. Removed manual numeric ID input. Dock consumer and live validation remain pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

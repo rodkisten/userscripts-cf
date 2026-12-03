@@ -74,6 +74,7 @@ describe("X2 architecture boundaries", () => {
         "shared/api/validators",
         "shared/api/operations/list-add-member",
         "shared/api/operations/list-members",
+        "shared/api/operations/user-by-screen-name",
       ],
       "shared/selectors": [],
     };
