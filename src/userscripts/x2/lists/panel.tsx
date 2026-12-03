@@ -9,7 +9,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
-import { HANDLE, readMembers, searchHref } from "@/userscripts/x2/lists/api.js";
+import { ListBrowser } from "@/userscripts/x2/lists/browser.js";
+import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
+import { HANDLE, searchHref } from "@/userscripts/x2/lists/api.js";
 import { runListQueue } from "@/userscripts/x2/lists/queue.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
@@ -22,6 +24,7 @@ interface Props {
   portal: ShadowRoot;
   listsObserver: QueryObserver<X2List[]>;
   queries: X2Queries;
+  operations: ReturnType<typeof createOperationQueries>;
   fallbackLists(): X2List[];
   subscribeFallback(listener: () => void): () => void;
   getFallbackSnapshot(): number;
@@ -37,6 +40,7 @@ export function X2Panel({
   portal,
   listsObserver,
   queries,
+  operations,
   fallbackLists,
   subscribeFallback,
   getFallbackSnapshot,
@@ -82,33 +86,7 @@ export function X2Panel({
   }, [journal, signal]);
 
   const [memberList, setMemberList] = useState("");
-  const [members, setMembers] = useState<{ id: string; handle?: string }[]>([]);
-  const [reading, setReading] = useState(false);
-  const [readError, setReadError] = useState("");
-
-  async function browseMembers(id: string) {
-    if (reading) return;
-    setMemberList(id);
-    setMembers([]);
-    setReadError("");
-    setReading(true);
-    try {
-      const result = await queries.fetch("list-members", { listId: id }, async (requestSignal) => {
-        const items: { id: string; handle?: string }[] = [];
-        for await (const member of readMembers(http, id, requestSignal)) {
-          items.push({ id: member.id, handle: member.handle });
-        }
-        return items;
-      });
-      if (!signal.aborted) {
-        setMembers(result);
-      }
-    } catch (error) {
-      if (!signal.aborted) setReadError(String(error));
-    } finally {
-      if (!signal.aborted) setReading(false);
-    }
-  }
+  const [mode, setMode] = useState<"members" | "timeline">("members");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
   const lists = accountLists.filter((item) =>
     (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()),
@@ -139,7 +117,7 @@ export function X2Panel({
           if (signal.aborted) return;
           readJournal();
           if (entry.status === "confirmed") {
-            void queries.invalidate("list-members");
+            void queries.invalidate("ListMembers");
             void queries.invalidate("account-lists");
             setSelected((previous) => previous.filter((value) => value !== entry.id));
           }
@@ -352,11 +330,11 @@ export function X2Panel({
                   <Button
                     type="button"
                     variant="ghost"
-                    disabled={reading}
-                    onClick={() => void browseMembers(item.id)}
+                    onClick={() => { setMode("members"); setMemberList(item.id); }}
                   >
                     Membros
                   </Button>
+                  <Button type="button" onClick={() => { setMode("timeline"); setMemberList(item.id); }}>Timeline integrada</Button>
                   <Button asChild>
                     <a href={searchHref(item.id, media, reposts)}>
                       <ExternalLink size={13} /> Ver timeline
@@ -382,6 +360,9 @@ export function X2Panel({
             )}
           </ul>
           {memberList && (
+            <ListBrowser key={memberList + mode} api={operations} listId={memberList} mode={mode} media={media} reposts={reposts} />
+          )}
+          {false && (
             <section aria-label="Membros da lista">
               <div className={styles.head}>
                 <h2 className={styles.title}>Membros ({members.length})</h2>

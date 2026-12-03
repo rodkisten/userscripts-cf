@@ -8,6 +8,7 @@ import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
 import { selectors } from "@/userscripts/x2/shared/selectors.js";
 import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
+import { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
 
 /** The X2 account lists are remote data, not a second persisted Broto Store. */
@@ -15,6 +16,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
   const queries = createX2Queries(ctx);
+  const operations = createOperationQueries(queries, http, ctx.http);
   const journal = createListJournal(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
@@ -95,6 +97,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         subscribeFallback={subscribeFallback}
         getFallbackSnapshot={getFallbackSnapshot}
         queries={queries}
+        operations={operations}
         onRefresh={refreshLists}
         onNativeLists={() => {
           state.patch({ open: false });
