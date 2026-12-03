@@ -1,3 +1,4 @@
+import { inspectHttp } from "@/userscripts/x2/shared/api/inspect-http.js";
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
 import { createX2State, type X2List } from "@/userscripts/x2/lists/store.js";
 import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/lists/api.js";
@@ -9,6 +10,7 @@ import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
 
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State();
+  const http = inspectHttp(ctx.http);
   ctx.onDispose(state.dispose);
 
   function rememberVisibleLists() {
@@ -49,7 +51,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     (portal) => (
       <X2Panel
         state={state}
-        http={ctx.http}
+        http={http}
         signal={ctx.signal}
         portal={portal}
         onNativeLists={() => {

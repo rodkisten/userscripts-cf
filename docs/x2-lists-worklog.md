@@ -30,6 +30,10 @@ Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto an
 
 Read-only ListMembers integration with incremental results, native profile links, loading/error states and native members-page fallback. Bounded preview (100 members, 10 pages); not a complete export or authoritative count. No mutations or legacy storage changes. HTTP Dock integration remains pending; no live API or CI verification yet.
 
+## Third block — local HTTP event producer
+
+X2 panel transport emits `rod-http:exchange` request/response/error events with correlated IDs, headers, duration and complete text bodies (credential fields masked). Response clones preserve the original consumer stream. No persistence or remote forwarding is implemented. Dock consumer integration remains pending; binary and non-string request bodies are not captured. CI and live verification pending.
+
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.

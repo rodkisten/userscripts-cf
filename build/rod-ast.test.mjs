@@ -49,6 +49,7 @@ describe("X2 architecture boundaries", () => {
     const allowed = {
       index: ["lists/index"],
       "lists/index": [
+        "shared/api/inspect-http",
         "lists/store",
         "lists/api",
         "lists/panel",
