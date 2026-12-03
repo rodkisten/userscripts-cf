@@ -38,7 +38,7 @@ export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kin
     if (!value || typeof value !== "object" || walked.has(value)) continue;
     walked.add(value);
     if (Array.isArray(value)) {
-      for (const item of value.slice(0, 250).reverse()) stack.push(item);
+      for (const item of value.slice(0, Math.min(250, 30000 - stack.length)).reverse()) stack.push(item);
       continue;
     }
     const node = value as Record<string, unknown>;
@@ -47,7 +47,7 @@ export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kin
       seen.add(normalized.id);
       found.push(normalized);
     }
-    for (const nested of Object.values(node).slice(0, 100).reverse()) stack.push(nested);
+    for (const nested of Object.values(node).slice(0, Math.min(100, 30000 - stack.length)).reverse()) stack.push(nested);
   }
   return found;
 }

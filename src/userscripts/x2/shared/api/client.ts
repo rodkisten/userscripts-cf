@@ -167,6 +167,28 @@ export function createXApi(http: X2Http, signal: AbortSignal) {
       Object.assign(ids, discoverOperationIds(source));
       return { ...ids };
     },
+    /** Opt-in ID refresh from the currently loaded, trusted X main bundle. */
+    async refreshFromCurrentPage() {
+      if (signal.aborted) throw new DOMException("X request aborted", "AbortError");
+      const script = [...document.scripts].map((node) => node.src).find((source) => {
+        try {
+          const url = new URL(source);
+          return url.protocol === "https:" && url.hostname === "abs.twimg.com" &&
+            url.pathname.startsWith("/responsive-web/") && /\/main\.[^/]+\.js$/.test(url.pathname);
+        } catch {
+          return false;
+        }
+      });
+      if (!script) throw new Error("X main bundle not found on this page");
+      const response = await http.request(script, {
+        method: "GET", signal, transport: "gm", cacheMode: "on", timeoutMs: 30000,
+      });
+      if (!response.ok) throw new Error(`X bundle HTTP ${response.status}`);
+      const found = discoverOperationIds(await response.text());
+      if (!Object.keys(found).length) throw new Error("No known X operation IDs found");
+      Object.assign(ids, found);
+      return { ...ids };
+    },
   };
 }
 

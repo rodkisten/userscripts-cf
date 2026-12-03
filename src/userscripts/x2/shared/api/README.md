@@ -9,7 +9,7 @@ The source of the operation IDs and initial variables is `src/userscripts/rodx-s
 - `client.ts`: Broto transport, CSRF, request handling, cursor pagination, deduplicated item streaming.
 - `pagination.ts`: bounded GraphQL response traversal and cursor extraction.
 - `normalize.ts`: conservative user/tweet/trend projections; retain `raw` for future parser improvements.
-- `discovery.ts`: parse _supplied_ X bundle text to refresh known operation IDs without executing it. Fetching bundles is not automatic.
+- `discovery.ts`: parse _supplied_ X bundle text to refresh known operation IDs without executing it. Call `api.refreshFromCurrentPage()` to fetch the trusted X main bundle through GM transport (`abs.twimg.com` is allowed in X2 metadata). Refresh is opt-in, never performed at startup.
 
 ## Example
 

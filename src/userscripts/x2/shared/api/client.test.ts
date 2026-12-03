@@ -95,6 +95,24 @@ describe("X2 GraphQL service", () => {
     expect(items).toHaveLength(1);
     expect(request).toHaveBeenCalledTimes(2);
   });
+  it("refreshes IDs from the trusted X main bundle using GM transport", async () => {
+    vi.stubGlobal("document", {
+      cookie: "ct0=abc123",
+      scripts: [
+        { src: "https://evil.example/responsive-web/main.bad.js" },
+        { src: "https://abs.twimg.com/responsive-web/client-web/main.abc123.js" },
+      ],
+    });
+    const request = vi.fn(async (_url: RequestInfo | URL, _options?: RequestInit) =>
+      new Response('queryId:"abcdefgh123",operationName:"ListMembers"', { status: 200 }),
+    );
+    const api = createXApi({ request }, new AbortController().signal);
+    expect(await api.refreshFromCurrentPage()).toEqual({ ListMembers: "abcdefgh123" });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(String(request.mock.calls[0][0])).toContain("https://abs.twimg.com/");
+    expect(request.mock.calls[0][1]).toMatchObject({ method: "GET", transport: "gm" });
+  });
+
   it("discovers only approved operation IDs from bundle source", () => {
     const parsed = discoverOperationIds(
       'queryId:"abcdefgh123",operationName:"ListMembers",queryId:"abcdefgh999",operationName:"Unknown"',

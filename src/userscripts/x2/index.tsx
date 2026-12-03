@@ -12,7 +12,7 @@ export default defineScript({
     matches: ["https://x.com/*", "https://twitter.com/*"],
     exclude: [],
     grants: ["GM_xmlhttpRequest", "GM.xmlHttpRequest"],
-    connect: ["x.com", "twitter.com"],
+    connect: ["x.com", "twitter.com", "abs.twimg.com"],
   },
   setup: setupX2,
 });

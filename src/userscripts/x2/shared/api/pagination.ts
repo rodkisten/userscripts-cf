@@ -11,11 +11,11 @@ function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unk
     if (!item || typeof item !== "object" || visited.has(item)) continue;
     visited.add(item);
     if (Array.isArray(item)) {
-      queue.push(...item.slice(0, 250));
+      queue.push(...item.slice(0, Math.min(250, max - queue.length)));
       continue;
     }
     yield item as Record<string, unknown>;
-    queue.push(...Object.values(item).slice(0, 100));
+    queue.push(...Object.values(item).slice(0, Math.min(100, max - queue.length)));
   }
 }
 
