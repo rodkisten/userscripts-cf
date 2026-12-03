@@ -16,9 +16,10 @@ interface Props {
   signal: AbortSignal;
   portal: ShadowRoot;
   onNativeLists(): void;
+  onRefresh(): Promise<void>;
 }
 
-export function X2Panel({ state, http, journal, signal, portal, onNativeLists }: Props) {
+export function X2Panel({ state, http, journal, signal, portal, onNativeLists, onRefresh }: Props) {
   useSyncExternalStore(state.subscribe, state.snapshot);
   const current = state.get();
   const [filter, setFilter] = useState("");
@@ -133,9 +134,11 @@ export function X2Panel({ state, http, journal, signal, portal, onNativeLists }:
             </Dialog.Close>
           </div>
           <Dialog.Description id="x2-help" className={styles.muted}>
-            {current.lists.length} listas encontradas no DOM
+            {current.listSource === "loading" ? "Carregando listas da sua conta…" : `${current.lists.length} listas · ${current.listSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
           </Dialog.Description>
+          {current.listError && <p role="alert" className={styles.error}>{current.listError}</p>}
           <div className={styles.actions}>
+            <Button type="button" disabled={current.listSource === "loading"} onClick={() => void onRefresh()}>Atualizar listas</Button>
             <Button type="button" onClick={onNativeLists}>
               Abrir listas do X
             </Button>

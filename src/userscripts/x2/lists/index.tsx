@@ -1,7 +1,7 @@
 import { inspectHttp } from "@/userscripts/x2/shared/api/inspect-http.js";
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
 import { createX2State, type X2List } from "@/userscripts/x2/lists/store.js";
-import { listFromHref, profileFromPath, LIST_ID } from "@/userscripts/x2/lists/api.js";
+import { listFromHref, profileFromPath, LIST_ID, readAccountLists } from "@/userscripts/x2/lists/api.js";
 import { X2Panel } from "@/userscripts/x2/lists/panel.js";
 import { createListJournal } from "@/userscripts/x2/lists/journal.js";
 import { css } from "@/userscripts/x2/lists/styles.module.css";
@@ -12,10 +12,31 @@ import { X2Trigger } from "@/userscripts/x2/lists/trigger.js";
 export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const state = createX2State();
   const http = inspectHttp(ctx.http);
+  let loading = false;
+  let loaded = false;
+  async function refreshLists() {
+    if (loading || ctx.signal.aborted) { return; }
+    loading = true;
+    state.patch({ listSource: "loading", listError: "" });
+    try {
+      const lists = await readAccountLists(http, ctx.signal);
+      loaded = true;
+      state.patch({ lists, listSource: "api" });
+    } catch (error) {
+      if (!ctx.signal.aborted) {
+        loaded = false;
+        state.patch({ listSource: "dom", listError: String(error) });
+        rememberVisibleLists();
+      }
+    } finally {
+      loading = false;
+    }
+  }
   const journal = createListJournal(ctx.storage);
   ctx.onDispose(state.dispose);
 
   function rememberVisibleLists() {
+    if (loaded || loading) { return; }
     const found = new Map<string, X2List>(state.get().lists.map((item) => [item.id, item]));
     const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
@@ -35,12 +56,14 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
         .trim();
       const previous = found.get(id);
-      found.set(id, { id, name: label && label.length < 90 ? label : previous?.name || "Lista " + id });
+      if (label && label.length < 90 && !/^\d+$/.test(label)) {
+        found.set(id, { id, name: label });
+      } else if (previous) { found.set(id, previous); }
     }
     const current = listFromHref(location.href, location.origin);
     if (current && !found.has(current)) {
       const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
-      found.set(current, { id: current, name: title && title.length < 90 ? title : "Lista " + current });
+      if (title && title.length < 90 && !/^\d+$/.test(title)) { found.set(current, { id: current, name: title }); }
     }
     const next = [...found.values()].slice(-250);
     if (JSON.stringify(next) !== JSON.stringify(state.get().lists)) {
@@ -57,6 +80,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         journal={journal}
         signal={ctx.signal}
         portal={portal}
+        onRefresh={refreshLists}
         onNativeLists={() => {
           state.patch({ open: false });
           location.assign("/i/lists");
@@ -89,12 +113,13 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     },
   });
   watch(() => {
-    rememberVisibleLists();
+    if (state.get().listSource === "dom") { rememberVisibleLists(); }
     const handle = profileFromPath(location.pathname);
     if (handle && !state.get().open && state.get().activeUser !== handle) {
       state.patch({ activeUser: handle });
     }
   });
+  void refreshLists();
   void ctx.storage
     .get("x2.lists.v1", [])
     .then((saved) => {
@@ -108,7 +133,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         ),
       );
 
-      if (validated.length && !state.get().lists.length) {
+      if (!loaded && !loading && validated.length && !state.get().lists.length) {
         state.patch({ lists: validated.slice(-250) });
       }
     })

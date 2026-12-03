@@ -1,4 +1,6 @@
 /** Native X list operations, isolated from RodX and deliberately fail-closed. */
+import { readAccountLists } from "@/userscripts/x2/shared/api/account-lists.js";
+export { readAccountLists };
 import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { operation as userByScreenName } from "@/userscripts/x2/shared/api/operations/user-by-screen-name.js";
 

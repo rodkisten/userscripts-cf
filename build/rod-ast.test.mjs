@@ -73,6 +73,7 @@ describe("X2 architecture boundaries", () => {
       "lists/primitives": ["lists/styles.module.css"],
       "lists/store": [],
       "lists/api": [
+        "shared/api/account-lists",
         "shared/api/types",
         "shared/api/catalog",
         "shared/api/client",

@@ -6,6 +6,8 @@ export interface X2List {
 }
 interface State extends Record<string, unknown> {
   lists: X2List[];
+  listSource: "loading" | "api" | "dom";
+  listError: string;
   activeUser: string;
   open: boolean;
   busy: boolean;
@@ -17,6 +19,8 @@ export function createX2State() {
   const data = store<State>(
     {
       lists: [],
+      listSource: "loading",
+      listError: "",
       activeUser: "",
       open: false,
       busy: false,
