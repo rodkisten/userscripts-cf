@@ -179,118 +179,61 @@ jobs:
         with:
           node-version: "24"
           package-manager: pnpm
-          install: "false"
+          install: ${{ steps.parse.outputs.prettier == 'true' && 'true' || 'false' }}
           cache: "false"
           script: ":"
 
-      - name: 🎨 Executar Prettier
-        if: steps.parse.outputs.prettier == 'true'
-        shell: bash
-        run: |
-          pnpm install --no-frozen-lockfile
-          set +e
-          pnpm exec prettier --write . --ignore-unknown 2> prettier-errors.log
-          EXIT_CODE=$?
-          set -e
-          echo "Prettier finalizou com código: $EXIT_CODE"
+      - name: 🎨 Formatar somente linhas alteradas com Rod
+        id: format
+        if: steps.parse.outputs.prettier == 'true' && steps.parse.outputs.head_repo == github.repository
+        uses: rodkisten/github/format@main
+        with:
+          mode: fix
+          scope: diff
+          base: origin/${{ steps.parse.outputs.base_branch }}
+          lint: 'false'
+          results-file: ${{ runner.temp }}/rod-checkbox-format-results.json
+          commit-files-path: ${{ runner.temp }}/rod-checkbox-format-commit.json
 
-      - name: 📊 Gerar Resumo e Atualizar Comentário no PR
-        if: steps.parse.outputs.prettier == 'true'
+      - name: 📝 Publicar formatação com Orbot
+        if: steps.format.outcome == 'success' && steps.format.outputs.changed-files != '[]'
+        uses: rodkisten/github/commit@main
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: ${{ steps.parse.outputs.branch }}
+          base: ${{ steps.parse.outputs.base_branch }}
+          message: |
+            ${{ steps.format.outputs.suggested-commit }}
+
+            Co-authored-by: Rodolfo da Costa Clemente <rodolfocostaclemente@gmail.com>
+          files-path: ${{ runner.temp }}/rod-checkbox-format-commit.json
+          author-name: ${{ steps.app-token.outputs.app-slug }}[bot]
+          author-email: ${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com
+
+      - name: 📋 Atualizar relatório de formatação
+        if: steps.format.outcome == 'success'
+        uses: rodkisten/github/format-report@main
+        with:
+          github-token: ${{ steps.app-token.outputs.token }}
+          pr-number: ${{ github.event.issue.number }}
+          results-file: ${{ runner.temp }}/rod-checkbox-format-results.json
+          mode: fix
+          scope: diff
+
+      - name: ☑️ Desmarcar checkbox de formatação
+        if: steps.format.outcome == 'success'
         uses: actions/github-script@v7
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
-            const fs = require('fs');
-            const path = require('path');
-
-            const { data: latestComment } = await github.rest.issues.getComment({
+            const { data: comment } = await github.rest.issues.getComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: context.payload.comment.id,
             });
-
-            const rawLog = fs.existsSync('prettier-errors.log')
-              ? fs.readFileSync('prettier-errors.log', 'utf8')
-              : '';
-
-            const cleanLog = rawLog.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '');
-
-            const errorBlocks = cleanLog
-              .split(/(?=\[error\] )/g)
-              .filter((block) => block.startsWith('[error] '));
-
-            const getLang = (file) => {
-              const ext = path.extname(file).replace('.', '').toLowerCase();
-              const map = {
-                js: 'javascript', mjs: 'javascript', cjs: 'javascript',
-                ts: 'typescript', mts: 'typescript', cts: 'typescript',
-                jsx: 'jsx', tsx: 'tsx',
-                json: 'json', jsonc: 'jsonc',
-                html: 'html', vue: 'html', svelte: 'html',
-                css: 'css', scss: 'scss', less: 'less',
-                md: 'markdown', mdx: 'markdown',
-                yml: 'yaml', yaml: 'yaml',
-                graphql: 'graphql', gql: 'graphql'
-              };
-              return map[ext] || 'text';
-            };
-
-            let reportMd = '';
-
-            if (errorBlocks.length === 0) {
-              reportMd += `### ✨ Prettier\n\n`;
-              reportMd += `> [!TIP]\n`;
-              reportMd += `> ✅ Todos os arquivos foram formatados sem nenhum erro de sintaxe!\n`;
-            } else {
-              reportMd += `### 🎨 Relatório de Formatação (Prettier)\n\n`;
-              reportMd += `> [!WARNING]\n`;
-              reportMd += `> **${errorBlocks.length} arquivo(s)** não puderam ser formatados devido a erros de sintaxe, mas todos os outros arquivos válidos foram formatados normalmente.\n\n`;
-
-              reportMd += `#### 📋 Resumo dos Arquivos Ignorados\n\n`;
-              reportMd += `| # | Arquivo | Motivo Principal |\n`;
-              reportMd += `| :- | :--- | :--- |\n`;
-
-              const detailsList = [];
-
-              errorBlocks.forEach((block, index) => {
-                const lines = block.trim().split('\n');
-                const firstLineMatch = lines[0].match(/^\[error\]\s+([^:]+):\s*(.*)$/);
-                const filePath = firstLineMatch ? firstLineMatch[1] : `Arquivo #${index + 1}`;
-                const shortError = firstLineMatch ? firstLineMatch[2].replace(/\|/g, '\\|') : 'Erro de sintaxe';
-                const lang = getLang(filePath);
-
-                reportMd += `| ${index + 1} | \`${filePath}\` | ${shortError} |\n`;
-
-                detailsList.push(
-                  `<details>\n<summary>🔴 <code>${filePath}</code> — Clique para ver o erro completo</summary>\n\n\`\`\`${lang}\n${block.trim()}\n\`\`\`\n</details>\n`
-                );
-              });
-
-              reportMd += `\n#### 🔍 Detalhes dos Erros\n\n` + detailsList.join('\n');
-            }
-
-            await core.summary.addRaw(reportMd).write();
-
-            const startMarker = '<!-- prettier-report-start -->';
-            const endMarker = '<!-- prettier-report-end -->';
-            const wrappedReport = `\n\n${startMarker}\n---\n${reportMd}\n${endMarker}`;
-
-            // Desmarca o checkbox do Prettier e anexa/atualiza o relatório
-            let currentBody = latestComment.body.replace(
-              '- [x] 🎨 **Rodar Prettier**',
-              '- [ ] 🎨 **Rodar Prettier**'
-            );
-
-            const markerRegex = new RegExp(`\\s*${startMarker}[\\s\\S]*?${endMarker}`, 'g');
-            if (markerRegex.test(currentBody)) {
-              currentBody = currentBody.replace(markerRegex, wrappedReport);
-            } else {
-              currentBody += wrappedReport;
-            }
-
             await github.rest.issues.updateComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              comment_id: context.payload.comment.id,
-              body: currentBody,
+              comment_id: comment.id,
+              body: comment.body.replace('- [x] 🎨 **Rodar Prettier**', '- [ ] 🎨 **Rodar Prettier**'),
             });
