@@ -1,6 +1,8 @@
 import { useMemo, useCallback, useSyncExternalStore, useEffect, useRef, useState } from "react";
 import type { createOperationQueries } from "@/userscripts/x2/shared/query/operations.js";
 import { Button, Input } from "@/userscripts/x2/lists/primitives.js";
+import { EntityCard } from "@/userscripts/x2/lists/entity-card.js";
+import { entityDisplay } from "@/userscripts/x2/shared/api/entity-display.js";
 import { memberCSV } from "@/userscripts/x2/lists/csv.js";
 import styles from "@/userscripts/x2/lists/styles.module.css";
 
@@ -50,7 +52,8 @@ export function ListBrowser({
     ).values(),
   ];
   const visible = rows.filter((item) => {
-    if (!(item.handle ?? item.text ?? item.id).toLowerCase().includes(filter.toLowerCase())) {
+    const view = entityDisplay(item);
+    if (![view.name, view.handle, view.body, item.id].join(" ").toLowerCase().includes(filter.toLowerCase())) {
       return false;
     }
     if (mode === "members") {
@@ -71,7 +74,7 @@ export function ListBrowser({
   });
   function exportMembers() {
     const csv = memberCSV(
-      rows.filter((item) => item.handle).map((item) => ({ listId, username: item.handle ?? "" })),
+      rows.filter((item) => item.handle).map((item) => ({ listId, username: item.handle ?? "", name: entityDisplay(item).name })),
     );
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
@@ -96,9 +99,7 @@ export function ListBrowser({
       <ul className={styles.list}>
         {visible.map((item) => (
           <li className={styles.item} key={item.id}>
-            <a href={mode === "members" ? "/i/user/" + item.id : "/i/web/status/" + item.id}>
-              {item.handle ? "@" + item.handle : item.text || item.id}
-            </a>
+            <EntityCard item={item} />
           </li>
         ))}
       </ul>

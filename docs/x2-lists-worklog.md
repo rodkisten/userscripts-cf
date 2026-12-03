@@ -19,6 +19,10 @@ Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto an
 | timeline.tsx      | Timeline and media filters                | Partial: native search                      |
 | view.tsx          | Accessible native shell                   | Initial palette only                        |
 
+## Timeline and member cards
+
+Shared display projection and list cards render author identity, long tweet text, avatars, photos and MP4 variants with explicit playback controls. Media URLs are restricted to HTTPS X CDN hosts. Search includes author names and text. CSV includes available member names. Live Safari verification and complete legacy card parity remain pending.
+
 ## Deferred TODO — backup and restore
 
 - [ ] Implement CSV/JSON backup, import and restore, including preview, validation and deduplication before writes.

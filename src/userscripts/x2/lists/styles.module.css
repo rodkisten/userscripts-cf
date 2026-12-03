@@ -155,6 +155,12 @@
 }
 .listName { color: inherit; font-weight: 700; text-decoration: none; }
 .listName:hover { text-decoration: underline; }
+.entityCard { display: flex; gap: 10px; min-width: 0; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+.entityBody { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tweetText { white-space: pre-wrap; margin: 6px 0; }
+.mediaGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px; margin: 8px 0; }
+.mediaGrid img, .mediaGrid video { width: 100%; max-height: 340px; object-fit: contain; border-radius: 12px; background: var(--x-border); }
 .success {
   color: #86efac;
   overflow-wrap: anywhere;
