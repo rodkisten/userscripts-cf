@@ -183,9 +183,23 @@ export function X2Panel({
   const [memberList, setMemberList] = useState("");
   const [mode, setMode] = useState<"members" | "timeline">("members");
   const handle = (current.activeUser || manualHandle).replace(/^@/, "").trim();
-  const membershipObserver = useMemo(() => queries.observe("ListMemberships", { handle: handle.toLowerCase() }, (requestSignal) => readProfileMemberships(http, bootstrapHttp, handle, requestSignal)), [queries, http, bootstrapHttp, handle]);
-  const subscribeMembership = useMemo(() => (notify: () => void) => current.open && HANDLE.test(handle) ? membershipObserver.subscribe(notify) : () => {}, [membershipObserver, current.open, handle]);
-  const membershipResult = useSyncExternalStore(subscribeMembership, () => membershipObserver.getCurrentResult(), () => membershipObserver.getCurrentResult());
+  const membershipObserver = useMemo(
+    () =>
+      queries.observe("ListMemberships", { handle: handle.toLowerCase() }, (requestSignal) =>
+        readProfileMemberships(http, bootstrapHttp, handle, requestSignal),
+      ),
+    [queries, http, bootstrapHttp, handle],
+  );
+  const subscribeMembership = useMemo(
+    () => (notify: () => void) =>
+      current.open && HANDLE.test(handle) ? membershipObserver.subscribe(notify) : () => {},
+    [membershipObserver, current.open, handle],
+  );
+  const membershipResult = useSyncExternalStore(
+    subscribeMembership,
+    () => membershipObserver.getCurrentResult(),
+    () => membershipObserver.getCurrentResult(),
+  );
   const membershipIds = new Set(membershipResult.data?.items.map((item) => item.id) ?? []);
   const lists = accountLists
     .filter((item) => (item.name + " " + item.id).toLowerCase().includes(filter.toLowerCase()))
@@ -451,7 +465,9 @@ export function X2Panel({
                   <a className={styles.listName} href={"/i/lists/" + item.id}>
                     {item.name}
                   </a>
-                  <small className={styles.muted}>{membershipIds.has(item.id) ? "Já pertence" : "#" + item.id}</small>
+                  <small className={styles.muted}>
+                    {membershipIds.has(item.id) ? "Já pertence" : "#" + item.id}
+                  </small>
                 </div>
                 <div className={styles.actions}>
                   <Button
@@ -488,7 +504,9 @@ export function X2Panel({
                   <Button
                     variant="default"
                     type="button"
-                    disabled={current.busy || !journalReady || !HANDLE.test(handle) || membershipIds.has(item.id)}
+                    disabled={
+                      current.busy || !journalReady || !HANDLE.test(handle) || membershipIds.has(item.id)
+                    }
                     onClick={() => void add(item.id)}
                   >
                     <ListPlus size={14} /> {current.busy ? "Enviando…" : "Adicionar usuário"}
