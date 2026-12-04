@@ -27,6 +27,7 @@ const compiler = [
   "parser-broto-registry",
   "parser-broto-compile",
   "parser-broto-bundle",
+  "parser-broto-pilot",
 ];
 const tooling = [
   "config-assets",

@@ -80,6 +80,10 @@
 - Added opt-in Vite IIFE build targeting Safari 15 with inline dynamic imports and fail-closed output audit: exactly one JS chunk, no external imports/assets, configurable forbidden retained modules, rendered-byte inventory.
 - Registry full suite passed at ee739d0 (job 8c56b465-ca88-451d-9256-92c02f35b5b0). Added output audit unit tests; real pilot bundling, CSS embedding, lifecycle wiring and Safari execution pending. Legacy builds unchanged.
 
+## 2026-12-04 — executable isolated pilot
+- Added minimal DOM capability, canonical registry descriptor and actual manifest fixture. Integration test invokes Vite, rejects retained third-party/runtime/Dock modules, enforces 30 KB raw pilot budget and logs raw/gzip/brotli/module inventory.
+- Pilot is a test fixture, not a production migration or feature-equivalent Inspektor. Safari execution and measurements pending. Existing build untouched.
+
 ## Checklist
 
 - [x] Architecture specification and work log
