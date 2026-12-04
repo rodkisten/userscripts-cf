@@ -1,10 +1,11 @@
 import { cleanRecommendations } from "../feeds/recommendations.js";
 import { createHygiene } from "./hygiene.js";
+import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
-  const marker = "data-x2-layout-hidden";
+  const marker = layoutHiddenAttribute;
   const style = document.createElement("style");
-  style.textContent = "[data-x2-layout-hidden]{display:none!important}";
+  style.textContent = `${selectors.layoutHidden}{display:none!important}`;
   document.head.append(style);
   const hygiene = createHygiene();
   const hide = (element: HTMLElement) => element.setAttribute(marker, "");
@@ -24,7 +25,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     observer.disconnect();
     if (frame !== undefined) cancelAnimationFrame(frame);
     style.remove();
-    for (const element of document.querySelectorAll("[data-x2-layout-hidden]")) element.removeAttribute(marker);
+    for (const element of document.querySelectorAll(selectors.layoutHidden)) element.removeAttribute(marker);
   });
   schedule();
 }
