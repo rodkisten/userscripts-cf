@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseBrotoManifest } from "./broto-manifest.mjs";
+import { parseSource, clearSourceParserCache } from "./source-parser.mjs";
+
+test("caches unchanged source and invalidates changed content", () => {
+  clearSourceParserCache();
+  const first = parseSource("demo.ts", "const x: number = 1;");
+  assert.equal(parseSource("demo.ts", "const x: number = 1;"), first);
+  assert.notEqual(parseSource("demo.ts", "const x: number = 2;"), first);
+});
 
 const prefix = 'import { defineScript as script } from "./manifest.js"; import { http as network } from "./http.js";';
 test("extracts aliased factories without executing setup", () => {

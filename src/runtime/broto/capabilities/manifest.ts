@@ -39,7 +39,7 @@ export async function startScript<C extends CapabilityMap>(manifest: ScriptManif
     dispose() {
       return disposal ??= Promise.resolve().then(async () => {
         const errors: unknown[] = [];
-        try { await cleanup?.(); } catch (error) { errors.push(error); }
+        try { if (typeof cleanup === "function") await cleanup(); } catch (error) { errors.push(error); }
         try { await runtime.dispose(); } catch (error) { errors.push(error); }
         if (errors.length) throw new AggregateError(errors, "BROTO: Script disposal failed");
       });

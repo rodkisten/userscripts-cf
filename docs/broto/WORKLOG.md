@@ -19,6 +19,12 @@
 - Added typed defineScript/startScript and static Babel parser for literal metadata and imported factory calls; setup is not executed by parser.
 - Added parser tests for aliases, dynamic metadata and spreads. New tests not yet executed. Parser does not yet verify factory module identity, resolve permissions or integrate codegen; no production switch.
 
+## 2026-12-04 — Oxc migration
+- Reuse native Oxc through existing Rolldown 1.2.19; declare direct dev dependency and reuse existing lock resolution. No second native parser binary.
+- Added bounded shared parser cache and migrated manifest AST consumer to ESTree. Legacy Babel consumers remain pending parity tests.
+- Previous typecheck failed TS2349 at optional setup cleanup; fixed with typeof guard. Previous test job failed image_unavailable before execution.
+- Added cache invalidation test. Benchmark, resolver integration and new validation pending. AST diagnostic offsets currently replace line/column; improve location rendering next.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes

@@ -1,32 +1,31 @@
-import { parse } from "@babel/parser";
+import { parseSource } from "./source-parser.mjs";
 
 function fail(node, message) {
-  const loc = node?.loc?.start;
-  throw new Error("BROTO E120: " + message + (loc ? " at " + loc.line + ":" + (loc.column + 1) : ""));
+  const loc = node?.start;
+  throw new Error("BROTO E120: " + message + (Number.isInteger(loc) ? " at offset " + loc : ""));
 }
 
 function properties(node) {
   if (node?.type !== "ObjectExpression") fail(node, "Expected literal object");
   const result = new Map();
   for (const prop of node.properties) {
-    if (prop.computed || !["ObjectProperty", "ObjectMethod"].includes(prop.type)) fail(prop, "Computed keys and spreads are not supported");
+    if (prop.computed || prop.type !== "Property" || prop.kind !== "init") fail(prop, "Computed keys and spreads are not supported");
     const key = prop.key.name ?? prop.key.value;
     if (typeof key !== "string" || result.has(key)) fail(prop, "Invalid or duplicate key");
-    result.set(key, prop.type === "ObjectMethod" ? prop : prop.value);
+    result.set(key, prop.value);
   }
   return result;
 }
 
 function literal(node) {
-  if (["StringLiteral", "BooleanLiteral", "NumericLiteral"].includes(node?.type)) return node.value;
-  if (node?.type === "NullLiteral") return null;
+  if (node?.type === "Literal" && !node.regex && !node.bigint && (node.value === null || ["string", "boolean", "number"].includes(typeof node.value))) return node.value;
   if (node?.type === "ArrayExpression") return node.elements.map(literal);
   if (node?.type === "ObjectExpression") return Object.fromEntries([...properties(node)].map(([key, value]) => [key, literal(value)]));
   fail(node, "Expected static literal");
 }
 
 export function parseBrotoManifest(source, filename = "manifest.tsx") {
-  const ast = parse(source, { sourceType: "module", sourceFilename: filename, plugins: ["typescript", "jsx"] });
+  const ast = parseSource(filename, source);
   const imports = new Map();
   for (const node of ast.program.body) {
     if (node.type !== "ImportDeclaration" || node.importKind === "type") continue;
@@ -43,7 +42,7 @@ export function parseBrotoManifest(source, filename = "manifest.tsx") {
   if (typeof id !== "string" || !/^[a-z][a-z0-9-]*$/.test(id)) fail(fields.get("id"), "Invalid ID");
   if (!Array.isArray(matches) || !matches.length || matches.some(value => typeof value !== "string" || !value)) fail(fields.get("matches"), "Invalid matches");
   const setup = fields.get("setup");
-  if (!["ObjectMethod", "ArrowFunctionExpression", "FunctionExpression"].includes(setup?.type)) fail(setup, "Expected setup function");
+  if (!["ArrowFunctionExpression", "FunctionExpression"].includes(setup?.type)) fail(setup, "Expected setup function");
   const capabilities = [...properties(fields.get("capabilities"))].map(([key, node]) => {
     if (["id", "signal"].includes(key)) fail(node, "Reserved context key " + key);
     if (node.type !== "CallExpression" || node.callee.type !== "Identifier" || !imports.has(node.callee.name)) fail(node, "Expected imported capability factory");
