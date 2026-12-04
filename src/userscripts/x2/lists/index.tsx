@@ -45,8 +45,18 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   };
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
+  function accountListsPath() {
+    const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
+    const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+    return match ? "/" + match[1] + "/lists" : null;
+  }
+
   function rememberVisibleLists() {
     if (!fallbackEnabled || ctx.signal.aborted) {
+      return;
+    }
+    const ownPath = accountListsPath();
+    if (!ownPath || location.pathname.replace(/\/$/, "").toLowerCase() !== ownPath.toLowerCase()) {
       return;
     }
     let changed = false;
@@ -70,14 +80,6 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       }
       if (fallback.get(id)?.name !== label) {
         fallback.set(id, { id, name: label });
-        changed = true;
-      }
-    }
-    const current = listFromHref(location.href, location.origin);
-    if (current && !fallback.has(current)) {
-      const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
-      if (title && title.length < 90 && !/^\d+$/.test(title)) {
-        fallback.set(current, { id: current, name: title });
         changed = true;
       }
     }
@@ -129,14 +131,13 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         preferences={preferences}
         onRefresh={refreshLists}
         onNativeLists={() => {
-          const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
-          const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
-          if (!match) {
+          const path = accountListsPath();
+          if (!path) {
             state.patch({ error: "Não foi possível identificar o perfil da conta para abrir /:user/lists." });
             return;
           }
           state.patch({ open: false });
-          location.assign("/" + match[1] + "/lists");
+          location.assign(path);
         }}
       />
     ),

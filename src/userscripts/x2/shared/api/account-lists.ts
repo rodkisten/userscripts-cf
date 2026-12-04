@@ -52,6 +52,7 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     url.searchParams.set("variables", JSON.stringify({ count: 100, ...(cursor ? { cursor } : {}) }));
     url.searchParams.set("features", JSON.stringify(features));
     const response = await http.request(url, {
+      method: "GET",
       signal,
       credentials: "include",
       cacheMode: "off",
@@ -67,8 +68,11 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
       lists.set(list.id, list);
     }
     const next = findCursor(raw) ?? "";
-    if (!next || seen.has(next)) {
+    if (!next) {
       return [...lists.values()];
+    }
+    if (seen.has(next)) {
+      throw new Error("Paginação de listas retornou um cursor repetido.");
     }
     seen.add(next);
     cursor = next;
