@@ -4,6 +4,10 @@ const log = new AgentReporter("PR preview");
 
 import fs from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
+
+const published = new Map();
+const digest = (body) => createHash("sha256").update(body).digest("hex");
 
 const pr = Number(process.env.PR_NUMBER);
 const token = process.env.PREVIEW_UPLOAD_TOKEN;
@@ -51,6 +55,7 @@ async function upload(name, optional = false, bodyOverride) {
     }
     throw Error("Upload " + name + ": " + response.status + " " + message);
   }
+  published.set(name, digest(body));
   log.pass("Published", name);
   return true;
 }
@@ -70,6 +75,32 @@ if (!designSystemPublished) {
   index = index.replace('<a class="button" href="./design-system.html">Rod UI Studio ↗</a', "");
 }
 await upload("index.html", false, index);
+
+// Verify actual served bytes, not merely successful upload responses.
+for (const [name, expected] of published) {
+  const response = await fetch(origin + "/" + pr + "/" + name + "?verify=" + expected, {
+    cache: "no-store",
+  });
+  if (!response.ok || digest(Buffer.from(await response.arrayBuffer())) !== expected)
+    throw Error("Preview integrity verification failed: " + name);
+}
+log.pass("Verified", String(published.size) + " artifacts");
+
+// Never delete a newer PR from an older workflow.
+const catalogResponse = await fetch(origin + "/manifest.json", { cache: "no-store" });
+if (!catalogResponse.ok) throw Error("Cannot read preview catalog; retention skipped");
+const catalog = await catalogResponse.json();
+if (!Array.isArray(catalog.previews) || !catalog.previews.some((item) => item.pr === pr))
+  throw Error("Current preview missing from catalog; retention skipped");
+for (const previous of catalog.previews) {
+  if (!Number.isSafeInteger(previous.pr) || previous.pr < 1 || previous.pr >= pr) continue;
+  const response = await fetch(origin + "/_publish/" + previous.pr, {
+    method: "DELETE",
+    headers: { authorization: "Bearer " + token },
+  });
+  if (!response.ok) throw Error("Preview retention failed for PR " + previous.pr + ": " + response.status);
+  log.pass("Removed older preview", "#" + previous.pr);
+}
 
 log.pass(
   "Preview available",
