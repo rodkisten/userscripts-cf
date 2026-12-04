@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "scripts": {
     "x2": {
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "inspektor": {
-      "version": "8.0.7"
+      "version": "8.0.8"
     },
     "rod-dock": {
       "version": "8.0.1"
@@ -17,7 +17,7 @@
       "version": "8.0.5"
     },
     "rodx-studio": {
-      "version": "8.0.6"
+      "version": "8.0.7"
     },
     "gonewild": {
       "version": "8.0.1"

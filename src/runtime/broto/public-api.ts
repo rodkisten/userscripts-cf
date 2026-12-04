@@ -28,10 +28,10 @@ export type {
   EffectDebugSnapshot,
   SchedulerDebugSnapshot,
   BrotoRuntimeSnapshot,
-} from "@/runtime/broto/types.js";
+} from "./types.js";
 
-export { configureDebug, debug, setDebug } from "@/runtime/broto/debug.js";
-export { isSignal, SIGNAL_SYMBOL, unwrapSignal } from "@/runtime/broto/signal.js";
+export { configureDebug, debug, setDebug } from "./debug.js";
+export { isSignal, SIGNAL_SYMBOL, unwrapSignal } from "./signal.js";
 export {
   batch,
   computed,
@@ -49,7 +49,7 @@ export {
   scheduleTask,
   signal,
   untrack,
-} from "@/runtime/broto/reactivity.js";
+} from "./reactivity.js";
 export {
   captureOwner,
   cleanupOwner,
@@ -75,15 +75,15 @@ export {
   runWithOwner,
   useContext,
   useRequiredContext,
-} from "@/runtime/broto/owner.js";
+} from "./owner.js";
 export {
   createReactiveContext,
   provideReactiveContext,
   requireReactiveContext,
   useReactiveContext,
-} from "@/runtime/broto/context.js";
-export { graph, Graph } from "@/runtime/broto/graph.js";
-export { resource } from "@/runtime/broto/resources.js";
+} from "./context.js";
+export { graph, Graph } from "./graph.js";
+export { resource } from "./resources.js";
 export {
   createDeepStore,
   store,
@@ -96,9 +96,9 @@ export {
   type StorePathInput,
   type StoreSubscriber,
   type StoreUnsubscribe,
-} from "@/runtime/broto/store.js";
+} from "./store.js";
 
-export { flattenOwnerGraph, inspectLeaks, inspectRuntime } from "@/runtime/broto/devtools.js";
+export { flattenOwnerGraph, inspectLeaks, inspectRuntime } from "./devtools.js";
 export {
   FeatureRegistry,
   type FeatureContext,
@@ -106,6 +106,6 @@ export {
   type FeatureScope,
   type FeaturePriority,
   type FeatureState,
-} from "@/runtime/broto/lifecycle.js";
-export { FeatureRuntime, type RouteFeature } from "@/runtime/broto/feature-runtime.js";
-export { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
+} from "./lifecycle.js";
+export { FeatureRuntime, type RouteFeature } from "./feature-runtime.js";
+export { FeatureScheduler } from "./feature-scheduler.js";

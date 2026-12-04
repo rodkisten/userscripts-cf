@@ -1,4 +1,4 @@
-import type { FeaturePriority } from "@/runtime/broto/lifecycle.js";
+import type { FeaturePriority } from "./lifecycle.js";
 
 const rank: Record<FeaturePriority, number> = {
   critical: 0,

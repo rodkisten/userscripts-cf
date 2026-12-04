@@ -1,6 +1,6 @@
-import { createOwnerScope, getOwner, onOwnerCleanup } from "@/runtime/broto/owner.js";
-import { FeatureJournal, type FeatureDiagnostic } from "@/runtime/broto/feature-diagnostics.js";
-import type { Owner, OwnerScope } from "@/runtime/broto/types.js";
+import { createOwnerScope, getOwner, onOwnerCleanup } from "./owner.js";
+import { FeatureJournal, type FeatureDiagnostic } from "./feature-diagnostics.js";
+import type { Owner, OwnerScope } from "./types.js";
 
 export type FeatureScope = "global" | "route" | "element" | "interaction";
 export type FeaturePriority = "critical" | "interactive" | "visible" | "on-demand" | "idle";
