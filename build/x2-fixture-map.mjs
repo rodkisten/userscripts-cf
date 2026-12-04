@@ -42,6 +42,8 @@ for (const name of names) {
     profileName: body.includes('data-testid="UserName"'),
     accountSwitcher: body.includes('data-testid="SideNav_AccountSwitcher_Button"'),
     nativeListLinks: routes.filter((route) => route.includes("/lists")).length,
+    navigationElements: [...body.matchAll(/<nav\\b/gi)].length,
+    mainElements: [...body.matchAll(/<main\\b/gi)].length,
   };
   const rootHtml = html.slice(0, 900);
   const htmlTheme = rootHtml.match(/<html\b[^>]*\bdata-theme="([^"]+)"/)?.[1] || null;
