@@ -98,6 +98,13 @@
 - Runner job 958b1e21-5446-4445-9749-76fb60a4f9f8 at 51079d1 passed all 313 tests / 29 suites, cleanup confirmed. Pilot JS 5545 bytes, gzip 1725, Brotli 1527; installable artifact 5702 / 1802 / 1568 bytes. Only core, manifest, DOM, pilot and virtual entry retained.
 - Added opt-in CLI: `node build/broto-cli.mjs tests/fixtures/broto/pilot.ts dist/broto`. Writes .user.js and .manifest.json including resolved permissions and footprint. No production build integration or deployment. CLI execution still pending.
 
+## 2026-12-04 — isolated I/O capabilities
+
+- CLI foundation verified by full runner job edfda7c3-8127-420d-baa5-2ed971e7b8c0 at 50a7e1a: exit 0, cleanup confirmed (CLI itself was not exercised at that revision).
+- Added native same-origin HTTP (no grants, no redirect following, abortable pending fetch) and manager-owned GM storage (modern/legacy get, set, delete; explicit grants; no page-storage fallback). Both independent of the legacy runtime.
+- Registered isolated factories and added runtime tests for cancellation, URL boundary, missing GM APIs and preservation of falsy values; CLI integration test builds a separate I/O fixture and checks metadata/module isolation.
+- This is not a security sandbox for arbitrary script code. Cross-origin GM HTTP, streaming body cancellation after headers, browser-manager execution, and production migration remain follow-ups. New tests pending runner verification.
+
 ## Checklist
 
 - [x] Architecture specification and work log
