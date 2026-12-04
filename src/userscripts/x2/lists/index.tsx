@@ -140,7 +140,11 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         }}
       />
     ),
-    { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" }, updateHost: syncTheme },
+    {
+      styles: [css],
+      attributes: { "data-x2-root": "panel", "data-x2-position": "floating" },
+      updateHost: syncTheme,
+    },
   );
 
   ui.mount(<X2Trigger state={state} />, {

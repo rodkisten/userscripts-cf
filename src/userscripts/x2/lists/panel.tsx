@@ -352,17 +352,28 @@ export function X2Panel({
       }}
       onPointerDown={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.target === event.currentTarget &&
-          (event.clientY < bounds.top || event.clientY > bounds.bottom ||
-            event.clientX < bounds.left || event.clientX > bounds.right)) {
+        if (
+          event.target === event.currentTarget &&
+          (event.clientY < bounds.top ||
+            event.clientY > bounds.bottom ||
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right)
+        ) {
           state.patch({ open: false, error: "", message: "" });
         }
       }}
     >
       <div className={styles.sheetHandle} aria-hidden="true" />
       <div className={styles.head}>
-        <h2 id="x2-title" className={styles.title}>Listas</h2>
-        <Button type="button" variant="ghost" aria-label="Fechar" onClick={() => state.patch({ open: false, error: "", message: "" })}>
+        <h2 id="x2-title" className={styles.title}>
+          Listas
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Fechar"
+          onClick={() => state.patch({ open: false, error: "", message: "" })}
+        >
           <X size={18} />
         </Button>
       </div>

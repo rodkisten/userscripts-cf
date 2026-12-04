@@ -7,9 +7,11 @@ export function captureSemanticDomSource(
   maxChars = 500_000,
 ): string {
   const root = document.documentElement.cloneNode(true) as Element;
-  root.querySelectorAll(
-    "script, style, svg, template, noscript, input, textarea, link[rel='stylesheet'], [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]",
-  ).forEach((node) => node.remove());
+  root
+    .querySelectorAll(
+      "script, style, svg, template, noscript, input, textarea, link[rel='stylesheet'], [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]",
+    )
+    .forEach((node) => node.remove());
 
   for (const node of [root, ...Array.from(root.querySelectorAll("*"))]) {
     for (const attr of Array.from(node.attributes)) {
