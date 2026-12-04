@@ -3,28 +3,55 @@ export interface CapabilityInstance<T> {
   dispose?: () => void | Promise<void>;
 }
 
-export interface Capability<T = unknown> {
+export interface AnyCapability<T = any> {
   readonly id: string;
-  readonly dependencies?: readonly Capability[];
-  create(context: Readonly<Record<string, unknown>>, signal: AbortSignal): CapabilityInstance<T> | Promise<CapabilityInstance<T>>;
+  readonly dependencies?: readonly AnyCapability[];
+  create(context: any, signal: AbortSignal): CapabilityInstance<T> | Promise<CapabilityInstance<T>>;
 }
 
-export type CapabilityMap = Readonly<Record<string, Capability>>;
+export type DependencyContext<Deps extends readonly AnyCapability[] | undefined> =
+  readonly AnyCapability[] extends Deps
+    ? Readonly<Record<string, unknown>>
+    : Deps extends readonly AnyCapability[]
+      ? {
+          readonly [D in Deps[number] as D["id"]]: D extends AnyCapability<infer T> ? T : never;
+        }
+      : Readonly<Record<never, never>>;
+
+export interface Capability<
+  T = unknown,
+  Deps extends readonly AnyCapability[] = readonly AnyCapability[],
+  Id extends string = string,
+> {
+  readonly id: Id;
+  readonly dependencies?: Deps;
+  create(
+    context: DependencyContext<Deps>,
+    signal: AbortSignal,
+  ): CapabilityInstance<T> | Promise<CapabilityInstance<T>>;
+}
+
+export type CapabilityMap = Readonly<Record<string, AnyCapability>>;
 export type CapabilityContext<C extends CapabilityMap> = {
-  readonly [K in keyof C]: C[K] extends Capability<infer T> ? T : never;
+  readonly [K in keyof C]: C[K] extends AnyCapability<infer T> ? T : never;
 };
 
-export function defineCapability<T>(capability: Capability<T>): Capability<T> {
+export function defineCapability<
+  T,
+  const Deps extends readonly AnyCapability[] = readonly [],
+  const Id extends string = string,
+>(capability: Capability<T, Deps, Id>): Capability<T, Deps, Id> {
   return capability;
 }
 
-export function resolveCapabilities(capabilities: readonly Capability[]): Capability[] {
-  const ordered: Capability[] = [];
-  const seen = new Map<string, Capability>();
+export function resolveCapabilities(capabilities: readonly AnyCapability[]): AnyCapability[] {
+  const ordered: AnyCapability[] = [];
+  const seen = new Map<string, AnyCapability>();
   const active = new Set<string>();
-  function visit(capability: Capability, chain: string[]) {
-    if (!capability.id) throw new Error("BROTO E101: Empty capability ID");
-    if (active.has(capability.id)) throw new Error("BROTO E102: Cycle: " + [...chain, capability.id].join(" -> "));
+  function visit(capability: AnyCapability, chain: string[]) {
+    if (!capability.id || capability.id === "__proto__") throw new Error("BROTO E101: Invalid capability ID");
+    if (active.has(capability.id))
+      throw new Error("BROTO E102: Cycle: " + [...chain, capability.id].join(" -> "));
     const existing = seen.get(capability.id);
     if (existing) {
       if (existing !== capability) throw new Error("BROTO E103: Conflicting capability: " + capability.id);
@@ -41,21 +68,31 @@ export function resolveCapabilities(capabilities: readonly Capability[]): Capabi
 }
 
 export async function initializeCapabilities<C extends CapabilityMap>(capabilities: C) {
+  for (const key of Object.keys(capabilities)) {
+    if (key === "__proto__") throw new Error("BROTO E105: Forbidden capability key __proto__");
+  }
   const ordered = resolveCapabilities(Object.values(capabilities));
   const controller = new AbortController();
-  const instances = new Map<Capability, CapabilityInstance<unknown>>();
+  const instances = new Map<AnyCapability, CapabilityInstance<unknown>>();
   const resolved: Record<string, unknown> = Object.create(null);
   let disposal: Promise<void> | undefined;
+  function abort() {
+    controller.abort();
+  }
   function dispose(): Promise<void> {
-    return disposal ??= Promise.resolve().then(async () => {
-      controller.abort();
+    return (disposal ??= Promise.resolve().then(async () => {
+      abort();
       const errors: unknown[] = [];
       for (const instance of [...instances.values()].reverse()) {
-        try { await instance.dispose?.(); } catch (error) { errors.push(error); }
+        try {
+          await instance.dispose?.();
+        } catch (error) {
+          errors.push(error);
+        }
       }
       instances.clear();
       if (errors.length) throw new AggregateError(errors, "BROTO: Capability disposal failed");
-    });
+    }));
   }
   try {
     for (const capability of ordered) {
@@ -69,11 +106,17 @@ export async function initializeCapabilities<C extends CapabilityMap>(capabiliti
     }
     const context = Object.create(null) as CapabilityContext<C>;
     for (const [key, capability] of Object.entries(capabilities)) {
-      Object.defineProperty(context, key, { value: instances.get(capability)!.api, enumerable: true });
+      const instance = instances.get(capability);
+      if (!instance) throw new Error("BROTO E104: Missing capability instance: " + capability.id);
+      Object.defineProperty(context, key, { value: instance.api, enumerable: true });
     }
-    return { context: Object.freeze(context), signal: controller.signal, dispose };
+    return { context: Object.freeze(context), signal: controller.signal, abort, dispose };
   } catch (error) {
-    try { await dispose(); } catch (cleanup) { throw new AggregateError([error, cleanup], "BROTO: Initialization and cleanup failed"); }
+    try {
+      await dispose();
+    } catch (cleanup) {
+      throw new AggregateError([error, cleanup], "BROTO: Initialization and cleanup failed");
+    }
     throw error;
   }
 }

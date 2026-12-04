@@ -66,27 +66,31 @@ async function resolveLocal(from, specifier, root) {
 export function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles, engine = "oxc") {
   let ast;
   if (engine === "oxc") {
-    ast = parseSource(filename, source);
+    ast = parseSource(filename, source, { sourceType: "unambiguous" });
   } else {
     const plugins = ["importAttributes", ["decorators", { decoratorsBeforeExport: true }]];
     if (/\.(?:ts|mts|cts|tsx)$/i.test(filename)) plugins.unshift("typescript");
     if (/\.(?:jsx|tsx)$/i.test(filename)) plugins.unshift("jsx");
-  
+
     const options = { sourceType: "unambiguous", plugins, errorRecovery: false };
     try {
       ast = parse(source, options);
     } catch (error) {
-      if (error.reasonCode !== "MissingOneOfPlugins" || !error.missingPlugin?.includes("typescript") || plugins.includes("typescript")) {
+      if (
+        error.reasonCode !== "MissingOneOfPlugins" ||
+        !error.missingPlugin?.includes("typescript") ||
+        plugins.includes("typescript")
+      ) {
         throw new Error(`Cannot parse runtime graph source ${relPath}: ${error.message}`, { cause: error });
       }
       try {
         ast = parse(source, { ...options, plugins: ["typescript", ...plugins] });
       } catch (retryError) {
-        throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, { cause: retryError });
+        throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, {
+          cause: retryError,
+        });
       }
     }
-  
-  
   }
   const specifiers = new Set();
 
@@ -273,7 +277,12 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
 
     for (const specifier of specifiers) {
       const dependency = await resolveLocal(filename, specifier, rootPath);
-      if (dependency) edges.push({ from: relPath, to: path.relative(rootPath, dependency).split(path.sep).join("/"), specifier });
+      if (dependency)
+        edges.push({
+          from: relPath,
+          to: path.relative(rootPath, dependency).split(path.sep).join("/"),
+          specifier,
+        });
       else if (!specifier.startsWith(".") && !specifier.startsWith("@/")) externalImports.add(specifier);
       if (dependency && !visited.has(dependency)) {
         pending.push(dependency);
@@ -282,7 +291,10 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   }
 
   return {
-    edges: edges.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.specifier.localeCompare(b.specifier)),
+    edges: edges.sort(
+      (a, b) =>
+        a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.specifier.localeCompare(b.specifier),
+    ),
     externalImports: [...externalImports].sort(),
     features: [...features].sort(),
     paths: [...paths].sort(),

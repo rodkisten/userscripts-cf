@@ -1,6 +1,7 @@
 # Broto capability manifests — work log
 
 ## 2026-12-04 — kickoff
+
 - Branch based on main a50d0215bf13df45ddb54c8ace1cd2eccaa07b9d.
 - Recorded architecture, Safari single-file constraint, optional @require, explicit capability ownership and migration gates.
 - Evidence inspected: core/runtime.ts, core/runtime-react.tsx, build/bundle-runtime.mjs, build/runtime-graph.mjs, modular storage and UI factories.
@@ -9,48 +10,64 @@
 - No implementation or new tests executed in this documentation commit.
 
 ## 2026-12-04 — isolated core foundation
+
 - Added src/runtime/broto/capabilities/core.ts with explicit factories, dependency ordering, cycle/conflict rejection, inferred direct context and reverse cleanup.
 - Added unit cases for deduplication, cycles, conflicts and partial initialization failure.
 - Core has zero runtime imports; no existing entrypoint switched.
 - Tests not yet executed; emitted baseline and compiler remain pending. Dependency factory context currently uses a neutral record; typed transitive context is a follow-up.
 
 ## 2026-12-04 — manifest foundation
+
 - Orb typecheck of 3078c58 succeeded (job f271a1f6-0660-46c4-8cb8-5668e96e075f, exit 0, 53.6s, cleanup confirmed).
 - Added typed defineScript/startScript and static Babel parser for literal metadata and imported factory calls; setup is not executed by parser.
 - Added parser tests for aliases, dynamic metadata and spreads. New tests not yet executed. Parser does not yet verify factory module identity, resolve permissions or integrate codegen; no production switch.
 
 ## 2026-12-04 — Oxc migration
+
 - Reuse native Oxc through existing Rolldown 1.2.19; declare direct dev dependency and reuse existing lock resolution. No second native parser binary.
 - Added bounded shared parser cache and migrated manifest AST consumer to ESTree. Legacy Babel consumers remain pending parity tests.
 - Previous typecheck failed TS2349 at optional setup cleanup; fixed with typeof guard. Previous test job failed image_unavailable before execution.
 - Added cache invalidation test. Benchmark, resolver integration and new validation pending. AST diagnostic offsets currently replace line/column; improve location rendering next.
 
 ## 2026-12-04 — CI test discovery
+
 - Moved new suites into tests/ and registered runtime/compiler projects in vitest.config.mjs; filenames match existing utility allowlist. Converted parser tests to Vitest.
 - Orb job d3dde9ec-6143-49eb-924a-b2c7d25bdbd0 failed image_unavailable at ensuring_image, before command execution. No validation result claimed.
 - Next: retry immutable runner validation and benchmark actual parser throughput.
 
 ## 2026-12-04 — benchmark and graph provenance
+
 - Orb typecheck 2d634a9 succeeded, job fee6dce6-1b9b-445a-897a-e9c56838b063, exit 0, 46.6s, cleanup confirmed.
 - Added alternating cold-cache parser benchmark with warmup, five measured rounds, median and parse failure reporting. No speed claim until executed. Added source graph edges and external import inventory; these are not emitted bundle attribution.
 - Legacy graph parser remains Babel until parity validation. New benchmark and graph changes unvalidated.
 
 ## 2026-12-04 — graph parser parity
+
 - Added opt-in Oxc engine to module-edge collector, retaining Babel default until tests pass.
 - Added Vitest parity fixtures for type-only imports/exports, dynamic imports, require and TSX; registered compiler suite.
 - Submitted Orb test job 9a5ffd30-8bfc-47d7-93d1-851fdd3f148d for preceding commit. Benchmark still not executed; no speed claims.
 
 ## 2026-12-04 — native graph promotion
+
 - Orb job b3bf3813-69e5-4622-9106-ee1ef5c0edff at 7c6f850 passed: 296 tests, 23 files, 10 bundles, 46 artifacts, 68.3s total. Parser parity 4/4, manifest 3/3, capabilities 3/3.
 - Promoted Oxc to default module-edge collector; Babel remains explicit reference for parity. Full build with new default pending.
 - Baseline raw bytes: standalone 7055627, inspektor 1465889, x2 1570900. React DOM rendered bytes 462713 per sandbox target. Benchmark not yet run.
 
 ## 2026-12-04 — capability boundaries
+
 - Restrict capability initialization context to direct declared dependencies, with frozen null-prototype context. Transitive and unrelated APIs no longer leak through initialization order.
 - Added direct dependency isolation and script lifecycle/rollback tests. Registered runtime suite.
 - No production userscript migrated yet; validation pending.
 
+## 2026-12-04 — review hardening
+
+- Typed `Capability.create` dependencies via `DependencyContext<Deps>`, added `NoInfer<C>` to `ScriptManifest.setup`, replaced non-null assertion with `BROTO E104`, preserved null-prototype frozen `ScriptContext`, aborted `signal` before `setup` cleanup, and enforced `@match` validation plus `__proto__` rejection in `defineScript` and `parseBrotoManifest`.
+- Hardened `build/broto-manifest.mjs` (parenthesized default exports, sparse array / missing field diagnostics, relative/absolute source origin verification) and `build/source-parser.mjs` (`unambiguous` default `sourceType`, `sourceType`-keyed cache, `deepFreeze`).
+- Hardened `.github/workflows/gemini-*.yml` and `.github/commands/gemini-*.toml` (removed `$GITHUB_ENV` shell writes, explicit `workflow_call` secrets, SHA-pinned actions, `refs/pull/<n>/head` checkout, fixed `gh issue list` union query and `[]` fallback, strict command regex, quoted `printf` placeholders).
+- Verified: `pnpm run typecheck` (4/4), strict `tsc --ignoreConfig --strict --noEmit` on `src/runtime/broto/capabilities/*.ts` and `tests/runtime-broto-*.ts`, `pnpm run test:unit` (26 suites / 303 Vitest tests), `prettier --check` on touched files, and `tomllib` on `.github/commands/gemini-*.toml`. Remote Actions execution and full bundle build not run here.
+
 ## Checklist
+
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
 - [ ] Typed capability contracts and resolver

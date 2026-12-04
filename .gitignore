@@ -3,3 +3,6 @@ node_modules/
 labs/remote-release/worker.mjs
 dist/
 hosting/worker.mjs
+
+.gemini/
+gha-creds-*.json
