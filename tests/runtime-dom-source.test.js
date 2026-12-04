@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Window } from "happy-dom";
-import { captureSemanticDomSource } from "../src/runtime/dom-source-snapshot.js";
+import { captureSemanticDomSource } from "@/runtime/dom-source-snapshot.js";
 
 describe("runtime semantic DOM source serializer", () => {
   it("preserves page theme, body, native test IDs and navigation while stripping huge CSS", () => {
