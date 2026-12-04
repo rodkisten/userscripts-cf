@@ -131,14 +131,20 @@
 
 - Runner e0c1bfb7 at cfd6d92 passed typecheck and legacy build, then 326/328 tests (two candidate bundle E151 failures). Added edge diagnostics and emitted AST verification: only inlined self-dynamic metadata can be ignored, actual residual runtime import remains forbidden. Revalidation pending.
 
+## 2026-12-04 — verified strict candidate builds
+- Orb runner 882e82d0-4dda-45d6-bfce-9326855fbd4e at e5161c6 succeeded: typecheck 4/4, full legacy build (10 targets, 46 artifacts), 328/328 Vitest tests in 31 files, lab passed, exit 0, cleanup confirmed (124.7s).
+- Candidate artifact bytes / gzip / Brotli: DOM 6990 / 2137 / 1850; I/O 9131 / 2617 / 2267; Inspektor 1906341 / 448013 / 357049 (110 modules); X2 2155267 / 504397 / 403140 (220 modules). No residual runtime import or cross-userscript/legacy core retained.
+- Same runner legacy distribution: Inspektor 1466023 / 298775 / 238575; X2 1571156 / 321778 / 253451. Candidate raw sizes are larger; the experimental candidates explicitly embed the Dock host while legacy individual targets do not (host only in standalone/dedicated Dock). Compression settings differ between builders, so compressed-size comparisons are indicative, not controlled. Do not claim size regression is entirely the Dock without an ablation measurement.
+- Release gate: no production switch, aggregate migration or legacy removal until actual Safari/Tampermonkey behavior, Dock multi-world/single-host recovery, Inspektor capture/export, X2 existing storage migration and account/list parity are verified, and equivalent-host size comparisons are measured. Optional pinned side-effect @require is implemented; shared external module/global mapping and browser integrity validation are not implemented.
+
 ## Checklist
 
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
-- [ ] Typed capability contracts and resolver
-- [ ] Lifecycle and failure cleanup tests
-- [ ] AST manifest compiler and permission validation
-- [ ] Strict entrypoint generation and emitted graph audit
+- [x] Typed capability contracts and resolver
+- [x] Lifecycle and failure cleanup tests
+- [x] AST manifest compiler and permission validation
+- [x] Strict entrypoint generation and emitted graph audit
 - [ ] Dock client/host split and Safari validation
 - [ ] Inspektor pilot and TXT export regression
 - [ ] X2 and remaining migrations
