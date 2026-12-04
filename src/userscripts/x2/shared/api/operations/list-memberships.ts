@@ -34,7 +34,13 @@ export async function readProfileMemberships(
       { screen_name: handle, withSafetyModeUserFields: true },
       signal,
       { operationId: ids.UserByScreenName },
-    )) as { data?: { user?: { result?: { rest_id?: string; core?: { screen_name?: string }; legacy?: { screen_name?: string } } } } };
+    )) as {
+      data?: {
+        user?: {
+          result?: { rest_id?: string; core?: { screen_name?: string }; legacy?: { screen_name?: string } };
+        };
+      };
+    };
     const profile = user.data?.user?.result;
     const userId = profile?.rest_id;
     const resolvedHandle = profile?.core?.screen_name ?? profile?.legacy?.screen_name;
