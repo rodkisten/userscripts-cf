@@ -8,6 +8,8 @@ import { query } from "@/runtime/broto/capabilities/query.js";
 import { reactUi } from "@/runtime/broto/capabilities/react-ui.js";
 import { dockHost } from "@/runtime/broto/capabilities/dock-host.js";
 import { createManagedScriptSDK } from "@/runtime/broto/sdk.js";
+import { createElement, type ReactElement } from "react";
+import { RuntimeMount } from "@/core/runtime-mount-react.js";
 import { setupX2 } from "./lists/index.js";
 import { createX2CapabilityTransport } from "./capability-transport.js";
 
@@ -22,9 +24,15 @@ export default defineScript({
     native: http(), gm: gmHttp({ connect: ["x.com", "twitter.com", "abs.twimg.com"], credentialedSameOrigin: true, optional: true }),
   },
   setup(ctx) {
-    setupX2(createManagedScriptSDK({
-      id: ctx.id, signal: ctx.signal, ui: ctx.ui, onDispose: ctx.scope.onDispose,
+    const runtime = {
+      id: ctx.id, signal: ctx.signal, onDispose: ctx.scope.onDispose,
       query: ctx.query, storage: ctx.storage, http: createX2CapabilityTransport(ctx),
-    }));
+      ui: {
+        mountReact(component: ReactElement, target: HTMLElement) {
+          return ctx.ui.mountReact(createElement(RuntimeMount, { context: runtime, children: component }), target);
+        },
+      },
+    };
+    setupX2(createManagedScriptSDK(runtime));
   },
 });

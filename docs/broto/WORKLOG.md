@@ -127,6 +127,8 @@
 
 - Runner 3362f418 at cc2b179 failed TypeScript on BodyInit narrowing; explicitly restricted the GM adapter to string payloads. Added default strict boundaries and inline CSS compilation test. Revalidation pending.
 
+- X2 candidate now wraps React portals with RuntimeMount using the exact same context object as its scoped store, preserving the existing useRuntime("x2") subscription contract.
+
 ## Checklist
 
 - [x] Architecture specification and work log
