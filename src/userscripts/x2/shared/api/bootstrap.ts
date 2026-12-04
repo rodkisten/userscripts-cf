@@ -22,38 +22,66 @@ export function parseBootstrap(code: string) {
   return { bearer, ids, features };
 }
 
-function trustedBundle(): string | null {
-  return (
-    [...document.scripts]
-      .map((script) => script.src)
-      .find((url) => /^https:\/\/abs\.twimg\.com\/responsive-web\/.*\/main\.[^/]+\.js$/.test(url)) ?? null
-  );
+function trustedBundles(): string[] {
+  const urls = [...document.scripts].map((script) => script.src);
+  for (const entry of performance.getEntriesByType("resource")) {
+    urls.push(entry.name);
+  }
+  return [...new Set(urls.filter((url) => {
+    try {
+      const parsed = new URL(url);
+      return parsed.origin === "https://abs.twimg.com" &&
+        /^\/responsive-web\/[\w./-]+\.js$/.test(parsed.pathname) &&
+        !parsed.search && !parsed.hash;
+    } catch {
+      return false;
+    }
+  }))].sort((a, b) => Number(/\/main\./.test(b)) - Number(/\/main\./.test(a))).slice(0, 32);
 }
 
 export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
   signal.throwIfAborted();
-  const url = trustedBundle();
-  if (!url) {
-    throw new Error("Bundle atual do X não encontrado.");
+  const urls = trustedBundles();
+  if (!urls.length) {
+    throw new Error("Bundles atuais do X não encontrados.");
   }
-  if (!pending || bundleUrl !== url) {
-    bundleUrl = url;
-    pending = http
-      .request(url, { signal, transport: "gm", cacheMode: "on", timeoutMs: 30_000 })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error("Bundle do X: HTTP " + response.status);
+  const key = urls.join("\n");
+  if (!pending || bundleUrl !== key) {
+    bundleUrl = key;
+    const flight = (async () => {
+      const merged: ReturnType<typeof parseBootstrap> = { bearer: "", ids: {}, features: {} };
+      for (const url of urls) {
+        try {
+          const response = await http.request(url, {
+            method: "GET", transport: "gm", cacheMode: "on", timeoutMs: 10_000,
+          });
+          if (!response.ok) {
+            continue;
+          }
+          const parsed = parseBootstrap(await response.text());
+          merged.bearer ||= parsed.bearer;
+          Object.assign(merged.ids, parsed.ids);
+          if (parsed.ids.ListsManagementPageTimeline) {
+            merged.features = parsed.features;
+          }
+          if (merged.bearer && merged.ids.ListsManagementPageTimeline && merged.ids.ListMemberships) {
+            break;
+          }
+        } catch {
+          // A failed public asset must not prevent discovery from other loaded chunks.
         }
-        const parsed = parseBootstrap(await response.text());
-        if (!parsed.bearer) {
-          throw new Error("Credencial pública do cliente X não encontrada.");
-        }
-        return parsed;
-      })
-      .catch((error: unknown) => {
+      }
+      if (!merged.bearer) {
+        throw new Error("Credencial pública do cliente X não encontrada.");
+      }
+      return merged;
+    })();
+    pending = flight;
+    void flight.catch(() => {
+      if (pending === flight) {
         pending = undefined;
-        throw error;
-      });
+      }
+    });
   }
   const result = await pending;
   signal.throwIfAborted();
