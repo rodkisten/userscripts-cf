@@ -5,6 +5,17 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { renderBrotoMetadata, buildBrotoArtifact } from "../build/broto-artifact.mjs";
+it("builds the experimental Inspektor candidate with explicit host and no legacy core runtime", async () => {
+  const artifact = await buildBrotoArtifact(process.cwd(), "src/userscripts/inspektor/capability-entry.ts", {
+    forbidden: [/src\/core\/runtime(?:-react)?\.(?:ts|tsx)$/, /src\/userscripts\/(?!inspektor\/)/],
+  });
+  expect(artifact.filename).toBe("inspektor.user.js");
+  expect(artifact.manifest.resolved).toEqual(["react-ui", "dock-host", "dock-client", "styles", "scope"]);
+  expect(artifact.code).toContain("// @run-at document-start");
+  expect(artifact.code).toContain("// @exclude https://rod.migos.club/userscripts/inspector*");
+  expect(artifact.modules.some(module => /capabilities\/dock-host/.test(module.id))).toBe(true);
+  console.info("BROTO_INSPEKTOR_ARTIFACT", JSON.stringify({ bytes: artifact.bytes, gzip: artifact.gzip, brotli: artifact.brotli, modules: artifact.modules.length }));
+}, 120000);
 const manifest = { id: "pilot", matches: ["https://example.com/*"], grants: [], connects: [] };
 it("renders deterministic metadata and denies newline injection", () => {
   expect(renderBrotoMetadata(manifest)).toContain("// @grant none");

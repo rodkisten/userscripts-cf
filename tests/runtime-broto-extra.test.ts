@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { Window } from "happy-dom";
+import { Window as HappyWindow } from "happy-dom";
 import { initializeCapabilities, defineCapability } from "../src/runtime/broto/capabilities/core.js";
 import { defineScript } from "../src/runtime/broto/capabilities/manifest.js";
 import { mountScript } from "../src/runtime/broto/capabilities/browser.js";
@@ -36,7 +36,7 @@ it("limits GM HTTP to literal HTTPS hosts and cancels the underlying handle", as
 });
 
 it("reference counts CSS, unregisters Dock actions and removes scoped listeners", async () => {
-  const host = new Window();
+  const host = new HappyWindow();
   vi.stubGlobal("document", host.document);
   vi.stubGlobal("CustomEvent", host.CustomEvent);
   try {
