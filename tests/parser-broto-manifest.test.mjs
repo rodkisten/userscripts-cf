@@ -1,7 +1,7 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { parseBrotoManifest } from "./broto-manifest.mjs";
-import { parseSource, clearSourceParserCache } from "./source-parser.mjs";
+import { parseBrotoManifest } from "../build/broto-manifest.mjs";
+import { parseSource, clearSourceParserCache } from "../build/source-parser.mjs";
 
 test("caches unchanged source and invalidates changed content", () => {
   clearSourceParserCache();

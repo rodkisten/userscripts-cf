@@ -25,6 +25,11 @@
 - Previous typecheck failed TS2349 at optional setup cleanup; fixed with typeof guard. Previous test job failed image_unavailable before execution.
 - Added cache invalidation test. Benchmark, resolver integration and new validation pending. AST diagnostic offsets currently replace line/column; improve location rendering next.
 
+## 2026-12-04 — CI test discovery
+- Moved new suites into tests/ and registered runtime/compiler projects in vitest.config.mjs; filenames match existing utility allowlist. Converted parser tests to Vitest.
+- Orb job d3dde9ec-6143-49eb-924a-b2c7d25bdbd0 failed image_unavailable at ensuring_image, before command execution. No validation result claimed.
+- Next: retry immutable runner validation and benchmark actual parser throughput.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes

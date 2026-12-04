@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defineCapability, initializeCapabilities, resolveCapabilities, type Capability } from "./core.js";
+import { defineCapability, initializeCapabilities, resolveCapabilities, type Capability } from "../src/runtime/broto/capabilities/core.js";
 
 describe("isolated capability core", () => {
   it("deduplicates dependencies and disposes in reverse order", async () => {

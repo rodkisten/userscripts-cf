@@ -13,6 +13,7 @@ const runtime = [
   "runtime-portal-registry",
   "runtime-scope",
   "broto-lifecycle",
+  "runtime-broto-capabilities",
 ];
 const compiler = [
   "rod-ast",
@@ -20,6 +21,7 @@ const compiler = [
   "runtime-graph",
   "runtime-helpers",
   "runtime-modular",
+  "parser-broto-manifest",
 ];
 const tooling = [
   "config-assets",
