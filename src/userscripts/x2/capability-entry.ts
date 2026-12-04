@@ -11,6 +11,7 @@ import { createManagedScriptSDK } from "@/runtime/broto/sdk.js";
 import { createElement, type ReactElement } from "react";
 import { RuntimeMount } from "@/core/runtime-mount-react.js";
 import { setupX2 } from "./lists/index.js";
+import { setupLayout } from "./layout/setup.js";
 import { createX2CapabilityTransport } from "./capability-transport.js";
 
 export default defineScript({
@@ -34,5 +35,6 @@ export default defineScript({
       },
     };
     setupX2(createManagedScriptSDK(runtime));
+    setupLayout(ctx.signal, ctx.scope.onDispose);
   },
 });
