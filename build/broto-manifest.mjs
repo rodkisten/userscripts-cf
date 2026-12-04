@@ -20,7 +20,7 @@ function unwrapParens(node) {
   return current;
 }
 
-function normalizeImportSource(source, filename, root = process.cwd()) {
+export function normalizeImportSource(source, filename, root = process.cwd()) {
   if (typeof source !== "string") return "";
   let normalized = source;
   if (normalized.startsWith("@/")) {

@@ -71,6 +71,11 @@
 - Added compiler tests for closure, unknown/ambiguous factories, cycles, options and permission token injection. Registry descriptors for real capabilities and normalized import identity integration remain pending; no production entrypoint switched.
 - Oxc default full suite succeeded at c411c24 (job a93ca3d5-2dd0-4b5c-b3af-af6920931dbb). New registry tests pending.
 
+## 2026-12-04 — compiler composition
+- Canonicalized relative and alias factory identities before registry resolution. Added minimal virtual entry generator importing only selected manifest and lifecycle runtime; bundler integration and lifecycle disposal wiring remain pending.
+- Added compiler integration tests. Orb job 0737beda-1edd-45fe-b194-cb09a17063a8 passed at 00e72e8, exit 0, cleanup confirmed. Registry validation job 8c56b465-ca88-451d-9256-92c02f35b5b0 submitted.
+- No production migration or bundle reduction claimed.
+
 ## Checklist
 
 - [x] Architecture specification and work log

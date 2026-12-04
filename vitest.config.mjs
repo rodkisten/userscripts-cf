@@ -25,6 +25,7 @@ const compiler = [
   "parser-broto-manifest",
   "parser-graph-parity",
   "parser-broto-registry",
+  "parser-broto-compile",
 ];
 const tooling = [
   "config-assets",
