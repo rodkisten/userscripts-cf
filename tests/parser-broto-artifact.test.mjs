@@ -5,6 +5,12 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { renderBrotoMetadata, buildBrotoArtifact } from "../build/broto-artifact.mjs";
+it("inlines CSS into one userscript with no external stylesheet asset", async () => {
+  const artifact = await buildBrotoArtifact(process.cwd(), "tests/fixtures/broto/style-pilot.ts");
+  expect(artifact.filename).toBe("style-pilot.user.js");
+  expect(artifact.code).toMatch(/color:\s*(?:#123|#112233|rgb\(17,\s*34,\s*51\))/);
+  expect(artifact.manifest.grants).toEqual([]);
+}, 60000);
 it("builds the X2 capability candidate without legacy core or other userscripts", async () => {
   const artifact = await buildBrotoArtifact(process.cwd(), "src/userscripts/x2/capability-entry.ts", {
     forbidden: [/src\/core\/runtime(?:-react)?\.(?:ts|tsx)$/, /src\/userscripts\/(?!x2\/)/],

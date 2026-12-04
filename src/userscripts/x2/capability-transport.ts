@@ -15,7 +15,7 @@ export function createX2CapabilityTransport({ gm, native }: Transport): X2Http {
       const body = request && !/^(GET|HEAD)$/.test(method) ? await request.text() : options.body;
       if (body != null && typeof body !== "string") throw new TypeError("X2 capability transport requires a string body");
       const init = {
-        method, headers: request?.headers ?? options.headers, body: body ?? undefined,
+        method, headers: request?.headers ?? options.headers, body: typeof body === "string" ? body : undefined,
         signal: request?.signal ?? options.signal ?? undefined, credentials: request?.credentials ?? options.credentials,
         timeoutMs: options.timeoutMs,
       };

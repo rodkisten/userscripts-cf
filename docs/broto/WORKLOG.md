@@ -125,6 +125,8 @@
 
 - Runner a4b45035 at ef0f36b passed all four typecheck checks but failed the legacy emitted root audit: it still expected the old owner path. Updated both emitted ownership and build report validation to the neutral owner. Revalidation pending.
 
+- Runner 3362f418 at cc2b179 failed TypeScript on BodyInit narrowing; explicitly restricted the GM adapter to string payloads. Added default strict boundaries and inline CSS compilation test. Revalidation pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log

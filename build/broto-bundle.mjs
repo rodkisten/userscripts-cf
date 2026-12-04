@@ -21,5 +21,9 @@ export async function bundleBrotoScript(root, entry, { forbidden = [] } = {}) {
     plugins: [{ name: "broto-strict-entry", resolveId(id) { if (id === "broto-strict-entry" || id === path.resolve(root, "broto-strict-entry")) return virtual; }, load(id) { if (id === virtual) return code; } }],
     build: { write: false, target: "safari15", lib: { entry: "broto-strict-entry", name: "BrotoScript", formats: ["iife"] }, rollupOptions: { output: [{ format: "iife", name: "BrotoScript", codeSplitting: false, entryFileNames: "runtime.js" }] } },
   });
-  return auditBrotoOutput((Array.isArray(result) ? result : [result]).flatMap(item => item.output), forbidden);
+  const boundaries = [/\/src\/core\/runtime(?:-react)?\.(?:ts|tsx)$/];
+  const relative = path.relative(root, path.resolve(root, entry)).replaceAll("\\", "/");
+  const script = /^src\/userscripts\/([a-z0-9-]+)\//.exec(relative)?.[1];
+  if (script) boundaries.push(new RegExp("/src/userscripts/(?!"+script+"/)"));
+  return auditBrotoOutput((Array.isArray(result) ? result : [result]).flatMap(item => item.output), [...boundaries, ...forbidden]);
 }
