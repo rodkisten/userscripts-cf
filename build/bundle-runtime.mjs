@@ -8,7 +8,7 @@
  * 2. Injeta `define` flags (`__ROD_FEATURE_*__`) e shims virtuais para permitir que o
  *    tree-shaking do Rolldown/Vite elimine subsistemas não utilizados (storage, menu, toaster).
  * 3. Audita em tempo de transformação todas as chamadas `createRoot` / `hydrateRoot` para
- *    garantir que apenas `src/core/react-root-owner.ts` instancie React roots.
+ *    garantir que apenas `src/core/runtime-react.tsx` instancie React roots.
  * 4. Controla a concorrência de builds Vite/Rolldown para evitar saturação de CPU/memória.
  */
 
@@ -170,7 +170,11 @@ function needsReactRuntime(options) {
   const used = new Set(options.features || []);
   const paths = new Set(options.paths || []);
   const fullRuntime = Boolean(
-    options.dynamic || options.dock || options.fullRuntime || !Array.isArray(options.features) || !Array.isArray(options.paths),
+    options.dynamic ||
+    options.dock ||
+    options.fullRuntime ||
+    !Array.isArray(options.features) ||
+    !Array.isArray(options.paths),
   );
   if (fullRuntime) return true;
   if (used.has("menu") || used.has("toaster") || used.has("toast")) return true;
@@ -243,7 +247,9 @@ function resolveFeatureDefines(options) {
   // O Dock exige React, mas não torna todas as outras capabilities obrigatórias.
   // Standalone e o host dedicado preservam o runtime completo.
   const used = new Set(options.features || []);
-  const fullRuntime = Boolean(options.dynamic || (options.fullRuntime ?? options.dock) || !Array.isArray(options.features));
+  const fullRuntime = Boolean(
+    options.dynamic || (options.fullRuntime ?? options.dock) || !Array.isArray(options.features),
+  );
   const enabled = (feature) => fullRuntime || used.has(feature);
 
   const clipboard = enabled("clipboard");
@@ -310,11 +316,11 @@ function validateSingleChunkOutput(output) {
 
 /**
  * Valida a invariante arquitetural de React roots:
- * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/react-root-owner.ts`.
+ * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/runtime-react.tsx`.
  * - Mundos Vanilla não podem reter nenhum root nem importar `runtime-react.tsx`.
  */
 function validateAndAuditReactRoots(rootCallsites, chunkModules, expectReact) {
-  const EXPECTED_OWNER = "src/core/react-root-owner.ts";
+  const EXPECTED_OWNER = "src/core/runtime-react.tsx";
   const runtimeOwnerCalls = [];
   const unexpectedRootCalls = [];
 

@@ -568,9 +568,22 @@ function DockView({ controller }: { controller: DockController }) {
           setOpen(next);
         }}
       >
-        <details className="module" open={devtoolsOpen} onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}>
-          <summary>Logs · DevTools · Erros ({diagnostics.length + liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length})</summary>
-          {devtoolsOpen && <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}><DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} /></Suspense>}
+        <details
+          className="module"
+          open={devtoolsOpen}
+          onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}
+        >
+          <summary>
+            Logs · DevTools · Erros (
+            {diagnostics.length +
+              liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length}
+            )
+          </summary>
+          {devtoolsOpen && (
+            <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
+              <DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} />
+            </Suspense>
+          )}
           <div className="actions">
             <Button
               variant="outline"
@@ -592,12 +605,13 @@ function DockView({ controller }: { controller: DockController }) {
             </Button>
           </div>
 
-          {!devtoolsOpen && diagnostics.slice(0, 0).map((item, index) => (
-            <details className="diagnostic-item" key={index}>
-              <summary>{item.message}</summary>
-              <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
-            </details>
-          ))}
+          {!devtoolsOpen &&
+            diagnostics.slice(0, 0).map((item, index) => (
+              <details className="diagnostic-item" key={index}>
+                <summary>{item.message}</summary>
+                <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
+              </details>
+            ))}
         </details>
 
         <Button
