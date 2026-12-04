@@ -35,6 +35,11 @@
 - Added alternating cold-cache parser benchmark with warmup, five measured rounds, median and parse failure reporting. No speed claim until executed. Added source graph edges and external import inventory; these are not emitted bundle attribution.
 - Legacy graph parser remains Babel until parity validation. New benchmark and graph changes unvalidated.
 
+## 2026-12-04 — graph parser parity
+- Added opt-in Oxc engine to module-edge collector, retaining Babel default until tests pass.
+- Added Vitest parity fixtures for type-only imports/exports, dynamic imports, require and TSX; registered compiler suite.
+- Submitted Orb test job 9a5ffd30-8bfc-47d7-93d1-851fdd3f148d for preceding commit. Benchmark still not executed; no speed claims.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
