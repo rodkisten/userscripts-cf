@@ -63,7 +63,9 @@ export function X2Panel({
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
+    if (!dialog) {
+      return;
+    }
     if (current.open && !dialog.open) {
       try {
         dialog.showModal();

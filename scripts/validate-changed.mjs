@@ -168,6 +168,19 @@ export async function planValidation() {
       setActionOutput("matrix", JSON.stringify(scopeData.matrix ?? []));
 
       if (scopeData.explicit === true) {
+        // Explicit PR-title directives still need a changed-files manifest.
+        // Without it, runValidation incorrectly lints the entire legacy repository.
+        const merge = runCmd("git", ["merge-base", prBaseSha, prHeadSha], { silent: true });
+        if (merge.ok && merge.stdout.trim()) {
+          const diff = runCmd(
+            "git",
+            ["diff", "--name-only", "--diff-filter=ACMRT", merge.stdout.trim(), prHeadSha],
+            { silent: true },
+          );
+          if (diff.ok) {
+            fs.writeFileSync(CHANGED_FILES_PATH, diff.stdout.trim() ? diff.stdout.trim() + "\n" : "", "utf8");
+          }
+        }
         setActionOutput("full", "false");
         setActionOutput("run", "true");
         step.pass("Escopo explícito detectado no título do PR", JSON.stringify(scopeData.matrix ?? []));
