@@ -16,6 +16,7 @@ const runtime = [
   "runtime-broto-capabilities",
   "runtime-broto-manifest",
   "runtime-broto-io",
+  "runtime-broto-extra",
 ];
 const compiler = [
   "rod-ast",

@@ -45,7 +45,7 @@ export function gmHttp(options: GMHttpOptions) {
         return new Promise<Response>((resolve, reject) => {
           const caller = init.signal;
           let finished = false;
-          let handle: Handle | void;
+          let handle: Handle | undefined;
           let abortPending = false;
           const error = (name: string, message: string) => new DOMException(message, name);
           function finish(value: Response | unknown, success = false) {
@@ -89,7 +89,7 @@ export function gmHttp(options: GMHttpOptions) {
               onload: loaded, onerror: () => finish(new TypeError("GM request failed")),
               ontimeout: () => cancel("TimeoutError", "Request timed out"), onabort: stop,
             });
-            handle = result;
+            handle = result || undefined;
             if (abortPending) handle?.abort?.();
             if (result && "then" in result && typeof result.then === "function") void result.then(loaded, cause => finish(cause));
           } catch (cause) { finish(cause); }

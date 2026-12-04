@@ -1,7 +1,8 @@
 /** @jsxImportSource react */
 import { Component, useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { createRoot, type Root } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { createRuntimeRoot } from "./react-root-owner.js";
 import { RuntimeMount } from "@/core/runtime-mount-react.js";
 import type { ReactScriptContext } from "@/core/react-context-contract.js";
 import { bindRuntime, useContext, useRuntime, useRuntimeWorld } from "@/core/runtime-context-react.js";
@@ -251,7 +252,7 @@ export function createRuntime(
 
     portalObserver.observe(host.document, { childList: true, subtree: true });
     emitMountStage(host, release?.id ?? "runtime", "react.host", "Shared React host attached");
-    reactRoot = createRoot(reactHost, {
+    reactRoot = createRuntimeRoot(reactHost, {
       onUncaughtError: (error) => captureDiagnostic(error, "react.uncaught", release?.id ?? "runtime", host),
       onRecoverableError: (error) =>
         captureDiagnostic(error, "react.recoverable", release?.id ?? "runtime", host),

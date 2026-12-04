@@ -112,6 +112,12 @@
 - Added Dock client compatible with existing registration events, independent of host React imports. Dedicated existing Dock remains necessary when only the client is selected; cross-sandbox behavior still needs Safari tests.
 - Hardened residual output audit. New tests and artifact measurements pending.
 
+## 2026-12-04 — React/Dock host and Inspektor candidate
+- Extracted the sole ReactDOM root callsite into a neutral root-owner module (legacy runtime still uses it). Added isolated React portal capability and optional embedded existing Dock host plus client.
+- Added an opt-in Inspektor capability entry retaining existing capture/panel implementation and match/exclude/run-at metadata. Legacy release and X2 remain unchanged until candidate verification and compatibility review.
+- Added explicit pinned-Git-commit side-effect @require metadata (no external module mapping or runtime loader; browser-manager compatibility is unverified), and tests covering GM host policy, abort, CSS, Dock registrations, lifecycle and registry.
+- Full validation pending; no Safari/production claims.
+
 ## Checklist
 
 - [x] Architecture specification and work log

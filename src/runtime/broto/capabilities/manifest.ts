@@ -11,6 +11,10 @@ export interface ScriptManifest<C extends CapabilityMap> {
   readonly id: string;
   readonly name?: string;
   readonly version?: string;
+  readonly namespace?: string;
+  readonly runAt?: "document-start" | "document-end" | "document-idle";
+  readonly exclude?: readonly string[];
+  readonly requires?: readonly string[];
   readonly matches: readonly string[];
   readonly capabilities: C;
   setup(

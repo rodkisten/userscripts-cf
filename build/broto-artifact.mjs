@@ -12,9 +12,12 @@ export function renderBrotoMetadata(manifest) {
     lines.push("// @" + key + " " + value);
   }
   field("name", manifest.name ?? manifest.id);
-  field("namespace", "userscripts-cf/broto");
+  field("namespace", manifest.namespace ?? "userscripts-cf/broto");
   field("version", manifest.version ?? "0.0.0");
   for (const match of manifest.matches) field("match", match);
+  for (const exclude of manifest.exclude ?? []) field("exclude", exclude);
+  if (manifest.runAt) field("run-at", manifest.runAt);
+  for (const require of manifest.requires ?? []) field("require", require);
   for (const grant of manifest.grants.length ? manifest.grants : ["none"]) field("grant", grant);
   for (const connect of manifest.connects) field("connect", connect);
   lines.push("// ==/UserScript==");

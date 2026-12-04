@@ -3,6 +3,8 @@ export const brotoRegistry = Object.freeze([
   Object.freeze({ id: "http", source: "src/runtime/broto/capabilities/http", name: "http" }),
   Object.freeze({ id: "styles", source: "src/runtime/broto/capabilities/styles", name: "styles" }),
   Object.freeze({ id: "scope", source: "src/runtime/broto/capabilities/scope", name: "scope" }),
+  Object.freeze({ id: "react-ui", source: "src/runtime/broto/capabilities/react-ui", name: "reactUi" }),
+  Object.freeze({ id: "dock-host", source: "src/runtime/broto/capabilities/dock-host", name: "dockHost", dependencies: Object.freeze(["react-ui"]) }),
   Object.freeze({
     id: "gm-http", source: "src/runtime/broto/capabilities/gm-http", name: "gmHttp",
     grants: Object.freeze(["GM.xmlHttpRequest", "GM_xmlhttpRequest"]),

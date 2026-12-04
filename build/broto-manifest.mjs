@@ -133,7 +133,7 @@ export function parseBrotoManifest(source, filename = "manifest.tsx", options = 
   const configNode = unwrapParens(entry.arguments[0]);
   const fields = properties(configNode);
   for (const key of fields.keys()) {
-    if (!["id", "name", "version", "matches", "capabilities", "setup"].includes(key)) {
+    if (!["id", "name", "version", "namespace", "runAt", "exclude", "requires", "matches", "capabilities", "setup"].includes(key)) {
       fail(fields.get(key), "Unknown manifest field " + key);
     }
   }
@@ -172,13 +172,28 @@ export function parseBrotoManifest(source, filename = "manifest.tsx", options = 
     return { key, ...factoryImport, options: node.arguments.map(literal) };
   });
   const metadata = {};
-  for (const key of ["name", "version"]) {
+  for (const key of ["name", "version", "namespace", "runAt"]) {
     if (fields.has(key)) {
       const value = literal(fields.get(key));
       if (typeof value !== "string" || /[\r\n]/.test(value))
         fail(fields.get(key), "Expected single-line string " + key);
       metadata[key] = value;
     }
+  }
+  if (metadata.runAt && !["document-start", "document-end", "document-idle"].includes(metadata.runAt)) fail(fields.get("runAt"), "Invalid runAt");
+  if (fields.has("exclude")) {
+    const exclude = literal(fields.get("exclude"));
+    if (!Array.isArray(exclude) || exclude.some(value => typeof value !== "string" || !MATCH_PATTERN_RE.test(value))) fail(fields.get("exclude"), "Invalid excludes");
+    metadata.exclude = exclude;
+  }
+  if (fields.has("requires")) {
+    const requires = literal(fields.get("requires"));
+    // Explicit side-effect @require only; module externals remain forbidden.
+    if (!Array.isArray(requires) || new Set(requires).size !== requires.length || requires.some(value =>
+      typeof value !== "string" || !/^https:\/\/raw\.githubusercontent\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+\/[a-f0-9]{40}\/[a-zA-Z0-9_./-]+\.js$/.test(value) ||
+      new URL(value).href !== value || value.split("/").includes("..")
+    )) fail(fields.get("requires"), "Expected unique immutable HTTPS @require URLs pinned to a Git commit");
+    metadata.requires = requires;
   }
   return { id, matches, ...metadata, capabilities };
 }
