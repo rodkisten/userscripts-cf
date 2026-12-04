@@ -94,6 +94,10 @@
 ## 2026-12-04 — explicit output format
 - Job 6f84717a passed entry resolution (six modules transformed) but failed E150 after two render passes. Explicitly constrain Rolldown output to one IIFE configuration and include output filenames/types in audit errors. Revalidation pending; no measured footprint yet.
 
+## 2026-12-04 — verified isolated artifact and CLI
+- Runner job 958b1e21-5446-4445-9749-76fb60a4f9f8 at 51079d1 passed all 313 tests / 29 suites, cleanup confirmed. Pilot JS 5545 bytes, gzip 1725, Brotli 1527; installable artifact 5702 / 1802 / 1568 bytes. Only core, manifest, DOM, pilot and virtual entry retained.
+- Added opt-in CLI: `node build/broto-cli.mjs tests/fixtures/broto/pilot.ts dist/broto`. Writes .user.js and .manifest.json including resolved permissions and footprint. No production build integration or deployment. CLI execution still pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log
