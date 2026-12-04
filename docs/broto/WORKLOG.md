@@ -8,6 +8,12 @@
 - Open question: Dock host availability vs duplication under isolated sandboxes; test before choosing external distribution.
 - No implementation or new tests executed in this documentation commit.
 
+## 2026-12-04 — isolated core foundation
+- Added src/runtime/broto/capabilities/core.ts with explicit factories, dependency ordering, cycle/conflict rejection, inferred direct context and reverse cleanup.
+- Added unit cases for deduplication, cycles, conflicts and partial initialization failure.
+- Core has zero runtime imports; no existing entrypoint switched.
+- Tests not yet executed; emitted baseline and compiler remain pending. Dependency factory context currently uses a neutral record; typed transitive context is a follow-up.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
