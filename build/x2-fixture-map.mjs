@@ -28,8 +28,7 @@ function routeTemplate(href) {
 for (const name of names) {
   const html = await fs.readFile(path.join(root, "src/userscripts/x2/fixtures", name + ".txt"), "utf8");
   const start = html.search(/<body\b/i);
-  if (start < 0) throw new Error("Fixture missing <body>: " + name);
-  const body = html.slice(start);
+  const body = start < 0 ? "" : html.slice(start);
   const ids = [...body.matchAll(/data-testid=["']([^"'<>]{1,100})["']/g)]
     .map((match) => match[1].replace(/^UserAvatar-Container-.*/, "UserAvatar-Container-:user"));
   const anchors = [...body.matchAll(/<a\b[^>]{0,2500}>/g)].map((match) => match[0]);
@@ -50,6 +49,7 @@ for (const name of names) {
   const scheme = rootHtml.match(/color-scheme:\s*(dark|light)/)?.[1] || null;
   console.log(JSON.stringify({
     fixture: name, bytes: html.length, bodyOffset: start, bodyBytes: body.length,
+    completeDom: start >= 0 && html.includes("</body>"),
     theme: htmlTheme, colorScheme: scheme, markerCounts,
     testIds: tally(ids).slice(0, 60),
     listRoutes: tally(routes.filter((route) => route.includes("/lists"))).slice(0, 35),
