@@ -33,9 +33,9 @@ export function defineScript<const C extends CapabilityMap>(manifest: ScriptMani
   return manifest;
 }
 
-export async function startScript<C extends CapabilityMap>(manifest: ScriptManifest<C>) {
+export async function startScript<C extends CapabilityMap>(manifest: ScriptManifest<C>, lifetime?: AbortSignal) {
   defineScript(manifest);
-  const runtime = await initializeCapabilities(manifest.capabilities);
+  const runtime = await initializeCapabilities(manifest.capabilities, lifetime);
   const context = Object.create(null) as Record<string, unknown>;
   Object.defineProperties(context, Object.getOwnPropertyDescriptors(runtime.context));
   Object.defineProperty(context, "id", { value: manifest.id, enumerable: true });

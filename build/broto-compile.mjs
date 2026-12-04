@@ -17,7 +17,7 @@ export function generateBrotoEntrypoint(entry, runtime) {
   }
   return [
     "import manifest from " + JSON.stringify(entry) + ";",
-    "import { startScript } from " + JSON.stringify(runtime) + ";",
-    "void startScript(manifest).catch(error => console.error('[Broto]', error));",
+    "import { mountScript } from " + JSON.stringify(runtime) + ";",
+    "mountScript(manifest);",
   ].join("\n");
 }

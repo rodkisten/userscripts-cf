@@ -24,6 +24,7 @@ export function resolveManifestCapabilities(manifest, registry) {
     if (capability.options.length && !descriptor.validateOptions) throw new Error("BROTO E134: Unsupported factory options " + descriptor.id);
     if (descriptor.validateOptions && !descriptor.validateOptions(capability.options)) throw new Error("BROTO E134: Invalid factory options " + descriptor.id);
     visit(descriptor.id);
+    for (const connect of descriptor.optionConnects?.(capability.options) ?? []) connects.add(connect);
     return { key: capability.key, id: descriptor.id, options: capability.options };
   });
   if (grants.has("none") && grants.size > 1) throw new Error("BROTO E135: Conflicting grants");

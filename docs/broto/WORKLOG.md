@@ -105,6 +105,13 @@
 - Registered isolated factories and added runtime tests for cancellation, URL boundary, missing GM APIs and preservation of falsy values; CLI integration test builds a separate I/O fixture and checks metadata/module isolation.
 - This is not a security sandbox for arbitrary script code. Cross-origin GM HTTP, streaming body cancellation after headers, browser-manager execution, and production migration remain follow-ups. Runner job 6b04afb8-3e15-4d7c-8c2c-8770e49ae5a4 at f4c0343 passed full typecheck, build, unit and lab: 318 tests / 30 files, 46 legacy artifacts, exit 0, cleanup confirmed (118.4s). I/O CLI artifact: 7834 bytes / 2334 gzip / 2013 Brotli, six retained modules. DOM-only artifact unchanged at 5702 / 1802 / 1568 bytes.
 
+## 2026-12-04 — privileged I/O, styles, script lifecycle and Dock client
+
+- Added independently selected GM HTTP with literal exact-host connect metadata, anonymous HTTPS transport, bounded timeout, cancellation, and manager-reported redirect rejection. Manager redirect behavior and credentialed X2 transport still require browser validation.
+- Added scoped cleanup and reference-counted DOM/ShadowRoot CSS; generated IIFEs own pagehide teardown (bfcache suspension preserved) and propagate cancellation into async capability initialization.
+- Added Dock client compatible with existing registration events, independent of host React imports. Dedicated existing Dock remains necessary when only the client is selected; cross-sandbox behavior still needs Safari tests.
+- Hardened residual output audit. New tests and artifact measurements pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log

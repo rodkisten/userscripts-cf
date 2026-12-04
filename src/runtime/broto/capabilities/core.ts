@@ -67,12 +67,14 @@ export function resolveCapabilities(capabilities: readonly AnyCapability[]): Any
   return ordered;
 }
 
-export async function initializeCapabilities<C extends CapabilityMap>(capabilities: C) {
+export async function initializeCapabilities<C extends CapabilityMap>(capabilities: C, lifetime?: AbortSignal) {
   for (const key of Object.keys(capabilities)) {
     if (key === "__proto__") throw new Error("BROTO E105: Forbidden capability key __proto__");
   }
   const ordered = resolveCapabilities(Object.values(capabilities));
   const controller = new AbortController();
+  if (lifetime?.aborted) controller.abort();
+  lifetime?.addEventListener("abort", abort, { once: true });
   const instances = new Map<AnyCapability, CapabilityInstance<unknown>>();
   const resolved: Record<string, unknown> = Object.create(null);
   let disposal: Promise<void> | undefined;
@@ -82,6 +84,7 @@ export async function initializeCapabilities<C extends CapabilityMap>(capabiliti
   function dispose(): Promise<void> {
     return (disposal ??= Promise.resolve().then(async () => {
       abort();
+      lifetime?.removeEventListener("abort", abort);
       const errors: unknown[] = [];
       for (const instance of [...instances.values()].reverse()) {
         try {
@@ -95,6 +98,7 @@ export async function initializeCapabilities<C extends CapabilityMap>(capabiliti
     }));
   }
   try {
+    if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
     for (const capability of ordered) {
       const dependencies: Record<string, unknown> = Object.create(null);
       for (const dependency of capability.dependencies ?? []) {
@@ -103,6 +107,7 @@ export async function initializeCapabilities<C extends CapabilityMap>(capabiliti
       const instance = await capability.create(Object.freeze(dependencies), controller.signal);
       instances.set(capability, instance);
       resolved[capability.id] = instance.api;
+      if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
     }
     const context = Object.create(null) as CapabilityContext<C>;
     for (const [key, capability] of Object.entries(capabilities)) {
