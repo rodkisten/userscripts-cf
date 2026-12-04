@@ -94,7 +94,12 @@ export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
       return merged;
     })();
     pending = flight;
-    void flight.catch(() => {
+    void flight.then((result) => {
+      // Incomplete discovery must not poison the cache for subsequent manual retries.
+      if (pending === flight && (!result.ids.ListsManagementPageTimeline || !result.ids.ListMemberships)) {
+        pending = undefined;
+      }
+    }, () => {
       if (pending === flight) {
         pending = undefined;
       }

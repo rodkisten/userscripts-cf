@@ -17,7 +17,6 @@ export async function readProfileMemberships(
   if (!HANDLE.test(handle)) {
     throw new Error("Perfil inválido.");
   }
-  const { ids } = await getX2Bootstrap(bootstrapHttp, signal);
   const csrf = csrfToken();
   if (!csrf) {
     throw new Error("Sessão do X indisponível.");
@@ -25,6 +24,7 @@ export async function readProfileMemberships(
   const lists = new Map<string, { id: string; name: string }>();
   const seen = new Set<string>();
   try {
+    const { ids } = await getX2Bootstrap(bootstrapHttp, signal);
     if (!ids.ListMemberships) {
       throw new Error("ListMemberships indisponível no bundle.");
     }
@@ -34,9 +34,11 @@ export async function readProfileMemberships(
       { screen_name: handle, withSafetyModeUserFields: true },
       signal,
       { operationId: ids.UserByScreenName },
-    )) as { data?: { user?: { result?: { rest_id?: string } } } };
-    const userId = user.data?.user?.result?.rest_id;
-    if (!userId || !/^\d+$/.test(userId)) {
+    )) as { data?: { user?: { result?: { rest_id?: string; core?: { screen_name?: string }; legacy?: { screen_name?: string } } } } };
+    const profile = user.data?.user?.result;
+    const userId = profile?.rest_id;
+    const resolvedHandle = profile?.core?.screen_name ?? profile?.legacy?.screen_name;
+    if (!userId || !/^\d+$/.test(userId) || resolvedHandle?.toLowerCase() !== handle.toLowerCase()) {
       throw new Error("ID do perfil não encontrado.");
     }
     let cursor = "";
