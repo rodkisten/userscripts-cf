@@ -20,5 +20,8 @@ export const selectors = {
   promotedIndicator: "[data-testid=\"promotedIndicator\"]",
   inlineMore: "article[data-testid=\"tweet\"] [data-testid=\"tweet-text-show-more-link\"],article[data-testid=\"tweet\"] [data-testid=\"tweetText\"] :is(button,[role=\"button\"],a)",
   anchor: "a",
+  profileNavigation: 'a[data-testid="AppTabBar_Profile_Link"][href],nav[role="navigation"] a[aria-label="Profile"][href],nav[role="navigation"] a[aria-label="Perfil"][href]',
+  accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"]',
+  tweetLinks: 'article [data-testid="tweetText"] a[href]',
   layoutHidden: `[${layoutHiddenAttribute}]`,
 } as const;

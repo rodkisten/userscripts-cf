@@ -1,5 +1,6 @@
 import { cleanRecommendations } from "../feeds/recommendations.js";
 import { createHygiene } from "./hygiene.js";
+import { createDirectLinks } from "../links/direct.js";
 import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
@@ -8,6 +9,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
   style.textContent = `${selectors.layoutHidden}{display:none!important}`;
   document.head.append(style);
   const hygiene = createHygiene();
+  const directLinks = createDirectLinks(onDispose);
   const hide = (element: HTMLElement) => element.setAttribute(marker, "");
   let frame: number | undefined;
   const scan = () => {
@@ -15,6 +17,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     if (signal.aborted) return;
     cleanRecommendations(document, hide);
     hygiene(document, hide);
+    directLinks(document);
   };
   const schedule = () => {
     if (frame === undefined && !signal.aborted) frame = requestAnimationFrame(scan);
