@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { parse } from "@babel/parser";
+import { parseSource } from "./source-parser.mjs";
 import { analyzeRuntimeUsage } from "./runtime-usage.mjs";
 import { analyzeSDKRuntimeUsage } from "./sdk-runtime-usage.mjs";
 
@@ -62,30 +63,39 @@ async function resolveLocal(from, specifier, root) {
  * @param {Set<string>} dynamicImportFiles Files that contain non-literal import() expressions
  * @returns {Set<string>}
  */
-function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) {
-  const plugins = ["importAttributes", ["decorators", { decoratorsBeforeExport: true }]];
-  if (/\.(?:ts|mts|cts|tsx)$/i.test(filename)) plugins.unshift("typescript");
-  if (/\.(?:jsx|tsx)$/i.test(filename)) plugins.unshift("jsx");
-
-  const options = { sourceType: "unambiguous", plugins, errorRecovery: false };
+export function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles, engine = "oxc") {
   let ast;
-  try {
-    ast = parse(source, options);
-  } catch (error) {
-    if (error.reasonCode !== "MissingOneOfPlugins" || !error.missingPlugin?.includes("typescript") || plugins.includes("typescript")) {
-      throw new Error(`Cannot parse runtime graph source ${relPath}: ${error.message}`, { cause: error });
-    }
+  if (engine === "oxc") {
+    ast = parseSource(filename, source, { sourceType: "unambiguous" });
+  } else {
+    const plugins = ["importAttributes", ["decorators", { decoratorsBeforeExport: true }]];
+    if (/\.(?:ts|mts|cts|tsx)$/i.test(filename)) plugins.unshift("typescript");
+    if (/\.(?:jsx|tsx)$/i.test(filename)) plugins.unshift("jsx");
+
+    const options = { sourceType: "unambiguous", plugins, errorRecovery: false };
     try {
-      ast = parse(source, { ...options, plugins: ["typescript", ...plugins] });
-    } catch (retryError) {
-      throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, { cause: retryError });
+      ast = parse(source, options);
+    } catch (error) {
+      if (
+        error.reasonCode !== "MissingOneOfPlugins" ||
+        !error.missingPlugin?.includes("typescript") ||
+        plugins.includes("typescript")
+      ) {
+        throw new Error(`Cannot parse runtime graph source ${relPath}: ${error.message}`, { cause: error });
+      }
+      try {
+        ast = parse(source, { ...options, plugins: ["typescript", ...plugins] });
+      } catch (retryError) {
+        throw new Error(`Cannot parse runtime graph source ${relPath}: ${retryError.message}`, {
+          cause: retryError,
+        });
+      }
     }
   }
-
   const specifiers = new Set();
 
   for (const node of ast.program.body) {
-    if (!node.source || node.source.type !== "StringLiteral") {
+    if (!node.source || !["StringLiteral", "Literal"].includes(node.source.type)) {
       continue;
     }
     if (node.type === "ImportDeclaration") {
@@ -109,9 +119,9 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
     }
   }
 
-  walkBabelAst(ast.program, (node) => {
+  walkModuleAst(ast.program, (node) => {
     if (node.type === "ImportExpression") {
-      if (node.source?.type === "StringLiteral") {
+      if (["StringLiteral", "Literal"].includes(node.source?.type) && typeof node.source.value === "string") {
         specifiers.add(node.source.value);
       } else if (node.source?.type === "TemplateLiteral" && node.source.expressions.length === 0) {
         specifiers.add(node.source.quasis[0]?.value?.cooked ?? node.source.quasis[0]?.value?.raw ?? "");
@@ -126,7 +136,7 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
     const argument = node.arguments?.[0];
 
     if (node.callee?.type === "Import") {
-      if (argument?.type === "StringLiteral") {
+      if (["StringLiteral", "Literal"].includes(argument?.type) && typeof argument.value === "string") {
         specifiers.add(argument.value);
       } else if (argument?.type === "TemplateLiteral" && argument.expressions.length === 0) {
         specifiers.add(argument.quasis[0]?.value?.cooked ?? argument.quasis[0]?.value?.raw ?? "");
@@ -137,7 +147,7 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
     }
 
     if (node.callee?.type === "Identifier" && node.callee.name === "require") {
-      if (argument?.type === "StringLiteral") {
+      if (["StringLiteral", "Literal"].includes(argument?.type) && typeof argument.value === "string") {
         specifiers.add(argument.value);
       } else if (argument?.type === "TemplateLiteral" && argument.expressions.length === 0) {
         specifiers.add(argument.quasis[0]?.value?.cooked ?? argument.quasis[0]?.value?.raw ?? "");
@@ -155,7 +165,7 @@ function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles) 
  * @param {any} node
  * @param {(node: any) => void} visitor
  */
-function walkBabelAst(node, visitor) {
+function walkModuleAst(node, visitor) {
   if (!node || typeof node !== "object") return;
   visitor(node);
 
@@ -167,10 +177,10 @@ function walkBabelAst(node, visitor) {
     const child = node[key];
     if (Array.isArray(child)) {
       for (const item of child) {
-        if (item && typeof item.type === "string") walkBabelAst(item, visitor);
+        if (item && typeof item.type === "string") walkModuleAst(item, visitor);
       }
     } else if (child && typeof child.type === "string") {
-      walkBabelAst(child, visitor);
+      walkModuleAst(child, visitor);
     }
   }
 }
@@ -222,6 +232,8 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   const dynamicImportFiles = new Set();
   /** @type {{ file: string, sourceBytes: number }[]} */
   const modules = [];
+  const edges = [];
+  const externalImports = new Set();
   let unresolvedSDKSetup = false;
   let verifiedSDKSetup = false;
 
@@ -265,6 +277,13 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
 
     for (const specifier of specifiers) {
       const dependency = await resolveLocal(filename, specifier, rootPath);
+      if (dependency)
+        edges.push({
+          from: relPath,
+          to: path.relative(rootPath, dependency).split(path.sep).join("/"),
+          specifier,
+        });
+      else if (!specifier.startsWith(".") && !specifier.startsWith("@/")) externalImports.add(specifier);
       if (dependency && !visited.has(dependency)) {
         pending.push(dependency);
       }
@@ -272,6 +291,11 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   }
 
   return {
+    edges: edges.sort(
+      (a, b) =>
+        a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.specifier.localeCompare(b.specifier),
+    ),
+    externalImports: [...externalImports].sort(),
     features: [...features].sort(),
     paths: [...paths].sort(),
     // "dynamic" means ScriptContext access cannot be proven statically and

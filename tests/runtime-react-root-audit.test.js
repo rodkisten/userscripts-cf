@@ -42,7 +42,7 @@ test("rejects additional roots outside the two explicit owners", async () => {
     await fs.mkdir(path.join(root, "src/feature"), { recursive: true });
     await fs.mkdir(path.join(root, "studio"), { recursive: true });
     await fs.writeFile(
-      path.join(root, "src/core/runtime-react.tsx"),
+      path.join(root, "src/core/react-root-owner.ts"),
       'import { createRoot } from "react-dom/client"; createRoot(host);',
     );
     await fs.writeFile(
@@ -67,7 +67,7 @@ test("ignores React roots declared only inside test files", async () => {
     await fs.mkdir(path.join(root, "studio"), { recursive: true });
 
     await fs.writeFile(
-      path.join(root, "src/core/runtime-react.tsx"),
+      path.join(root, "src/core/react-root-owner.ts"),
       'import { createRoot } from "react-dom/client"; createRoot(host);',
     );
     await fs.writeFile(
@@ -93,7 +93,7 @@ test("ignores React roots declared only inside test files", async () => {
 test("repository keeps one runtime root and one standalone Studio root", async () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const result = await auditReactRootOwnership(root);
-  assert.deepEqual(result.runtime, { owner: "src/core/runtime-react.tsx", roots: 1 });
+  assert.deepEqual(result.runtime, { owner: "src/core/react-root-owner.ts", roots: 1 });
   assert.deepEqual(result.standalone, { owner: "studio/entry.tsx", roots: 1 });
   assert.equal(result.total, 2);
 });

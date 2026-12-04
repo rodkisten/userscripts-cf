@@ -56,6 +56,9 @@ async function upload(name, optional = false, bodyOverride) {
 }
 
 for (const name of requiredNames) await upload(name);
+for (const name of ['broto-x2.user.js', 'broto-inspektor.user.js']) {
+  await upload(name);
+}
 
 let designSystemPublished = true;
 for (const name of optionalNames) {
