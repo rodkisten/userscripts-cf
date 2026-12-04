@@ -200,7 +200,39 @@ export function createHttpClient({
       try {
         if (signal?.aborted || options.signal?.aborted || controller.signal.aborted) throw abortError();
         const opts: HttpRequestOptions = { ...options, signal: controller.signal };
-        const response = await gmFetch(urlString, opts);
+        const nativeFetch = () => {
+          if (typeof host.fetch !== "function") {
+            throw new Error("Native fetch transport unavailable");
+          }
+          const { transport: _transport, cacheMode, timeoutMs: _timeoutMs, ttlMs: _ttlMs, ...init } = opts;
+          return host.fetch(urlString, {
+            ...init,
+            ...(cacheMode === "off" ? { cache: "no-store" as const } : {}),
+          });
+        };
+
+        let response: Response;
+        if (options.transport === "fetch") {
+          response = await nativeFetch();
+        } else if (options.transport === "gm") {
+          response = await gmFetch(urlString, opts);
+        } else if (!gm) {
+          // GM is unavailable before sending: any method may use the native fallback.
+          response = await nativeFetch();
+        } else {
+          try {
+            response = await gmFetch(urlString, opts);
+          } catch (error) {
+            // A failed write may already have reached the server; never replay it.
+            // The automatic fallback is restricted to idempotent GET/HEAD requests.
+            const safeRead = method === "GET" || method === "HEAD";
+            const networkFailure =
+              error instanceof TypeError ||
+              (error instanceof DOMException && error.name === "TimeoutError");
+            if (!safeRead || !networkFailure || controller.signal.aborted) throw error;
+            response = await nativeFetch();
+          }
+        }
 
         if (
           useCache &&
