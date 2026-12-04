@@ -55,7 +55,7 @@ const candidates = new Map([
   ["x2", "src/userscripts/x2/capability-entry.ts"],
   ["inspektor", "src/userscripts/inspektor/capability-entry.ts"],
 ]);
-const previewScripts = manifest.scripts.filter(item => !candidates.has(item.id));
+const previewScripts = manifest.scripts.filter((item) => !candidates.has(item.id));
 for (const id of candidates.keys()) {
   previewScripts.push({ id, name: definitionById.get(id)?.name ?? id });
 }
