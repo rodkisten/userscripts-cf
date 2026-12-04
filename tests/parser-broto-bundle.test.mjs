@@ -9,4 +9,7 @@ it("rejects extra assets and external imports", () => {
   expect(() => auditBrotoOutput([chunk, { type: "asset" }])).toThrow("E150");
   expect(() => auditBrotoOutput([{ ...chunk, dynamicImports: ["remote"] }])).toThrow("E151");
   expect(() => auditBrotoOutput([{ ...chunk, imports: ["remote"] }])).toThrow("E151");
+  expect(auditBrotoOutput([{ ...chunk, fileName: "runtime.js", dynamicImports: ["runtime.js"] }]).bytes).toBeGreaterThan(0);
+  expect(() => auditBrotoOutput([{ ...chunk, fileName: "runtime.js", dynamicImports: ["runtime.js"], code: 'import("runtime.js")' }])).toThrow("E151");
+  expect(() => auditBrotoOutput([{ ...chunk, code: 'export const a = 1' }])).toThrow("E153");
 });

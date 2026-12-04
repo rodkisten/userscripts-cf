@@ -1,11 +1,33 @@
 import path from "node:path";
 import { build } from "vite";
+import { parseSync } from "rolldown/utils";
 import { generateBrotoEntrypoint } from "./broto-compile.mjs";
 
 export function auditBrotoOutput(output, forbidden = []) {
   if (output.length !== 1 || output[0].type !== "chunk") throw new Error("BROTO E150: Expected one self-contained JavaScript chunk; received " + JSON.stringify(output.map(item => ({ type: item.type, fileName: item.fileName }))));
   const chunk = output[0];
-  if (chunk.imports.length || chunk.dynamicImports.length || chunk.referencedFiles?.length || chunk.implicitlyLoadedBefore?.length) throw new Error("BROTO E151: External imports are forbidden");
+  // Rolldown may list a dynamic import to the *same* chunk after inlining.
+  // Only self references in dynamic metadata may be ignored, and the emitted
+  // classic JS must independently contain no import expressions.
+  const edges = {
+    imports: chunk.imports,
+    dynamicImports: chunk.dynamicImports.filter(id => id !== chunk.fileName),
+    referencedFiles: chunk.referencedFiles ?? [],
+    implicitlyLoadedBefore: chunk.implicitlyLoadedBefore ?? [],
+  };
+  if (Object.values(edges).some(values => values.length)) throw new Error("BROTO E151: External imports are forbidden " + JSON.stringify({ file: chunk.fileName, ...edges }));
+  const parsed = parseSync("broto-emitted.js", chunk.code, { sourceType: "script" });
+  if (parsed.errors.length) throw new Error("BROTO E153: Invalid classic JavaScript " + JSON.stringify(parsed.errors.slice(0, 3)));
+  const stack = [parsed.program];
+  while (stack.length) {
+    const node = stack.pop();
+    if (node.type === "ImportExpression") throw new Error("BROTO E151: Residual runtime import at " + node.start);
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) {
+        for (const child of value) if (child && typeof child === "object") stack.push(child);
+      } else if (value && typeof value === "object") stack.push(value);
+    }
+  }
   const modules = Object.entries(chunk.modules).filter(([, info]) => info.renderedLength > 0).map(([id, info]) => ({ id: id.replaceAll("\\", "/"), renderedBytes: info.renderedLength }));
   for (const module of modules) {
     if (forbidden.some(pattern => pattern.test(module.id))) throw new Error("BROTO E152: Forbidden retained module " + module.id);

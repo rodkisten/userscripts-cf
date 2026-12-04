@@ -129,6 +129,8 @@
 
 - X2 candidate now wraps React portals with RuntimeMount using the exact same context object as its scoped store, preserving the existing useRuntime("x2") subscription contract.
 
+- Runner e0c1bfb7 at cfd6d92 passed typecheck and legacy build, then 326/328 tests (two candidate bundle E151 failures). Added edge diagnostics and emitted AST verification: only inlined self-dynamic metadata can be ignored, actual residual runtime import remains forbidden. Revalidation pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log
