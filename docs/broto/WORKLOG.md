@@ -66,6 +66,11 @@
 - Hardened `.github/workflows/gemini-*.yml` and `.github/commands/gemini-*.toml` (removed `$GITHUB_ENV` shell writes, explicit `workflow_call` secrets, SHA-pinned actions, `refs/pull/<n>/head` checkout, fixed `gh issue list` union query and `[]` fallback, strict command regex, quoted `printf` placeholders).
 - Verified: `pnpm run typecheck` (4/4), strict `tsc --ignoreConfig --strict --noEmit` on `src/runtime/broto/capabilities/*.ts` and `tests/runtime-broto-*.ts`, `pnpm run test:unit` (26 suites / 303 Vitest tests), `prettier --check` on touched files, and `tomllib` on `.github/commands/gemini-*.toml`. Remote Actions execution and full bundle build not run here.
 
+## 2026-12-04 — static registry foundation
+- Added build-only registry resolver for exact factory identity, transitive dependency closure, permission deduplication, option validation and fail-closed diagnostics. No runtime factory execution.
+- Added compiler tests for closure, unknown/ambiguous factories, cycles, options and permission token injection. Registry descriptors for real capabilities and normalized import identity integration remain pending; no production entrypoint switched.
+- Oxc default full suite succeeded at c411c24 (job a93ca3d5-2dd0-4b5c-b3af-af6920931dbb). New registry tests pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log
