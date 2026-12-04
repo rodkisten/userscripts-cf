@@ -10,7 +10,9 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
   const diagnostic = (source: string, message: string, error?: unknown) => {
     emitRuntimeDiagnostic(host.document, {
       kind: error === undefined ? "lifecycle" : "error",
-      script: manifest.id, source, message,
+      script: manifest.id,
+      source,
+      message,
       stack: error instanceof Error ? error.stack : undefined,
     });
   };
@@ -28,14 +30,23 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
           observer.disconnect();
           signal.removeEventListener("abort", abort);
         };
-        const abort = () => { cleanup(); reject(new DOMException("Aborted", "AbortError")); };
+        const abort = () => {
+          cleanup();
+          reject(new DOMException("Aborted", "AbortError"));
+        };
         const observer = new MutationObserver(() => {
-          if (host.document.documentElement) { cleanup(); resolve(); }
+          if (host.document.documentElement) {
+            cleanup();
+            resolve();
+          }
         });
         observer.observe(host.document, { childList: true });
         signal.addEventListener("abort", abort, { once: true });
         if (signal.aborted) abort();
-        else if (host.document.documentElement) { cleanup(); resolve(); }
+        else if (host.document.documentElement) {
+          cleanup();
+          resolve();
+        }
       });
     }
     diagnostic("broto.starting", "Initializing capabilities");
