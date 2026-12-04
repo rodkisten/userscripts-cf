@@ -3,7 +3,8 @@ import { selectors } from "../shared/selectors.js";
 export function createRepostAction(onDispose: (callback: () => void) => void) {
   let cancel: (() => void) | undefined;
   onDispose(() => cancel?.());
-  return (native: HTMLElement) => {
+  let forwarding = false;
+  const repost = (native: HTMLElement) => {
     if (cancel) return;
     const selector = native.dataset.testid === "unretweet" ? selectors.undoRepostConfirm : selectors.repostConfirm;
     if (document.querySelector(selector)) return;
@@ -25,7 +26,19 @@ export function createRepostAction(onDispose: (callback: () => void) => void) {
     cancel = stop;
     observer.observe(document.body, { childList: true, subtree: true });
     timer = setTimeout(stop, 1200);
-    native.click();
+    forwarding = true;
+    try { native.click(); } finally { forwarding = false; }
     confirm();
   };
+  const intercept = (event: MouseEvent) => {
+    if (forwarding || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const native = event.target instanceof Element ? event.target.closest<HTMLElement>(selectors.repost) : null;
+    if (!native || !native.closest(selectors.tweet)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    repost(native);
+  };
+  document.addEventListener("click", intercept, true);
+  onDispose(() => document.removeEventListener("click", intercept, true));
+  return repost;
 }
