@@ -39,7 +39,7 @@ jobs:
 
       - name: 🤖 Obter Identidade do GitHub App
         id: bot-identity
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -53,7 +53,7 @@ jobs:
 
       - name: 🔍 Identificar Checkboxes Marcados e Branch do PR
         id: parse
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -84,7 +84,7 @@ jobs:
 
       - name: 📥 Checkout da Branch do PR
         if: steps.parse.outputs.should_run == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ steps.parse.outputs.head_repo }}
           ref: ${{ steps.parse.outputs.branch }}
@@ -130,7 +130,7 @@ jobs:
 
       - name: 📊 Atualizar Comentário com Resultado do Sync
         if: steps.parse.outputs.sync == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -222,7 +222,7 @@ jobs:
 
       - name: ☑️ Desmarcar checkbox de formatação
         if: steps.format.outcome == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
