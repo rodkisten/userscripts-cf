@@ -2,12 +2,15 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
+    "allowJs": false,
+    "allowImportingTsExtensions": false,
     "outDir": ".",
     "rootDir": ".",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true
   },
+  "include": ["./index.ts"],
   "exclude": [
     "./test/**",
     "**/*.test.ts",

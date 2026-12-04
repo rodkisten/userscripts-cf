@@ -1,11 +1,11 @@
-import { FeatureRegistry, type FeatureDefinition } from "@/runtime/broto/lifecycle.js";
-import { FeatureScheduler } from "@/runtime/broto/feature-scheduler.js";
-import { observeNavigation } from "@/runtime/broto/feature-navigation.js";
-import { resolveDependencies } from "@/runtime/broto/feature-dependencies.js";
-import { ElementIdentity, IncrementalElements, observeFeatureDom } from "@/runtime/broto/feature-dom.js";
-import { whenVisible } from "@/runtime/broto/feature-visibility.js";
-import { getOwner } from "@/runtime/broto/owner.js";
-import type { Owner } from "@/runtime/broto/types.js";
+import { FeatureRegistry, type FeatureDefinition } from "./lifecycle.js";
+import { FeatureScheduler } from "./feature-scheduler.js";
+import { observeNavigation } from "./feature-navigation.js";
+import { resolveDependencies } from "./feature-dependencies.js";
+import { ElementIdentity, IncrementalElements, observeFeatureDom } from "./feature-dom.js";
+import { whenVisible } from "./feature-visibility.js";
+import { getOwner } from "./owner.js";
+import type { Owner } from "./types.js";
 
 export interface RouteFeature extends FeatureDefinition {
   dependencies?: readonly string[];

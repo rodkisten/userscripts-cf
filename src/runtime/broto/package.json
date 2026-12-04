@@ -16,6 +16,7 @@
       "import": "./*.js",
       "default": "./*.js"
     },
+    "./sdk": null,
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,7 +29,7 @@
     "!tsconfig.json"
   ],
   "scripts": {
-    "build": "pnpm --dir .. exec tsx scripts/build-package.ts broto && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --root .. --dir .",
     "prepublishOnly": "pnpm run build"

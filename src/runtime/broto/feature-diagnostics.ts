@@ -1,4 +1,4 @@
-import type { FeatureScope, FeaturePriority } from "@/runtime/broto/lifecycle.js";
+import type { FeatureScope, FeaturePriority } from "./lifecycle.js";
 
 export interface FeatureDiagnostic {
   readonly id: string;
