@@ -141,6 +141,9 @@ async function runPublishPreview({ log, args, context }) {
       html = html.replace('</head>', '<link rel="stylesheet" href="./design-system.css"></head>');
     }
     fs.writeFileSync(path.join(previewDir, 'design-system.html'), html);
+    for (const id of ['x2', 'inspektor']) {
+      runOrThrow('node', ['build/broto-cli.mjs', `src/userscripts/${id}/capability-entry.ts`, path.join(previewDir, 'broto')], { log, label: `Broto ${id}` });
+    }
     step.pass('Installers gerados', previewDir);
   });
 
