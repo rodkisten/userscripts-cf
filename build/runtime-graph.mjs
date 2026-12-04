@@ -63,7 +63,7 @@ async function resolveLocal(from, specifier, root) {
  * @param {Set<string>} dynamicImportFiles Files that contain non-literal import() expressions
  * @returns {Set<string>}
  */
-export function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles, engine = "babel") {
+export function collectModuleSpecifiers(source, filename, relPath, dynamicImportFiles, engine = "oxc") {
   let ast;
   if (engine === "oxc") {
     ast = parseSource(filename, source);

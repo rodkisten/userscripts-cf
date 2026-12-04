@@ -40,6 +40,11 @@
 - Added Vitest parity fixtures for type-only imports/exports, dynamic imports, require and TSX; registered compiler suite.
 - Submitted Orb test job 9a5ffd30-8bfc-47d7-93d1-851fdd3f148d for preceding commit. Benchmark still not executed; no speed claims.
 
+## 2026-12-04 — native graph promotion
+- Orb job b3bf3813-69e5-4622-9106-ee1ef5c0edff at 7c6f850 passed: 296 tests, 23 files, 10 bundles, 46 artifacts, 68.3s total. Parser parity 4/4, manifest 3/3, capabilities 3/3.
+- Promoted Oxc to default module-edge collector; Babel remains explicit reference for parity. Full build with new default pending.
+- Baseline raw bytes: standalone 7055627, inspektor 1465889, x2 1570900. React DOM rendered bytes 462713 per sandbox target. Benchmark not yet run.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
