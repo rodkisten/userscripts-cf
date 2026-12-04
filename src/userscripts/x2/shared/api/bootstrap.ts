@@ -27,16 +27,25 @@ function trustedBundles(): string[] {
   for (const entry of performance.getEntriesByType("resource")) {
     urls.push(entry.name);
   }
-  return [...new Set(urls.filter((url) => {
-    try {
-      const parsed = new URL(url);
-      return parsed.origin === "https://abs.twimg.com" &&
-        /^\/responsive-web\/[\w./-]+\.js$/.test(parsed.pathname) &&
-        !parsed.search && !parsed.hash;
-    } catch {
-      return false;
-    }
-  }))].sort((a, b) => Number(/\/main\./.test(b)) - Number(/\/main\./.test(a))).slice(0, 32);
+  return [
+    ...new Set(
+      urls.filter((url) => {
+        try {
+          const parsed = new URL(url);
+          return (
+            parsed.origin === "https://abs.twimg.com" &&
+            /^\/responsive-web\/[\w./-]+\.js$/.test(parsed.pathname) &&
+            !parsed.search &&
+            !parsed.hash
+          );
+        } catch {
+          return false;
+        }
+      }),
+    ),
+  ]
+    .sort((a, b) => Number(/\/main\./.test(b)) - Number(/\/main\./.test(a)))
+    .slice(0, 32);
 }
 
 export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
@@ -53,7 +62,10 @@ export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
       for (const url of urls) {
         try {
           const response = await http.request(url, {
-            method: "GET", transport: "gm", cacheMode: "on", timeoutMs: 10_000,
+            method: "GET",
+            transport: "gm",
+            cacheMode: "on",
+            timeoutMs: 10_000,
           });
           if (!response.ok) {
             continue;
