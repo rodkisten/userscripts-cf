@@ -123,6 +123,8 @@
 - Added lifecycle-scoped TanStack Query capability and opt-in X2 entry with native + GM-first HTTP, declared exact connect hosts, credentialed same-origin opt-in, and no replay of uncertain mutations. Storage is isolated GM storage; existing namespace/data parity and live account behavior remain to be verified.
 - Added strict bundle and transport tests. Neither candidate is selected by production build; no release, Safari, or feature parity claim.
 
+- Runner a4b45035 at ef0f36b passed all four typecheck checks but failed the legacy emitted root audit: it still expected the old owner path. Updated both emitted ownership and build report validation to the neutral owner. Revalidation pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log
