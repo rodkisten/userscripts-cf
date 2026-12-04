@@ -88,6 +88,9 @@
 - Composed static manifest compilation, strict IIFE bundling and deterministic userscript metadata into buildBrotoArtifact. Added final artifact compression metrics and metadata injection tests plus real fixture build test.
 - Strict bundler suite passed at 1c6a9b9 (job e94beaaa-3032-434c-9b93-89a1ad028963). Pilot job still running. Artifact is returned in memory; publishing, @require and browser execution remain pending.
 
+## 2026-12-04 — pilot build fix
+- Full suite at a5cbda9: 311 passed, 2 failed; both real builds failed UNRESOLVED_ENTRY because Vite normalizes the virtual library entry. Accept absolute entry path and use Rolldown codeSplitting false. Revalidation pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log

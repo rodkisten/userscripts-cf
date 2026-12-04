@@ -18,8 +18,8 @@ export async function bundleBrotoScript(root, entry, { forbidden = [] } = {}) {
   const code = generateBrotoEntrypoint(path.resolve(root, entry), path.resolve(root, "src/runtime/broto/capabilities/manifest.ts"));
   const result = await build({
     root, configFile: path.join(root, "vite.config.js"),
-    plugins: [{ name: "broto-strict-entry", resolveId(id) { if (id === "broto-strict-entry") return virtual; }, load(id) { if (id === virtual) return code; } }],
-    build: { write: false, target: "safari15", lib: { entry: "broto-strict-entry", name: "BrotoScript", formats: ["iife"] }, rollupOptions: { output: { inlineDynamicImports: true } } },
+    plugins: [{ name: "broto-strict-entry", resolveId(id) { if (id === "broto-strict-entry" || id === path.resolve(root, "broto-strict-entry")) return virtual; }, load(id) { if (id === virtual) return code; } }],
+    build: { write: false, target: "safari15", lib: { entry: "broto-strict-entry", name: "BrotoScript", formats: ["iife"] }, rollupOptions: { output: { codeSplitting: false } } },
   });
   return auditBrotoOutput((Array.isArray(result) ? result : [result]).flatMap(item => item.output), forbidden);
 }
