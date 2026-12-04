@@ -84,6 +84,10 @@
 - Added minimal DOM capability, canonical registry descriptor and actual manifest fixture. Integration test invokes Vite, rejects retained third-party/runtime/Dock modules, enforces 30 KB raw pilot budget and logs raw/gzip/brotli/module inventory.
 - Pilot is a test fixture, not a production migration or feature-equivalent Inspektor. Safari execution and measurements pending. Existing build untouched.
 
+## 2026-12-04 — installable artifact assembly
+- Composed static manifest compilation, strict IIFE bundling and deterministic userscript metadata into buildBrotoArtifact. Added final artifact compression metrics and metadata injection tests plus real fixture build test.
+- Strict bundler suite passed at 1c6a9b9 (job e94beaaa-3032-434c-9b93-89a1ad028963). Pilot job still running. Artifact is returned in memory; publishing, @require and browser execution remain pending.
+
 ## Checklist
 
 - [x] Architecture specification and work log
