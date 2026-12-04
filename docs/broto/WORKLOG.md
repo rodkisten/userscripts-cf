@@ -14,6 +14,11 @@
 - Core has zero runtime imports; no existing entrypoint switched.
 - Tests not yet executed; emitted baseline and compiler remain pending. Dependency factory context currently uses a neutral record; typed transitive context is a follow-up.
 
+## 2026-12-04 — manifest foundation
+- Orb typecheck of 3078c58 succeeded (job f271a1f6-0660-46c4-8cb8-5668e96e075f, exit 0, 53.6s, cleanup confirmed).
+- Added typed defineScript/startScript and static Babel parser for literal metadata and imported factory calls; setup is not executed by parser.
+- Added parser tests for aliases, dynamic metadata and spreads. New tests not yet executed. Parser does not yet verify factory module identity, resolve permissions or integrate codegen; no production switch.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
