@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { Window } from "happy-dom";
 import { dockWorld } from "../build/dock-world.mjs";
-import { collectDockModules, createDockClient, findDockHost } from "../src/runtime/dock-host.js";
+import { collectDockModules, createDockClient, findDockHost } from "@/runtime/dock-host.js";
 
 describe("Dock runtime ownership", () => {
   it("selects exactly one execution world for individual and mixed targets", () => {
