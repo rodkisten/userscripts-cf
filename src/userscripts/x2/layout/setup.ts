@@ -2,16 +2,18 @@ import { cleanRecommendations } from "../feeds/recommendations.js";
 import { createHygiene } from "./hygiene.js";
 import { createDirectLinks } from "../links/direct.js";
 import { createSocialLinks } from "../links/social.js";
+import { createTweetLayout } from "./tweets.js";
 import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
   const marker = layoutHiddenAttribute;
   const style = document.createElement("style");
-  style.textContent = `${selectors.layoutHidden}{display:none!important}.x2-social-link{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}`;
+  style.textContent = `${selectors.layoutHidden}{display:none!important}.x2-social-link{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}${selectors.tweetTopbar}{display:flex;gap:8px;align-items:center}${selectors.tweetTopbar} button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:4px 8px}`;
   document.head.append(style);
   const hygiene = createHygiene();
   const directLinks = createDirectLinks(onDispose);
   const socialLinks = createSocialLinks(onDispose);
+  const tweets = createTweetLayout(onDispose);
   const hide = (element: HTMLElement) => element.setAttribute(marker, "");
   let frame: number | undefined;
   const scan = () => {
@@ -21,6 +23,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     hygiene(document, hide);
     directLinks(document);
     socialLinks(document);
+    tweets(document);
   };
   const schedule = () => {
     if (frame === undefined && !signal.aborted) frame = requestAnimationFrame(scan);
