@@ -227,8 +227,7 @@ export function createHttpClient({
             // The automatic fallback is restricted to idempotent GET/HEAD requests.
             const safeRead = method === "GET" || method === "HEAD";
             const networkFailure =
-              error instanceof TypeError ||
-              (error instanceof DOMException && error.name === "TimeoutError");
+              error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError");
             if (!safeRead || !networkFailure || controller.signal.aborted) throw error;
             response = await nativeFetch();
           }

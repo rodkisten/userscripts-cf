@@ -148,9 +148,15 @@ test("auto transport attempts GM first and falls back to fetch for a failed GET"
     },
   };
   const client = createHttpClient({ host });
-  assert.deepEqual(await (await client.request("/i/api/example", {
-    credentials: "include", cacheMode: "off",
-  })).json(), { ok: true });
+  assert.deepEqual(
+    await (
+      await client.request("/i/api/example", {
+        credentials: "include",
+        cacheMode: "off",
+      })
+    ).json(),
+    { ok: true },
+  );
   assert.equal(gmCalls, 1);
   assert.equal(fetchCalls, 1);
   client.dispose();
@@ -164,7 +170,10 @@ test("auto transport never replays failed POST mutations", async () => {
       queueMicrotask(() => options.onerror());
       return { abort() {} };
     },
-    fetch: async () => { nativeCalls++; return new Response("unexpected"); },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("unexpected");
+    },
   };
   const client = createHttpClient({ host });
   await assert.rejects(() => client.request("/i/api/write", { method: "POST" }), /GM request failed/);
@@ -181,7 +190,10 @@ test("explicit native fetch and absent GM use the existing transport contract", 
       gmCalls++;
       return gmResponse("from GM")(options);
     },
-    fetch: async () => { nativeCalls++; return new Response("from fetch"); },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("from fetch");
+    },
   };
   const client = createHttpClient({ host });
   assert.equal(await (await client.request("/i/api/read", { transport: "fetch" })).text(), "from fetch");
@@ -204,12 +216,20 @@ test("native HTTP error responses do not trigger fallback retries", async () => 
   const host = {
     location: { href: "https://x.com/home", origin: "https://x.com" },
     GM_xmlhttpRequest: (options) => {
-      queueMicrotask(() => options.onload({
-        status: 429, statusText: "Rate limited", response: new ArrayBuffer(0), responseHeaders: "",
-      }));
+      queueMicrotask(() =>
+        options.onload({
+          status: 429,
+          statusText: "Rate limited",
+          response: new ArrayBuffer(0),
+          responseHeaders: "",
+        }),
+      );
       return { abort() {} };
     },
-    fetch: async () => { nativeCalls++; return new Response("unexpected"); },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("unexpected");
+    },
   };
   const client = createHttpClient({ host });
   assert.equal((await client.request("/i/api/read")).status, 429);
