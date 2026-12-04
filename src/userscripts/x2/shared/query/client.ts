@@ -1,11 +1,11 @@
 import { InfiniteQueryObserver, QueryObserver, type QueryClient } from "@tanstack/query-core";
-import type { ScriptContext } from "@/core/runtime.js";
+import type { X2RuntimeContext } from "@/userscripts/x2/runtime-context.js";
 import { createAccountScope } from "@/userscripts/x2/shared/api/account-scope.js";
 
 /** Per-runtime cache partition. Never include session credentials in query keys. */
 let nextScope = 0;
 
-export function createX2Queries(ctx: ScriptContext) {
+export function createX2Queries(ctx: Pick<X2RuntimeContext, "id" | "query" | "signal" | "onDispose">) {
   const client = (ctx.query as { readonly client?: QueryClient } | undefined)?.client;
   if (!client) {
     throw new Error("X2 requires the Broto TanStack Query capability");

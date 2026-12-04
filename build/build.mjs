@@ -591,7 +591,7 @@ export function finalizePostBuildAudits(runtimeFeatureAudit, classAudit) {
   const invalidRoot = bundleEntries.some(([, stats]) => {
     const expectsReact = stats.featureDefines?.__ROD_FEATURE_REACT__ !== false;
     return expectsReact
-      ? stats.reactRootAudit?.roots !== 1 || stats.reactRootAudit?.owner !== "src/core/runtime-react.tsx"
+      ? stats.reactRootAudit?.roots !== 1 || stats.reactRootAudit?.owner !== "src/core/react-root-owner.ts"
       : stats.reactRootAudit?.roots !== 0 || stats.reactRootAudit?.owner !== null;
   });
   if (invalidRoot) {
