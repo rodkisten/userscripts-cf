@@ -1345,6 +1345,40 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 3500);
   }, []);
 
+  const handleExportBundle = () => {
+    try {
+      const now = new Date().toISOString();
+      const sections = ["INSPEKTOR DIAGNOSTIC BUNDLE v1", now];
+      const append = (name: string, value: unknown) => {
+        const body = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        sections.push(`========== BEGIN ${name} ==========\n${body ?? "Unavailable"}\n========== END ${name} ==========`);
+      };
+      append("SESSION", { diagnosticsData, connection, eventsPaused, lastContact: lastContact.current, retentionPerChannel: 600, note: "Retained captures only. May contain private page data." });
+      append("TRANSPORT METRICS", transportMetrics);
+      append("DOM SNAPSHOT", domDoc ? new XMLSerializer().serializeToString(domDoc) : "Unavailable");
+      append("NETWORK", networkEvents);
+      append("CONSOLE", consoleEvents);
+      append("RUNTIME EVENTS", runtimeEvents);
+      append("REMOTE SELECTION", remoteSelection);
+      for (const [id, file] of filesRef.current) {
+        const { content, ...metadata } = file;
+        append("FILE METADATA", metadata);
+        append(id === ROOT_ID ? "HTML SOURCE" : "ASSET SOURCE", id === activeIdRef.current && inspectorTab === "source" ? cmViewRef.current?.state.doc.toString() ?? fallbackTextareaRef.current?.value ?? content : content);
+      }
+      const url = URL.createObjectURL(new Blob([sections.join("\n\n"), "\n"], { type: "text/plain;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `inspektor-${now.replace(/[:.]/g, "-")}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      showToast("Bundle TXT exportado.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   const handleOpenLocalFile = async (e) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
@@ -1560,6 +1594,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={() => fileInputRef.current?.click()}>
             <FolderOpen size={15} /> <span>Abrir</span>
+          </WorkspaceButton>
+          <WorkspaceButton type="button" onClick={handleExportBundle} title="Exportar capturas e arquivos em TXT" aria-label="Exportar bundle TXT">
+            <Download size={15} /> <span>Bundle TXT</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleSaveFile}>
             <Download size={15} /> <span>Salvar</span>
