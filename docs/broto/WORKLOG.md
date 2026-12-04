@@ -76,6 +76,10 @@
 - Added compiler integration tests. Orb job 0737beda-1edd-45fe-b194-cb09a17063a8 passed at 00e72e8, exit 0, cleanup confirmed. Registry validation job 8c56b465-ca88-451d-9256-92c02f35b5b0 submitted.
 - No production migration or bundle reduction claimed.
 
+## 2026-12-04 — strict bundler foundation
+- Added opt-in Vite IIFE build targeting Safari 15 with inline dynamic imports and fail-closed output audit: exactly one JS chunk, no external imports/assets, configurable forbidden retained modules, rendered-byte inventory.
+- Registry full suite passed at ee739d0 (job 8c56b465-ca88-451d-9256-92c02f35b5b0). Added output audit unit tests; real pilot bundling, CSS embedding, lifecycle wiring and Safari execution pending. Legacy builds unchanged.
+
 ## Checklist
 
 - [x] Architecture specification and work log
