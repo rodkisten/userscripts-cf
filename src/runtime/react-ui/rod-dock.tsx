@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createTopLayer } from "@/runtime/react-ui/top-layer.js";
+import { findDockHost, createDockClient } from "@/runtime/dock-host.js";
 import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Button } from "@/runtime/react-ui/uai/button.js";
@@ -465,7 +466,7 @@ function DockView({ controller }: { controller: DockController }) {
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
   const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
-  const [devtoolsOpen, setDevtoolsOpen] = useState(false);
+  const [devtoolsOpen, setDevtoolsOpen] = useState(true);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
@@ -567,6 +568,52 @@ function DockView({ controller }: { controller: DockController }) {
           setOpen(next);
         }}
       >
+        <details
+          className="module"
+          open={devtoolsOpen}
+          onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}
+        >
+          <summary>
+            Logs · DevTools · Erros (
+            {diagnostics.length +
+              liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length}
+            )
+          </summary>
+          {devtoolsOpen && (
+            <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
+              <DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} />
+            </Suspense>
+          )}
+          <div className="actions">
+            <Button
+              variant="outline"
+              type="button"
+              className="btn"
+              onClick={() => {
+                const blob = new Blob([getDiagnostics()?.export() ?? JSON.stringify(diagnostics, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = "rod-script-diagnostics.json";
+                anchor.click();
+                queueMicrotask(() => URL.revokeObjectURL(url));
+              }}
+            >
+              Exportar JSON
+            </Button>
+          </div>
+
+          {!devtoolsOpen &&
+            diagnostics.slice(0, 0).map((item, index) => (
+              <details className="diagnostic-item" key={index}>
+                <summary>{item.message}</summary>
+                <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
+              </details>
+            ))}
+        </details>
+
         <Button
           variant="outline"
           type="button"
@@ -579,7 +626,7 @@ function DockView({ controller }: { controller: DockController }) {
           Preferências
         </Button>
 
-        <details className="module" open>
+        <details className="module">
           <summary>Scripts ({scripts.length})</summary>
           <DockSearch
             placeholder="Buscar script..."
@@ -710,37 +757,7 @@ function DockView({ controller }: { controller: DockController }) {
           </details>
         ))}
 
-        <details className="module" open={devtoolsOpen} onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}>
-          <summary>DevTools · Erros ({diagnostics.length + liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length})</summary>
-          {devtoolsOpen && <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}><DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} /></Suspense>}
-          <div className="actions">
-            <Button
-              variant="outline"
-              type="button"
-              className="btn"
-              onClick={() => {
-                const blob = new Blob([getDiagnostics()?.export() ?? JSON.stringify(diagnostics, null, 2)], {
-                  type: "application/json",
-                });
-                const url = URL.createObjectURL(blob);
-                const anchor = document.createElement("a");
-                anchor.href = url;
-                anchor.download = "rod-script-diagnostics.json";
-                anchor.click();
-                queueMicrotask(() => URL.revokeObjectURL(url));
-              }}
-            >
-              Exportar JSON
-            </Button>
-          </div>
 
-          {!devtoolsOpen && diagnostics.slice(0, 0).map((item, index) => (
-            <details className="diagnostic-item" key={index}>
-              <summary>{item.message}</summary>
-              <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
-            </details>
-          ))}
-        </details>
       </DockPanel>
 
       <DockPanel
@@ -808,46 +825,19 @@ export function installRodDock({
   ) => { update: (component: ReactElement) => void; dispose: () => void };
 }) {
   const owned = gmMenu.__rodDockInstance;
-  if (owned?.host.isConnected) {
-    owned.setModules(modules);
-    owned.setScripts(scripts);
-    owned.ensure();
-    return owned;
+  // A document-level host is shared by all targets, including separate realms.
+  // A joining runtime must never replace the owner's registry or dispose its UI.
+  const existing = findDockHost(document, owned?.host);
+  if (existing) {
+    const proxy = createDockClient(document, existing);
+    proxy.setModules(modules);
+    proxy.ensure();
+    return proxy;
   }
   if (owned) {
     owned.dispose();
   } else {
     gmMenu.__rodDockCleanup?.();
-  }
-
-  // A separate userscript execution world may already own the document-level Dock.
-  // Never race it by tearing its host down and mounting a second launcher.
-  const foreign = document.querySelector<HTMLElement>("[data-rod-dock]");
-  if (foreign?.isConnected) {
-    const proxy: InstalledDock = {
-      host: foreign,
-      setModules(next) {
-        for (const module of next) {
-          document.dispatchEvent(
-            new CustomEvent("rod-dock:registry", { detail: { type: "register", module } }),
-          );
-        }
-      },
-      setScripts() {},
-      open() {
-        foreign.dispatchEvent(new Event("rod-dock:open"));
-      },
-      close() {
-        foreign.dispatchEvent(new Event("rod-dock:close"));
-      },
-      ensure() {
-        foreign.dispatchEvent(new Event("rod-dock:ensure"));
-      },
-      dispose() {},
-    };
-    proxy.setModules(modules);
-    proxy.ensure();
-    return proxy;
   }
 
   const host = document.createElement("div");

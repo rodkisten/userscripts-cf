@@ -37,6 +37,7 @@ import { matchURL } from "../src/core/match.ts";
 import { pageBridge, install } from "./bridge.js";
 import { installSandbox } from "./contexts.js";
 import { bundleRuntime } from "./bundle-runtime.mjs";
+import { dockWorld } from "./dock-world.mjs";
 import { createVendorPlan, publishVendors } from "./vendor.mjs";
 import { diagnosticPrelude } from "./diagnostics.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
@@ -255,6 +256,7 @@ export async function compileTarget(target, context) {
       : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
+  const dockOwnerWorld = dockWorld(target.definitions);
   let embeddedVendors = [];
   const worldInstallers = await Promise.all(
     ["sandbox", "page"].map(async (world) => {
@@ -274,7 +276,8 @@ export async function compileTarget(target, context) {
             })
           : undefined;
       const runtime = await bundleRuntime(root, selected, {
-        dock: (target.id === "standalone" || target.id === "rod-dock") && world === "sandbox",
+        dock: world === dockOwnerWorld,
+        fullRuntime: (target.id === "standalone" || target.id === "rod-dock") && world === dockOwnerWorld,
         release: { id: target.id, version: target.version, manifestURL: `${baseURL}/manifest.json` },
         catalog,
         world,

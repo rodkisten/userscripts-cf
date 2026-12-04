@@ -27,6 +27,8 @@ flowchart TD
     H --> J
     I --> J
     R["One runtime-owned React root"] --> F
+    A --> Z["Claim or reuse document Dock host"]
+    Z --> N
     J --> K["Runtime teardown: destroy shared toaster, clear portals, unmount root"]
 ```
 
@@ -105,7 +107,7 @@ build/build.mjs → instalável .user.js + .js legível
 
 A entrada de cada script exporta um módulo com `init(ctx)`. `createRuntime(definitions, bridge, host)` cria o roteador e expõe `{ ready, navigate, active, dispose }`. Há dois mundos de execução, `sandbox` e `page`, empacotados separadamente quando necessário. O build envolve os bundles nos instaladores correspondentes; não se deve presumir que APIs, permissões e objetos globais atravessam os mundos sem bridge.
 
-O `standalone` inclui todos os scripts e instala o Dock no sandbox. Cada instalável individual inclui apenas a definição selecionada. O target `unified` agrega os scripts com `unified !== false`. As permissões Tampermonkey `@grant`, `@require` e `@connect` são agregadas por target. Regras `exclude` por módulo permanecem no roteador; um `@exclude` global em um instalável com vários módulos poderia bloquear módulos válidos.
+O `standalone` inclui todos os scripts. Todo instalável (individual, unified ou standalone) inclui o Rod Dock em exatamente um mundo: sandbox quando disponível, page caso contrário. O marcador DOM `data-rod-dock` permite reutilizar o host existente entre sandboxes; somente o runtime proprietário desmonta seu portal. Cada instalável individual inclui apenas a definição selecionada. O target `unified` agrega os scripts com `unified !== false`. As permissões Tampermonkey `@grant`, `@require` e `@connect` são agregadas por target. Regras `exclude` por módulo permanecem no roteador; um `@exclude` global em um instalável com vários módulos poderia bloquear módulos válidos.
 
 ## 2. Ciclo de vida
 

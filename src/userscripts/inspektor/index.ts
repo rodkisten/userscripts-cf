@@ -11,6 +11,7 @@ import {
 } from "@/shared/inspector/protocol";
 import { renderInspektor, inspektorStyles } from "@/userscripts/inspektor/InspektorPanel.js";
 import { observePageConsole } from "@/runtime/console-observer.js";
+import { captureSemanticDomSource } from "@/runtime/dom-source-snapshot.js";
 import { observePageFetch, observePageXHR } from "@/runtime/network-interceptors.js";
 import { readRuntimeDiagnostic, RUNTIME_DIAGNOSTIC_EVENT } from "@/runtime/diagnostic-events.js";
 import type { ReactElement } from "react";
@@ -385,29 +386,7 @@ function setupInspector(ctx: InspectorContext, panel: InspectorPanelLifecycle) {
       enqueue("events", entry);
     }) as EventListener);
 
-    const captureSource = () => {
-      const root = document.documentElement.cloneNode(true) as Element;
-      root
-        .querySelectorAll(
-          "script, input, textarea, [data-userscripts-cf-ui], [data-userscripts-cf-shadow], [data-rod-inspektor-launcher]",
-        )
-        .forEach((node) => node.remove());
-      for (const node of [root, ...Array.from(root.querySelectorAll("*"))]) {
-        for (const attr of Array.from(node.attributes)) {
-          if (
-            SECRET.test(attr.name) ||
-            /^on/i.test(attr.name) ||
-            /^(value|srcdoc|data-rod-node-id)$/i.test(attr.name)
-          ) {
-            node.removeAttribute(attr.name);
-          }
-        }
-      }
-      return (
-        (document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "") +
-        root.outerHTML
-      ).slice(0, 500000);
-    };
+    const captureSource = () => captureSemanticDomSource(document, SECRET);
 
     const snapshot = () =>
       send({

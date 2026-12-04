@@ -43,7 +43,13 @@ export function createX2Queries(ctx: Pick<X2RuntimeContext, "id" | "query" | "si
       return new QueryObserver<T>(client, options(operation, input, read));
     },
     fetch<T>(operation: string, input: Record<string, unknown>, read: (signal: AbortSignal) => Promise<T>) {
-      return client.fetchQuery(options(operation, input, read));
+      account.assert();
+      ctx.signal.throwIfAborted();
+      return client.fetchQuery(options(operation, input, read)).then((result) => {
+        account.assert();
+        ctx.signal.throwIfAborted();
+        return result;
+      });
     },
     infinite<T>(
       operation: string,
@@ -55,6 +61,7 @@ export function createX2Queries(ctx: Pick<X2RuntimeContext, "id" | "query" | "si
         initialPageParam: null as string | null,
         queryFn: async ({ pageParam, signal }) => {
           account.assert();
+          ctx.signal.throwIfAborted();
           const result = await read(pageParam, AbortSignal.any([signal, ctx.signal]));
           account.assert();
           return result;

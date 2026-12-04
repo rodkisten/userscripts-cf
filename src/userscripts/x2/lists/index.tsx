@@ -26,6 +26,10 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const preferences = createListPreferences(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
+  const syncTheme = (host: HTMLElement) => {
+    const nativeTheme = document.documentElement.getAttribute("data-theme");
+    host.dataset.x2Theme = nativeTheme === "light" ? "light" : nativeTheme === "dim" ? "dim" : "dark";
+  };
   let fallbackEnabled = false;
   let fallbackRevision = 0;
   const fallbackListeners = new Set<() => void>();
@@ -42,8 +46,18 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   };
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
+  function accountListsPath() {
+    const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
+    const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+    return match ? "/" + match[1] + "/lists" : null;
+  }
+
   function rememberVisibleLists() {
     if (!fallbackEnabled || ctx.signal.aborted) {
+      return;
+    }
+    const ownPath = accountListsPath();
+    if (!ownPath || location.pathname.replace(/\/$/, "").toLowerCase() !== ownPath.toLowerCase()) {
       return;
     }
     let changed = false;
@@ -67,14 +81,6 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       }
       if (fallback.get(id)?.name !== label) {
         fallback.set(id, { id, name: label });
-        changed = true;
-      }
-    }
-    const current = listFromHref(location.href, location.origin);
-    if (current && !fallback.has(current)) {
-      const title = document.querySelector<HTMLElement>(selectors.listTitle)?.textContent?.trim();
-      if (title && title.length < 90 && !/^\d+$/.test(title)) {
-        fallback.set(current, { id: current, name: title });
         changed = true;
       }
     }
@@ -109,7 +115,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const refreshLists = () => observer.refetch({ cancelRefetch: true }).then(() => undefined);
 
   ui.mount(
-    (portal) => (
+    () => (
       <X2Panel
         state={state}
         http={http}
@@ -117,7 +123,6 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
         journal={journal}
         budget={budget}
         signal={ctx.signal}
-        portal={portal}
         listsObserver={observer}
         fallbackLists={fallbackLists}
         subscribeFallback={subscribeFallback}
@@ -127,12 +132,21 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
         preferences={preferences}
         onRefresh={refreshLists}
         onNativeLists={() => {
+          const path = accountListsPath();
+          if (!path) {
+            state.patch({ error: "Não foi possível identificar o perfil da conta para abrir /:user/lists." });
+            return;
+          }
           state.patch({ open: false });
-          location.assign("/i/lists");
+          location.assign(path);
         }}
       />
     ),
-    { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" } },
+    {
+      styles: [css],
+      attributes: { "data-x2-root": "panel", "data-x2-position": "floating" },
+      updateHost: syncTheme,
+    },
   );
 
   ui.mount(<X2Trigger state={state} />, {
@@ -143,6 +157,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       document.querySelector(selectors.navigation) ||
       document.body,
     updateHost: (host, target) => {
+      syncTheme(host);
       const position = target === document.body ? "floating" : "navigation";
       if (host.dataset.x2Position !== position) {
         host.dataset.x2Position = position;
@@ -153,6 +168,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     styles: [css],
     attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",
+    updateHost: syncTheme,
     target: () => {
       const node = document.querySelector(selectors.profileName);
       return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;

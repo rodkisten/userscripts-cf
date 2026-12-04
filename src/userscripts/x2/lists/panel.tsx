@@ -5,7 +5,6 @@ import { useX2Query } from "@/userscripts/x2/shared/query/react.js";
 import type { X2Queries } from "@/userscripts/x2/shared/query/client.js";
 import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { type ListJournal, type JournalEntry } from "@/userscripts/x2/lists/journal.js";
-import * as Dialog from "@radix-ui/react-dialog";
 import { ListPlus, X, ExternalLink, CheckCircle2 } from "lucide-react";
 import type { X2State } from "@/userscripts/x2/lists/store.js";
 import type { X2Http } from "@/userscripts/x2/lists/api.js";
@@ -30,7 +29,6 @@ interface Props {
   budget: WriteBudget;
   journal: ListJournal;
   signal: AbortSignal;
-  portal: ShadowRoot;
   listsObserver: QueryObserver<X2List[]>;
   queries: X2Queries;
   operations: ReturnType<typeof createOperationQueries>;
@@ -49,7 +47,6 @@ export function X2Panel({
   budget,
   journal,
   signal,
-  portal,
   listsObserver,
   queries,
   operations,
@@ -63,6 +60,22 @@ export function X2Panel({
   // RuntimeProvider owns subscription and disposal. No X2-specific store subscriber bridge.
   useRuntime("x2");
   const current = state.get();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (current.open && !dialog.open) {
+      try {
+        dialog.showModal();
+      } catch (error) {
+        state.patch({ open: false, error: "Falha ao abrir o painel: " + String(error) });
+      }
+    } else if (!current.open && dialog.open) {
+      dialog.close();
+    }
+  }, [current.open, state]);
   const query = useX2Query(listsObserver);
   useSyncExternalStore(subscribeFallback, getFallbackSnapshot, getFallbackSnapshot);
   const listsSource = query.isError ? "dom" : "api";
@@ -329,35 +342,65 @@ export function X2Panel({
     }
   }
   return (
-    <Dialog.Root open={current.open} onOpenChange={(open) => state.patch({ open, error: "", message: "" })}>
-      <Dialog.Portal container={portal}>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content className={styles.panel} aria-describedby="x2-help">
-          <div className={styles.head}>
-            <Dialog.Title className={styles.title}>Listas</Dialog.Title>
-            <Dialog.Close className={styles.button} aria-label="Fechar">
-              <X size={16} />
-            </Dialog.Close>
-          </div>
-          <Dialog.Description id="x2-help" className={styles.muted}>
+    <dialog
+      ref={dialogRef}
+      className={styles.panel}
+      aria-labelledby="x2-title"
+      aria-describedby="x2-help"
+      onClose={() => state.patch({ open: false, error: "", message: "" })}
+      onCancel={(event) => {
+        event.preventDefault();
+        state.patch({ open: false, error: "", message: "" });
+      }}
+      onPointerDown={(event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (
+          event.target === event.currentTarget &&
+          (event.clientY < bounds.top ||
+            event.clientY > bounds.bottom ||
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right)
+        ) {
+          state.patch({ open: false, error: "", message: "" });
+        }
+      }}
+    >
+      <div className={styles.sheetHandle} aria-hidden="true" />
+      <div className={styles.head}>
+        <h2 id="x2-title" className={styles.title}>
+          Listas
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Fechar"
+          onClick={() => state.patch({ open: false, error: "", message: "" })}
+        >
+          <X size={18} />
+        </Button>
+      </div>
+      <p id="x2-help" className={styles.muted}>
             {query.isPending
               ? "Carregando listas da sua conta…"
               : `${accountLists.length} listas · ${listsSource === "api" ? "API do X" : "Fallback DOM (parcial)"}`}
-          </Dialog.Description>
+      </p>
           {query.error && (
             <p role="alert" className={styles.error}>
               {String(query.error)}
             </p>
           )}
-          <RateLimitPanel
-            budget={budget}
-            open={current.open}
-            busy={current.busy}
-            paused={paused}
-            progress={progress}
-            signal={signal}
-            revision={budgetRevision}
-          />
+          <details className={styles.budgetDisclosure}>
+            <summary>Limites de operações e fila {current.busy ? "· " + (progress || "em andamento") : ""}</summary>
+            <RateLimitPanel
+              budget={budget}
+              open={current.open}
+              busy={current.busy}
+              paused={paused}
+              progress={progress}
+              signal={signal}
+              revision={budgetRevision}
+            />
+          </details>
           <div className={styles.actions}>
             <Button type="button" disabled={query.isFetching} onClick={() => void onRefresh()}>
               Atualizar listas
@@ -689,8 +732,6 @@ export function X2Panel({
               reposts={reposts}
             />
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    </dialog>
   );
 }

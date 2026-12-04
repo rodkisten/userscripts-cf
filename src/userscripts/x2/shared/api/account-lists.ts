@@ -15,7 +15,9 @@ export function parseAccountLists(raw: unknown) {
       continue;
     }
     if (Array.isArray(value)) {
-      stack.push(...value);
+      for (const entry of value) {
+        stack.push(entry);
+      }
       continue;
     }
     const row = value as Record<string, unknown>;
@@ -52,24 +54,35 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     url.searchParams.set("variables", JSON.stringify({ count: 100, ...(cursor ? { cursor } : {}) }));
     url.searchParams.set("features", JSON.stringify(features));
     const response = await http.request(url, {
+      method: "GET",
       signal,
       credentials: "include",
-      transport: "fetch",
       cacheMode: "off",
       timeoutMs: 15000,
       headers: xSessionHeaders(csrf),
     });
     const raw = await response.json().catch(() => null);
     const error = graphqlError(raw);
-    if (!response.ok || error || !raw || typeof raw !== "object" || !("data" in raw)) {
+    if (
+      !response.ok ||
+      error ||
+      !raw ||
+      typeof raw !== "object" ||
+      !("data" in raw) ||
+      !raw.data ||
+      typeof raw.data !== "object"
+    ) {
       throw new Error(error || "Listas do X: HTTP " + response.status);
     }
     for (const list of parseAccountLists(raw)) {
       lists.set(list.id, list);
     }
     const next = findCursor(raw) ?? "";
-    if (!next || seen.has(next)) {
+    if (!next) {
       return [...lists.values()];
+    }
+    if (seen.has(next)) {
+      throw new Error("Paginação de listas retornou um cursor repetido.");
     }
     seen.add(next);
     cursor = next;

@@ -129,3 +129,110 @@ test("DOM engine emits bounded, deduplicated diagnostics for missing selectors",
   ]);
   dom.dispose();
 });
+
+test("auto transport attempts GM first and falls back to fetch for a failed GET", async () => {
+  let gmCalls = 0;
+  let fetchCalls = 0;
+  const host = {
+    location: { href: "https://x.com/home", origin: "https://x.com" },
+    GM_xmlhttpRequest: (options) => {
+      gmCalls++;
+      queueMicrotask(() => options.onerror());
+      return { abort() {} };
+    },
+    fetch: async (_url, options) => {
+      fetchCalls++;
+      assert.equal(options.credentials, "include");
+      assert.equal(options.cache, "no-store");
+      return new Response('{"ok":true}', { status: 200 });
+    },
+  };
+  const client = createHttpClient({ host });
+  assert.deepEqual(
+    await (
+      await client.request("/i/api/example", {
+        credentials: "include",
+        cacheMode: "off",
+      })
+    ).json(),
+    { ok: true },
+  );
+  assert.equal(gmCalls, 1);
+  assert.equal(fetchCalls, 1);
+  client.dispose();
+});
+
+test("auto transport never replays failed POST mutations", async () => {
+  let nativeCalls = 0;
+  const host = {
+    location: { href: "https://x.com/home", origin: "https://x.com" },
+    GM_xmlhttpRequest: (options) => {
+      queueMicrotask(() => options.onerror());
+      return { abort() {} };
+    },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("unexpected");
+    },
+  };
+  const client = createHttpClient({ host });
+  await assert.rejects(() => client.request("/i/api/write", { method: "POST" }), /GM request failed/);
+  assert.equal(nativeCalls, 0);
+  client.dispose();
+});
+
+test("explicit native fetch and absent GM use the existing transport contract", async () => {
+  let gmCalls = 0;
+  let nativeCalls = 0;
+  const host = {
+    location: { href: "https://x.com/home", origin: "https://x.com" },
+    GM_xmlhttpRequest: (options) => {
+      gmCalls++;
+      return gmResponse("from GM")(options);
+    },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("from fetch");
+    },
+  };
+  const client = createHttpClient({ host });
+  assert.equal(await (await client.request("/i/api/read", { transport: "fetch" })).text(), "from fetch");
+  assert.equal(gmCalls, 0);
+  assert.equal(nativeCalls, 1);
+  client.dispose();
+
+  const noGm = createHttpClient({
+    host: {
+      location: { href: "https://x.com/home", origin: "https://x.com" },
+      fetch: async () => new Response("native POST", { status: 200 }),
+    },
+  });
+  assert.equal(await (await noGm.request("/i/api/write", { method: "POST" })).text(), "native POST");
+  noGm.dispose();
+});
+
+test("native HTTP error responses do not trigger fallback retries", async () => {
+  let nativeCalls = 0;
+  const host = {
+    location: { href: "https://x.com/home", origin: "https://x.com" },
+    GM_xmlhttpRequest: (options) => {
+      queueMicrotask(() =>
+        options.onload({
+          status: 429,
+          statusText: "Rate limited",
+          response: new ArrayBuffer(0),
+          responseHeaders: "",
+        }),
+      );
+      return { abort() {} };
+    },
+    fetch: async () => {
+      nativeCalls++;
+      return new Response("unexpected");
+    },
+  };
+  const client = createHttpClient({ host });
+  assert.equal((await client.request("/i/api/read")).status, 429);
+  assert.equal(nativeCalls, 0);
+  client.dispose();
+});

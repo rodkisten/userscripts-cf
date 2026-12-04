@@ -8,7 +8,7 @@
  * 2. Injeta `define` flags (`__ROD_FEATURE_*__`) e shims virtuais para permitir que o
  *    tree-shaking do Rolldown/Vite elimine subsistemas não utilizados (storage, menu, toaster).
  * 3. Audita em tempo de transformação todas as chamadas `createRoot` / `hydrateRoot` para
- *    garantir que apenas `src/core/react-root-owner.ts` instancie React roots.
+ *    garantir que apenas `src/core/runtime-react.tsx` instancie React roots.
  * 4. Controla a concorrência de builds Vite/Rolldown para evitar saturação de CPU/memória.
  */
 
@@ -170,7 +170,11 @@ function needsReactRuntime(options) {
   const used = new Set(options.features || []);
   const paths = new Set(options.paths || []);
   const fullRuntime = Boolean(
-    options.dynamic || options.dock || !Array.isArray(options.features) || !Array.isArray(options.paths),
+    options.dynamic ||
+    options.dock ||
+    options.fullRuntime ||
+    !Array.isArray(options.features) ||
+    !Array.isArray(options.paths),
   );
   if (fullRuntime) return true;
   if (used.has("menu") || used.has("toaster") || used.has("toast")) return true;
@@ -201,13 +205,13 @@ function buildVirtualEntryCode(root, definitions, options) {
   }
 
   const dockImport = options.dock
-    ? `import { installRodDock } from ${JSON.stringify(path.join(root, "src/runtime/react-ui/rod-dock.tsx"))};`
+    ? `import { installRodDock } from ${JSON.stringify(path.join(root, "src/runtime/react-ui/rod-dock.tsx"))};\n       import { collectDockModules } from ${JSON.stringify(path.join(root, "src/runtime/dock-host.ts"))};`
     : "";
 
   const previewNumber = Number(process.env.PR_NUMBER || process.env.GITHUB_PR_NUMBER);
   const dockLabel = Number.isSafeInteger(previewNumber) && previewNumber > 0 ? String(previewNumber) : "R";
   const dockBoot = options.dock
-    ? `const dock = installRodDock({ modules: [], scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
+    ? `const dock = installRodDock({ modules: pendingDockModules(), scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
        const disposeRuntime = api.dispose.bind(api);
        api.dispose = async () => { dock.dispose(); await disposeRuntime(); };`
     : "";
@@ -220,7 +224,14 @@ function buildVirtualEntryCode(root, definitions, options) {
     ${dockImport}
     import {createRuntime} from ${runtimeImport};
     export function boot(bridge) {
-      const api = createRuntime([${entries.join(",")}], bridge, window, ${JSON.stringify(options.release || null)});
+      ${options.dock ? "const pendingDockModules = collectDockModules(document);" : ""}
+      let api;
+      try {
+        api = createRuntime([${entries.join(",")}], bridge, window, ${JSON.stringify(options.release || null)});
+      } catch (error) {
+        ${options.dock ? "pendingDockModules();" : ""}
+        throw error;
+      }
       ${dockBoot}
       return api;
     }
@@ -233,9 +244,12 @@ function buildVirtualEntryCode(root, definitions, options) {
  */
 function resolveFeatureDefines(options) {
   // Um acesso dinâmico `ctx[key]` exige preservar todo o runtime. O instalador
-  // standalone também preserva o Dock global e suporte a clipboard.
+  // O Dock exige React, mas não torna todas as outras capabilities obrigatórias.
+  // Standalone e o host dedicado preservam o runtime completo.
   const used = new Set(options.features || []);
-  const fullRuntime = Boolean(options.dynamic || options.dock || !Array.isArray(options.features));
+  const fullRuntime = Boolean(
+    options.dynamic || (options.fullRuntime ?? options.dock) || !Array.isArray(options.features),
+  );
   const enabled = (feature) => fullRuntime || used.has(feature);
 
   const clipboard = enabled("clipboard");
@@ -302,11 +316,11 @@ function validateSingleChunkOutput(output) {
 
 /**
  * Valida a invariante arquitetural de React roots:
- * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/react-root-owner.ts`.
+ * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/runtime-react.tsx`.
  * - Mundos Vanilla não podem reter nenhum root nem importar `runtime-react.tsx`.
  */
 function validateAndAuditReactRoots(rootCallsites, chunkModules, expectReact) {
-  const EXPECTED_OWNER = "src/core/react-root-owner.ts";
+  const EXPECTED_OWNER = "src/core/runtime-react.tsx";
   const runtimeOwnerCalls = [];
   const unexpectedRootCalls = [];
 

@@ -8,6 +8,7 @@ const runtime = [
   "runtime-clipboard",
   "runtime-dom-http",
   "runtime-diagnostics",
+  "runtime-dock",
   "runtime-gm-storage",
   "runtime-network-interceptors",
   "runtime-portal-registry",
