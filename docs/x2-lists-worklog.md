@@ -4,8 +4,6 @@
 
 The five checked-in X DOM fixtures are each truncated near 500 KB in stylesheet content and contain no `<body>`. This was verified by GitHub Actions run 47235739475. They cannot be used as authoritative selectors until recaptured. Inspektor's semantic serializer now removes scripts/styles before size limiting, retaining navigation/test IDs and indicating partial snapshots. The migration includes a native scrolling bottom sheet, X-driven light/dim/dark colors, route `/:user/lists` resolved from the existing account selector, compact navigation and collapsed write quota. The runtime's shared HTTP transport honors GM-first with read-only native fallback (no ambiguous mutation retry), and X2 no longer forces fetch for account or membership reads. No live Safari interaction or authenticated API success confirmed. Existing missing ListsManagementPageTimeline ID still needs verified request/response evidence; do not invent operation IDs or mark list capture as complete. CI typecheck passed in prior run, scoped lint and latest build still require verification.
 
-
-
 ## 2026-12-03 — baseline and first block
 
 Stacked on PR #166 (19e29dbe10bf93cf0b623a2cda7dcabaf8fcffd4). Preserve Broto and one operation per file. Do not remove legacy features before verified parity.
