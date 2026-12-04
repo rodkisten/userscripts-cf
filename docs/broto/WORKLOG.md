@@ -103,7 +103,7 @@
 - CLI foundation verified by full runner job edfda7c3-8127-420d-baa5-2ed971e7b8c0 at 50a7e1a: exit 0, cleanup confirmed (CLI itself was not exercised at that revision).
 - Added native same-origin HTTP (no grants, no redirect following, abortable pending fetch) and manager-owned GM storage (modern/legacy get, set, delete; explicit grants; no page-storage fallback). Both independent of the legacy runtime.
 - Registered isolated factories and added runtime tests for cancellation, URL boundary, missing GM APIs and preservation of falsy values; CLI integration test builds a separate I/O fixture and checks metadata/module isolation.
-- This is not a security sandbox for arbitrary script code. Cross-origin GM HTTP, streaming body cancellation after headers, browser-manager execution, and production migration remain follow-ups. New tests pending runner verification.
+- This is not a security sandbox for arbitrary script code. Cross-origin GM HTTP, streaming body cancellation after headers, browser-manager execution, and production migration remain follow-ups. Runner job 6b04afb8-3e15-4d7c-8c2c-8770e49ae5a4 at f4c0343 passed full typecheck, build, unit and lab: 318 tests / 30 files, 46 legacy artifacts, exit 0, cleanup confirmed (118.4s). I/O CLI artifact: 7834 bytes / 2334 gzip / 2013 Brotli, six retained modules. DOM-only artifact unchanged at 5702 / 1802 / 1568 bytes.
 
 ## Checklist
 
