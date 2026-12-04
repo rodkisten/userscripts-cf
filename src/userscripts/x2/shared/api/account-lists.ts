@@ -15,7 +15,9 @@ export function parseAccountLists(raw: unknown) {
       continue;
     }
     if (Array.isArray(value)) {
-      stack.push(...value);
+      for (const entry of value) {
+        stack.push(entry);
+      }
       continue;
     }
     const row = value as Record<string, unknown>;
@@ -61,7 +63,7 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     });
     const raw = await response.json().catch(() => null);
     const error = graphqlError(raw);
-    if (!response.ok || error || !raw || typeof raw !== "object" || !("data" in raw)) {
+    if (!response.ok || error || !raw || typeof raw !== "object" || !("data" in raw) || !raw.data || typeof raw.data !== "object") {
       throw new Error(error || "Listas do X: HTTP " + response.status);
     }
     for (const list of parseAccountLists(raw)) {
