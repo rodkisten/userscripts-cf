@@ -54,7 +54,6 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     const response = await http.request(url, {
       signal,
       credentials: "include",
-      transport: "fetch",
       cacheMode: "off",
       timeoutMs: 15000,
       headers: xSessionHeaders(csrf),

@@ -14,8 +14,8 @@ export function X2Trigger({ state, profile = false }: { state: X2State; profile?
       onClick={() => state.patch({ open: true })}
       aria-label={profile ? "Adicionar usuário a uma lista" : "Abrir listas X2"}
     >
-      {profile ? <ListPlus size={17} /> : <List size={17} />}
-      {profile ? "Adicionar à lista" : "Listas X2"}
+      {profile ? <ListPlus size={20} /> : <List size={20} />}
+      <span className={styles.triggerLabel}>{profile ? "Adicionar à lista" : "Listas X2"}</span>
     </Button>
   );
 }

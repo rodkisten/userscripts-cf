@@ -1,19 +1,33 @@
 :host {
-  color-scheme: light dark;
-  --x-bg: light-dark(#fff, #000);
-  --x-fg: light-dark(#0f1419, #e7e9ea);
-  --x-muted: light-dark(#536471, #71767b);
-  --x-border: light-dark(#eff3f4, #2f3336);
+  color-scheme: dark;
+  --x-bg: #000;
+  --x-fg: #e7e9ea;
+  --x-muted: #71767b;
+  --x-border: #2f3336;
   font:
     15px/1.33 TwitterChirp, system-ui,
     -apple-system,
     sans-serif;
 }
+:host([data-x2-theme="light"]) {
+  color-scheme: light;
+  --x-bg: #fff;
+  --x-fg: #0f1419;
+  --x-muted: #536471;
+  --x-border: #eff3f4;
+}
+:host([data-x2-theme="dim"]) {
+  color-scheme: dark;
+  --x-bg: #15202b;
+  --x-fg: #f7f9f9;
+  --x-muted: #8b98a5;
+  --x-border: #38444d;
+}
 :host([data-x2-position="floating"]) {
   position: fixed;
   bottom: max(74px, env(safe-area-inset-bottom));
   right: 14px;
-  z-index: 2147483646;
+  z-index: 2147483647;
 }
 :host([data-x2-position="navigation"]) {
   display: block;
@@ -44,6 +58,17 @@
   font-weight: 650;
   white-space: nowrap;
 }
+:host([data-x2-position="navigation"]) .trigger {
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--x-fg);
+}
+:host([data-x2-position="navigation"]) .triggerLabel {
+  display: none;
+}
 .trigger:focus-visible,
 .button:focus-visible,
 .input:focus-visible {
@@ -52,20 +77,53 @@
 }
 .panel {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(430px, calc(100vw - 24px));
-  max-height: min(80dvh, 680px);
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+  min-height: 35dvh;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 18px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
   border: 1px solid var(--x-border);
-  border-radius: 20px;
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
   box-sizing: border-box;
   background: var(--x-bg);
   color: var(--x-fg);
-  box-shadow: 0 25px 100px #000b;
+  box-shadow: 0 -12px 80px #0008;
   z-index: 2147483647;
+}
+.panel::backdrop {
+  background: #000b;
+}
+.sheetHandle {
+  width: 38px;
+  height: 5px;
+  margin: 0 auto 14px;
+  background: var(--x-muted);
+  border-radius: 100px;
+}
+.budgetDisclosure {
+  margin: 8px 0;
+  border: 1px solid var(--x-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.budgetDisclosure summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--x-muted);
+  touch-action: manipulation;
+}
+.budgetDisclosure .budgetPanel {
+  border: 0;
+  padding: 8px 0;
+  margin: 0;
 }
 .overlay {
   position: fixed;

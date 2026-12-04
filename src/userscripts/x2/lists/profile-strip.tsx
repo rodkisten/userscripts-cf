@@ -60,6 +60,8 @@ function Memberships({
   const [filter, setFilter] = useState("");
   const items = result.data?.items ?? [];
   const visible = items.filter((item) => item.name.toLowerCase().includes(filter.toLowerCase()));
+  // No empty/error card injected into the X profile; the global picker remains available.
+  if (!items.length) return null;
   return (
     <section aria-label={"Listas de @" + handle} className={styles.profileStrip}>
       <div className={styles.itemRow}>

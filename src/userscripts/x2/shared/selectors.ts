@@ -5,6 +5,7 @@ export const selectors = {
   autoText: "[dir='auto']",
   listTitle: "[data-testid='primaryColumn'] h2",
   homeLink: "[data-testid='AppTabBar_Home_Link']",
+  currentAccountLinks: 'a[data-testid="AppTabBar_Profile_Link"],a[data-testid="SideNav_AccountSwitcher_Button"]',
   nav: "nav",
   navigation: "nav[role='navigation']",
   profileName: "[data-testid='primaryColumn'] [data-testid='UserName']",

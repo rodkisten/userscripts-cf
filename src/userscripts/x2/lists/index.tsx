@@ -25,6 +25,10 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const preferences = createListPreferences(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
+  const syncTheme = (host: HTMLElement) => {
+    const nativeTheme = document.documentElement.getAttribute("data-theme");
+    host.dataset.x2Theme = nativeTheme === "light" ? "light" : nativeTheme === "dim" ? "dim" : "dark";
+  };
   let fallbackEnabled = false;
   let fallbackRevision = 0;
   const fallbackListeners = new Set<() => void>();
@@ -108,7 +112,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
   const refreshLists = () => observer.refetch({ cancelRefetch: true }).then(() => undefined);
 
   ui.mount(
-    (portal) => (
+    () => (
       <X2Panel
         state={state}
         http={http}
@@ -116,7 +120,6 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         journal={journal}
         budget={budget}
         signal={ctx.signal}
-        portal={portal}
         listsObserver={observer}
         fallbackLists={fallbackLists}
         subscribeFallback={subscribeFallback}
@@ -126,12 +129,18 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
         preferences={preferences}
         onRefresh={refreshLists}
         onNativeLists={() => {
+          const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
+          const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
+          if (!match) {
+            state.patch({ error: "Não foi possível identificar o perfil da conta para abrir /:user/lists." });
+            return;
+          }
           state.patch({ open: false });
-          location.assign("/i/lists");
+          location.assign("/" + match[1] + "/lists");
         }}
       />
     ),
-    { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" } },
+    { styles: [css], attributes: { "data-x2-root": "panel", "data-x2-position": "floating" }, updateHost: syncTheme },
   );
 
   ui.mount(<X2Trigger state={state} />, {
@@ -142,6 +151,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
       document.querySelector(selectors.navigation) ||
       document.body,
     updateHost: (host, target) => {
+      syncTheme(host);
       const position = target === document.body ? "floating" : "navigation";
       if (host.dataset.x2Position !== position) {
         host.dataset.x2Position = position;
@@ -152,6 +162,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
     styles: [css],
     attributes: { "data-x2-root": "profile", "data-x2-position": "profile" },
     position: "after",
+    updateHost: syncTheme,
     target: () => {
       const node = document.querySelector(selectors.profileName);
       return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;
