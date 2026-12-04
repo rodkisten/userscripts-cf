@@ -170,7 +170,7 @@ function needsReactRuntime(options) {
   const used = new Set(options.features || []);
   const paths = new Set(options.paths || []);
   const fullRuntime = Boolean(
-    options.dynamic || options.dock || !Array.isArray(options.features) || !Array.isArray(options.paths),
+    options.dynamic || options.dock || options.fullRuntime || !Array.isArray(options.features) || !Array.isArray(options.paths),
   );
   if (fullRuntime) return true;
   if (used.has("menu") || used.has("toaster") || used.has("toast")) return true;
@@ -201,13 +201,13 @@ function buildVirtualEntryCode(root, definitions, options) {
   }
 
   const dockImport = options.dock
-    ? `import { installRodDock } from ${JSON.stringify(path.join(root, "src/runtime/react-ui/rod-dock.tsx"))};`
+    ? `import { installRodDock } from ${JSON.stringify(path.join(root, "src/runtime/react-ui/rod-dock.tsx"))};\n       import { collectDockModules } from ${JSON.stringify(path.join(root, "src/runtime/dock-host.ts"))};`
     : "";
 
   const previewNumber = Number(process.env.PR_NUMBER || process.env.GITHUB_PR_NUMBER);
   const dockLabel = Number.isSafeInteger(previewNumber) && previewNumber > 0 ? String(previewNumber) : "R";
   const dockBoot = options.dock
-    ? `const dock = installRodDock({ modules: [], scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
+    ? `const dock = installRodDock({ modules: pendingDockModules(), scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
        const disposeRuntime = api.dispose.bind(api);
        api.dispose = async () => { dock.dispose(); await disposeRuntime(); };`
     : "";
@@ -220,7 +220,14 @@ function buildVirtualEntryCode(root, definitions, options) {
     ${dockImport}
     import {createRuntime} from ${runtimeImport};
     export function boot(bridge) {
-      const api = createRuntime([${entries.join(",")}], bridge, window, ${JSON.stringify(options.release || null)});
+      ${options.dock ? "const pendingDockModules = collectDockModules(document);" : ""}
+      let api;
+      try {
+        api = createRuntime([${entries.join(",")}], bridge, window, ${JSON.stringify(options.release || null)});
+      } catch (error) {
+        ${options.dock ? "pendingDockModules();" : ""}
+        throw error;
+      }
       ${dockBoot}
       return api;
     }
@@ -233,9 +240,10 @@ function buildVirtualEntryCode(root, definitions, options) {
  */
 function resolveFeatureDefines(options) {
   // Um acesso dinâmico `ctx[key]` exige preservar todo o runtime. O instalador
-  // standalone também preserva o Dock global e suporte a clipboard.
+  // O Dock exige React, mas não torna todas as outras capabilities obrigatórias.
+  // Standalone e o host dedicado preservam o runtime completo.
   const used = new Set(options.features || []);
-  const fullRuntime = Boolean(options.dynamic || options.dock || !Array.isArray(options.features));
+  const fullRuntime = Boolean(options.dynamic || (options.fullRuntime ?? options.dock) || !Array.isArray(options.features));
   const enabled = (feature) => fullRuntime || used.has(feature);
 
   const clipboard = enabled("clipboard");
