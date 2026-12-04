@@ -63,7 +63,15 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     });
     const raw = await response.json().catch(() => null);
     const error = graphqlError(raw);
-    if (!response.ok || error || !raw || typeof raw !== "object" || !("data" in raw) || !raw.data || typeof raw.data !== "object") {
+    if (
+      !response.ok ||
+      error ||
+      !raw ||
+      typeof raw !== "object" ||
+      !("data" in raw) ||
+      !raw.data ||
+      typeof raw.data !== "object"
+    ) {
       throw new Error(error || "Listas do X: HTTP " + response.status);
     }
     for (const list of parseAccountLists(raw)) {
