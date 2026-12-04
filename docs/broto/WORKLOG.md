@@ -91,6 +91,9 @@
 ## 2026-12-04 — pilot build fix
 - Full suite at a5cbda9: 311 passed, 2 failed; both real builds failed UNRESOLVED_ENTRY because Vite normalizes the virtual library entry. Accept absolute entry path and use Rolldown codeSplitting false. Revalidation pending.
 
+## 2026-12-04 — explicit output format
+- Job 6f84717a passed entry resolution (six modules transformed) but failed E150 after two render passes. Explicitly constrain Rolldown output to one IIFE configuration and include output filenames/types in audit errors. Revalidation pending; no measured footprint yet.
+
 ## Checklist
 
 - [x] Architecture specification and work log
