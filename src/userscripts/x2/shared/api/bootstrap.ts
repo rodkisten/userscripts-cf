@@ -59,28 +59,33 @@ export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
     bundleUrl = key;
     const flight = (async () => {
       const merged: ReturnType<typeof parseBootstrap> = { bearer: "", ids: {}, features: {} };
-      for (const url of urls) {
-        try {
-          const response = await http.request(url, {
-            method: "GET",
-            transport: "gm",
-            cacheMode: "on",
-            timeoutMs: 10_000,
-          });
-          if (!response.ok) {
+      // Bound concurrency and total discovery time; do not block the picker for 32 serial timeouts.
+      const deadline = AbortSignal.timeout(25_000);
+      for (let offset = 0; offset < urls.length && !deadline.aborted; offset += 4) {
+        const results = await Promise.allSettled(
+          urls.slice(offset, offset + 4).map(async (url) => {
+            const response = await http.request(url, {
+              method: "GET",
+              cacheMode: "on",
+              timeoutMs: 8_000,
+              signal: deadline,
+            });
+            if (!response.ok) {
+              return null;
+            }
+            return parseBootstrap(await response.text());
+          }),
+        );
+        for (const result of results) {
+          if (result.status !== "fulfilled" || !result.value) {
             continue;
           }
-          const parsed = parseBootstrap(await response.text());
+          const parsed = result.value;
           merged.bearer ||= parsed.bearer;
           Object.assign(merged.ids, parsed.ids);
           if (parsed.ids.ListsManagementPageTimeline) {
             merged.features = parsed.features;
           }
-          if (merged.bearer && merged.ids.ListsManagementPageTimeline && merged.ids.ListMemberships) {
-            break;
-          }
-        } catch {
-          // A failed public asset must not prevent discovery from other loaded chunks.
         }
       }
       if (!merged.bearer) {
