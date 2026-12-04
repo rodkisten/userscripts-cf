@@ -59,7 +59,11 @@ export async function initializeCapabilities<C extends CapabilityMap>(capabiliti
   }
   try {
     for (const capability of ordered) {
-      const instance = await capability.create(Object.freeze({ ...resolved }), controller.signal);
+      const dependencies: Record<string, unknown> = Object.create(null);
+      for (const dependency of capability.dependencies ?? []) {
+        dependencies[dependency.id] = resolved[dependency.id];
+      }
+      const instance = await capability.create(Object.freeze(dependencies), controller.signal);
       instances.set(capability, instance);
       resolved[capability.id] = instance.api;
     }

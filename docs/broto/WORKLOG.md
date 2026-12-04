@@ -45,6 +45,11 @@
 - Promoted Oxc to default module-edge collector; Babel remains explicit reference for parity. Full build with new default pending.
 - Baseline raw bytes: standalone 7055627, inspektor 1465889, x2 1570900. React DOM rendered bytes 462713 per sandbox target. Benchmark not yet run.
 
+## 2026-12-04 — capability boundaries
+- Restrict capability initialization context to direct declared dependencies, with frozen null-prototype context. Transitive and unrelated APIs no longer leak through initialization order.
+- Added direct dependency isolation and script lifecycle/rollback tests. Registered runtime suite.
+- No production userscript migrated yet; validation pending.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes
