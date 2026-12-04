@@ -1,5 +1,6 @@
 import { selectors } from "../shared/selectors.js";
 import { handleFromHref } from "../identity/account.js";
+import { createRepostAction } from "./repost.js";
 
 const actions = [
   { selector: selectors.repost, label: "Repostar", icon: "↻" },
@@ -8,6 +9,7 @@ const actions = [
 ] as const;
 
 export function createTweetLayout(onDispose: (callback: () => void) => void) {
+  const repost = createRepostAction(onDispose);
   const bars = new Map<HTMLElement, HTMLElement>();
   onDispose(() => {
     for (const bar of bars.values()) bar.remove();
@@ -38,7 +40,9 @@ export function createTweetLayout(onDispose: (callback: () => void) => void) {
             event.preventDefault();
             event.stopPropagation();
             const native = article.querySelector<HTMLElement>(action.selector);
-            if (native?.closest(selectors.article) === article) native.click();
+            if (native?.closest(selectors.article) !== article) return;
+            if (action.selector === selectors.repost) repost(native);
+            else native.click();
           });
           bar.append(button);
         }

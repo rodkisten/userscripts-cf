@@ -24,6 +24,8 @@ export const selectors = {
   tweetAuthor: '[data-testid="User-Name"]',
   socialContext: '[data-testid="socialContext"]',
   repost: '[data-testid="retweet"],[data-testid="unretweet"]',
+  repostConfirm: '[data-testid="retweetConfirm"]',
+  undoRepostConfirm: '[data-testid="unretweetConfirm"]',
   like: '[data-testid="like"],[data-testid="unlike"]',
   bookmark: '[data-testid="bookmark"],[data-testid="removeBookmark"]',
   tweetTopbar: '[data-x2-tweet-topbar]',
