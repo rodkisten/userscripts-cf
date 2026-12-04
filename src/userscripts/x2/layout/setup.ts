@@ -1,15 +1,17 @@
 import { cleanRecommendations } from "../feeds/recommendations.js";
 import { createHygiene } from "./hygiene.js";
 import { createDirectLinks } from "../links/direct.js";
+import { createSocialLinks } from "../links/social.js";
 import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
   const marker = layoutHiddenAttribute;
   const style = document.createElement("style");
-  style.textContent = `${selectors.layoutHidden}{display:none!important}`;
+  style.textContent = `${selectors.layoutHidden}{display:none!important}.x2-social-link{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}`;
   document.head.append(style);
   const hygiene = createHygiene();
   const directLinks = createDirectLinks(onDispose);
+  const socialLinks = createSocialLinks(onDispose);
   const hide = (element: HTMLElement) => element.setAttribute(marker, "");
   let frame: number | undefined;
   const scan = () => {
@@ -18,6 +20,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     cleanRecommendations(document, hide);
     hygiene(document, hide);
     directLinks(document);
+    socialLinks(document);
   };
   const schedule = () => {
     if (frame === undefined && !signal.aborted) frame = requestAnimationFrame(scan);
