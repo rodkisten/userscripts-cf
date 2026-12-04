@@ -1,14 +1,48 @@
 import { startScript, type ScriptManifest } from "./manifest.js";
 import type { CapabilityMap } from "./core.js";
+import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 // The generated IIFE owns the lifecycle, including asynchronous startup races.
 // A persisted pagehide is a bfcache suspension, not a permanent teardown.
 export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>, host: Window = window) {
   const controller = new AbortController();
   const stop = (event: Event) => { if (!(event as PageTransitionEvent).persisted) void dispose().catch(report); };
-  const report = (error: unknown) => console.error("[Broto]", error);
+  const diagnostic = (source: string, message: string, error?: unknown) => {
+    emitRuntimeDiagnostic(host.document, {
+      kind: error === undefined ? "lifecycle" : "error",
+      script: manifest.id, source, message,
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+  };
+  const report = (error: unknown) => {
+    console.error("[Broto]", manifest.id, error);
+    diagnostic("broto.startup", String(error), error);
+  };
   host.addEventListener("pagehide", stop);
-  const started = startScript(manifest, controller.signal);
+  const started = (async () => {
+    // At document-start Safari may not have created the root element yet.
+    if (!host.document.documentElement) {
+      await new Promise<void>((resolve, reject) => {
+        const signal = controller.signal;
+        const cleanup = () => {
+          observer.disconnect();
+          signal.removeEventListener("abort", abort);
+        };
+        const abort = () => { cleanup(); reject(new DOMException("Aborted", "AbortError")); };
+        const observer = new MutationObserver(() => {
+          if (host.document.documentElement) { cleanup(); resolve(); }
+        });
+        observer.observe(host.document, { childList: true });
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+        else if (host.document.documentElement) { cleanup(); resolve(); }
+      });
+    }
+    diagnostic("broto.starting", "Initializing capabilities");
+    const runtime = await startScript(manifest, controller.signal);
+    diagnostic("broto.ready", "Script setup completed");
+    return runtime;
+  })();
   let disposed: Promise<void> | undefined;
   function dispose(): Promise<void> {
     host.removeEventListener("pagehide", stop);
