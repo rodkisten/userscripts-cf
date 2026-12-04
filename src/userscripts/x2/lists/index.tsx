@@ -1,5 +1,6 @@
 import { inspectHttp } from "@/userscripts/x2/shared/api/inspect-http.js";
 import type { BrotoScriptContext } from "@/runtime/broto/sdk.js";
+import type { X2RuntimeContext } from "@/userscripts/x2/runtime-context.js";
 import type { X2List } from "@/userscripts/x2/lists/store.js";
 import { createX2State } from "@/userscripts/x2/lists/store.js";
 import { listFromHref, profileFromPath, LIST_ID, readAccountLists } from "@/userscripts/x2/lists/api.js";
@@ -15,7 +16,7 @@ import { createOperationQueries } from "@/userscripts/x2/shared/query/operations
 import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
 
 /** The X2 account lists are remote data, not a second persisted Broto Store. */
-export function setupX2({ ctx, ui, watch }: BrotoScriptContext) {
+export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
   const queries = createX2Queries(ctx);

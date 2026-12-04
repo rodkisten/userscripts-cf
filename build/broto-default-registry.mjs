@@ -3,6 +3,7 @@ export const brotoRegistry = Object.freeze([
   Object.freeze({ id: "http", source: "src/runtime/broto/capabilities/http", name: "http" }),
   Object.freeze({ id: "styles", source: "src/runtime/broto/capabilities/styles", name: "styles" }),
   Object.freeze({ id: "scope", source: "src/runtime/broto/capabilities/scope", name: "scope" }),
+  Object.freeze({ id: "query", source: "src/runtime/broto/capabilities/query", name: "query" }),
   Object.freeze({ id: "react-ui", source: "src/runtime/broto/capabilities/react-ui", name: "reactUi" }),
   Object.freeze({ id: "dock-host", source: "src/runtime/broto/capabilities/dock-host", name: "dockHost", dependencies: Object.freeze(["react-ui"]) }),
   Object.freeze({
@@ -10,7 +11,9 @@ export const brotoRegistry = Object.freeze([
     grants: Object.freeze(["GM.xmlHttpRequest", "GM_xmlhttpRequest"]),
     validateOptions(args) {
       const value = args[0];
-      return args.length === 1 && value && Object.keys(value).length === 1 &&
+      return args.length === 1 && value && Object.keys(value).every(key => ["connect", "credentialedSameOrigin", "optional"].includes(key)) &&
+        (value.credentialedSameOrigin === undefined || typeof value.credentialedSameOrigin === "boolean") &&
+        (value.optional === undefined || typeof value.optional === "boolean") &&
         Array.isArray(value.connect) && value.connect.length > 0 &&
         value.connect.every(host => typeof host === "string" && /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host));
     },

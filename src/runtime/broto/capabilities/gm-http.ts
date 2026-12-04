@@ -11,9 +11,9 @@ type Transport = (details: Details) => Handle | (Promise<Result> & Handle) | voi
 declare const GM: { xmlHttpRequest?: Transport } | undefined;
 declare const GM_xmlhttpRequest: Transport | undefined;
 
-export interface GMHttpOptions { connect: readonly string[] }
+export interface GMHttpOptions { connect: readonly string[]; credentialedSameOrigin?: boolean; optional?: boolean }
 export interface GMRequestOptions {
-  method?: string; headers?: HeadersInit; body?: string; signal?: AbortSignal; timeoutMs?: number;
+  method?: string; headers?: HeadersInit; body?: string; signal?: AbortSignal; timeoutMs?: number; credentials?: RequestCredentials;
 }
 const HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
@@ -21,7 +21,10 @@ export function gmHttp(options: GMHttpOptions) {
   if (!Array.isArray(options?.connect) || !options.connect.length || options.connect.some(host => typeof host !== "string" || !HOST.test(host))) {
     throw new TypeError("BROTO: GM HTTP requires exact lowercase hostnames");
   }
+  if (options.credentialedSameOrigin !== undefined && typeof options.credentialedSameOrigin !== "boolean" ||
+      options.optional !== undefined && typeof options.optional !== "boolean") throw new TypeError("BROTO: Invalid GM HTTP options");
   const allowed = new Set(options.connect);
+  const credentialed = options.credentialedSameOrigin === true;
   function checked(input: string | URL) {
     const url = new URL(input, location.href);
     if (url.protocol !== "https:" || url.username || url.password || url.port || !allowed.has(url.hostname)) {
@@ -34,9 +37,12 @@ export function gmHttp(options: GMHttpOptions) {
     create(_context, signal) {
       const modern = typeof GM !== "undefined" ? GM : undefined;
       const send = modern?.xmlHttpRequest?.bind(modern) ?? (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : undefined);
-      if (!send) throw new Error("BROTO: GM HTTP unavailable; check manager and grants");
+      if (!send && !options.optional) throw new Error("BROTO: GM HTTP unavailable; check manager and grants");
       async function request(input: string | URL, init: GMRequestOptions = {}): Promise<Response> {
+        if (!send) throw new Error("BROTO: GM HTTP unavailable; check manager and grants");
         const url = checked(input);
+        const credentials = init.credentials === "include" || init.credentials === "same-origin";
+        if (init.credentials === "include" && (!credentialed || url.origin !== location.origin)) throw new TypeError("BROTO: Credentialed GM HTTP requires opt-in and same origin");
         const method = (init.method ?? "GET").toUpperCase();
         if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(method)) throw new TypeError("BROTO: Unsupported HTTP method");
         if (init.body !== undefined && (typeof init.body !== "string" || /^(GET|HEAD)$/.test(method))) throw new TypeError("BROTO: Invalid HTTP body");
@@ -85,7 +91,7 @@ export function gmHttp(options: GMHttpOptions) {
           try {
             const result = send({
               url: url.href, method, headers: Object.fromEntries(new Headers(init.headers)), data: init.body,
-              responseType: "arraybuffer", anonymous: true, redirect: "error", timeout,
+              responseType: "arraybuffer", anonymous: !(credentialed && credentials && url.origin === location.origin), redirect: "error", timeout,
               onload: loaded, onerror: () => finish(new TypeError("GM request failed")),
               ontimeout: () => cancel("TimeoutError", "Request timed out"), onabort: stop,
             });
@@ -95,7 +101,7 @@ export function gmHttp(options: GMHttpOptions) {
           } catch (cause) { finish(cause); }
         });
       }
-      return { api: Object.freeze({ request }) };
+      return { api: Object.freeze({ request, available: !!send }) };
     },
   });
 }

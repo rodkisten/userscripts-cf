@@ -5,6 +5,16 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { renderBrotoMetadata, buildBrotoArtifact } from "../build/broto-artifact.mjs";
+it("builds the X2 capability candidate without legacy core or other userscripts", async () => {
+  const artifact = await buildBrotoArtifact(process.cwd(), "src/userscripts/x2/capability-entry.ts", {
+    forbidden: [/src\/core\/runtime(?:-react)?\.(?:ts|tsx)$/, /src\/userscripts\/(?!x2\/)/],
+  });
+  expect(artifact.filename).toBe("x2.user.js");
+  expect(artifact.manifest.connects).toEqual(["abs.twimg.com", "twitter.com", "x.com"]);
+  expect(artifact.manifest.resolved).toContain("query");
+  expect(artifact.manifest.resolved).toContain("dock-host");
+  console.info("BROTO_X2_ARTIFACT", JSON.stringify({ bytes: artifact.bytes, gzip: artifact.gzip, brotli: artifact.brotli, modules: artifact.modules.length }));
+}, 120000);
 it("builds the experimental Inspektor candidate with explicit host and no legacy core runtime", async () => {
   const artifact = await buildBrotoArtifact(process.cwd(), "src/userscripts/inspektor/capability-entry.ts", {
     forbidden: [/src\/core\/runtime(?:-react)?\.(?:ts|tsx)$/, /src\/userscripts\/(?!inspektor\/)/],

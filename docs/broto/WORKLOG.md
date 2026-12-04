@@ -118,6 +118,11 @@
 - Added explicit pinned-Git-commit side-effect @require metadata (no external module mapping or runtime loader; browser-manager compatibility is unverified), and tests covering GM host policy, abort, CSS, Dock registrations, lifecycle and registry.
 - Initial runner 0bc1a0aa at 4af67fc failed TypeScript on Dock literal inference and Happy DOM Window name collision; corrected both and added real candidate bundle test. Full validation pending; no Safari/production claims.
 
+## 2026-12-04 — X2 candidate
+- Narrowed X2's dependency contract to query, storage, HTTP, signal and disposal; extracted managed SDK construction with an explicit callback binder while preserving the legacy adapter.
+- Added lifecycle-scoped TanStack Query capability and opt-in X2 entry with native + GM-first HTTP, declared exact connect hosts, credentialed same-origin opt-in, and no replay of uncertain mutations. Storage is isolated GM storage; existing namespace/data parity and live account behavior remain to be verified.
+- Added strict bundle and transport tests. Neither candidate is selected by production build; no release, Safari, or feature parity claim.
+
 ## Checklist
 
 - [x] Architecture specification and work log

@@ -1,5 +1,5 @@
 import { getRuntimeStore, createStoreSlice } from "@/runtime/broto/runtime-store.js";
-import type { ScriptContext } from "@/core/runtime.js";
+type StoreContext = { readonly id: string; readonly signal: AbortSignal };
 
 export interface X2List {
   id: string;
@@ -15,7 +15,7 @@ interface State extends Record<string, unknown> {
   error: string;
 }
 
-export function createX2State(ctx: ScriptContext) {
+export function createX2State(ctx: StoreContext) {
   const runtime = getRuntimeStore(ctx, "x2");
   const data = createStoreSlice<State>(runtime, "lists", {
     activeUser: "",

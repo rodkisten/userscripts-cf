@@ -7,6 +7,19 @@ import { gmHttp } from "../src/runtime/broto/capabilities/gm-http.js";
 import { styles } from "../src/runtime/broto/capabilities/styles.js";
 import { dockClient } from "../src/runtime/broto/capabilities/dock-client.js";
 import { scope } from "../src/runtime/broto/capabilities/scope.js";
+import { createX2CapabilityTransport } from "../src/userscripts/x2/capability-transport.js";
+
+it("uses GM first and never replays an uncertain mutation through native fetch", async () => {
+  vi.stubGlobal("location", new URL("https://x.com/"));
+  const request = vi.fn(async () => { throw new TypeError("GM request failed"); });
+  const native = vi.fn(async () => new Response("native"));
+  const transport = createX2CapabilityTransport({ gm: { request, available: true }, native: { request: native } });
+  expect(await (await transport.request("/api")).text()).toBe("native");
+  await expect(transport.request("/api", { method: "POST", body: "{}" })).rejects.toThrow("GM request failed");
+  await expect(transport.request("https://abs.twimg.com/script.js", { transport: "gm" })).rejects.toThrow("GM request failed");
+  expect(native).toHaveBeenCalledTimes(1);
+});
+
 
 afterEach(() => { vi.unstubAllGlobals(); });
 it("limits GM HTTP to literal HTTPS hosts and cancels the underlying handle", async () => {

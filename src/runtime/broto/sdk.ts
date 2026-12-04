@@ -17,8 +17,8 @@ export interface MountOptions {
 }
 export type ManagedMount = Cleanup & { retry(): void };
 
-export interface BrotoScriptContext {
-  ctx: ScriptContext;
+export interface BrotoScriptContext<C = ScriptContext> {
+  ctx: C;
   ui: { mount(component: Component, options?: MountOptions): ManagedMount };
   watch(callback: Cleanup): Cleanup;
   log: { info(message: string): void; warn(message: string): void; error(message: string): void };
@@ -29,7 +29,18 @@ export interface BrotoScriptDefinition {
   setup(context: BrotoScriptContext): void | Cleanup | Promise<void | Cleanup>;
 }
 
+type ManagedContext = {
+  readonly id: string;
+  readonly signal: AbortSignal;
+  readonly onDispose: (callback: Cleanup) => void;
+  readonly ui?: { mountReact(component: ReactElement, container: HTMLElement): Cleanup };
+};
+
 export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
+  return createManagedScriptSDK(ctx, callback => bindRuntimeCallback(callback, ctx));
+}
+
+export function createManagedScriptSDK<C extends ManagedContext>(ctx: C, bind: (callback: Cleanup) => Cleanup = callback => callback): BrotoScriptContext<C> {
   const callbacks = new Set<Cleanup>();
   const mounts = new Set<Cleanup>();
   let queued = false;
@@ -79,7 +90,7 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
     if (disposed || ctx.signal.aborted) {
       return () => {};
     }
-    const bound = bindRuntimeCallback(callback, ctx);
+    const bound = bind(callback);
     callbacks.add(bound);
     invoke(bound);
     return () => {
@@ -157,11 +168,11 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
       host.remove();
     };
     mounts.add(cleanup);
-    const retryBound = bindRuntimeCallback(() => {
+    const retryBound = bind(() => {
       releaseReact?.();
       releaseReact = undefined;
       invoke(reconcile);
-    }, ctx);
+    });
     return Object.assign(cleanup, {
       retry() {
         if (released || disposed || ctx.signal.aborted) {
