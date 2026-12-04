@@ -8,7 +8,7 @@
  * 2. Injeta `define` flags (`__ROD_FEATURE_*__`) e shims virtuais para permitir que o
  *    tree-shaking do Rolldown/Vite elimine subsistemas não utilizados (storage, menu, toaster).
  * 3. Audita em tempo de transformação todas as chamadas `createRoot` / `hydrateRoot` para
- *    garantir que apenas `src/core/runtime-react.tsx` instancie React roots.
+ *    garantir que apenas o proprietário definido em react-root-audit.mjs instancie React roots.
  * 4. Controla a concorrência de builds Vite/Rolldown para evitar saturação de CPU/memória.
  */
 
@@ -18,7 +18,7 @@ import { performance } from "node:perf_hooks";
 import { build } from "vite";
 
 import { instrumentErrorsPlugin } from "./instrument-errors.mjs";
-import { inspectReactRootCalls } from "./react-root-audit.mjs";
+import { inspectReactRootCalls, ROOT_OWNER } from "./react-root-audit.mjs";
 import { ansi } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
 
@@ -316,11 +316,11 @@ function validateSingleChunkOutput(output) {
 
 /**
  * Valida a invariante arquitetural de React roots:
- * - Mundos com React devem conter exatamente 1 chamada de root vinda de `src/core/runtime-react.tsx`.
- * - Mundos Vanilla não podem reter nenhum root nem importar `runtime-react.tsx`.
+ * - Mundos com React devem conter exatamente 1 chamada do proprietário compartilhado.
+ * - Mundos Vanilla não podem reter nenhum root nem o módulo proprietário.
  */
 function validateAndAuditReactRoots(rootCallsites, chunkModules, expectReact) {
-  const EXPECTED_OWNER = "src/core/runtime-react.tsx";
+  const EXPECTED_OWNER = ROOT_OWNER;
   const runtimeOwnerCalls = [];
   const unexpectedRootCalls = [];
 

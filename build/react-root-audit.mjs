@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { parse } from "@babel/parser";
 
-const ROOT_OWNER = "src/core/react-root-owner.ts";
+export const ROOT_OWNER = "src/core/react-root-owner.ts";
 const STANDALONE_OWNER = "studio/entry.tsx";
 const SOURCE_EXTENSIONS = new Set([".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"]);
 const TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
