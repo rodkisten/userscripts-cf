@@ -30,6 +30,11 @@
 - Orb job d3dde9ec-6143-49eb-924a-b2c7d25bdbd0 failed image_unavailable at ensuring_image, before command execution. No validation result claimed.
 - Next: retry immutable runner validation and benchmark actual parser throughput.
 
+## 2026-12-04 — benchmark and graph provenance
+- Orb typecheck 2d634a9 succeeded, job fee6dce6-1b9b-445a-897a-e9c56838b063, exit 0, 46.6s, cleanup confirmed.
+- Added alternating cold-cache parser benchmark with warmup, five measured rounds, median and parse failure reporting. No speed claim until executed. Added source graph edges and external import inventory; these are not emitted bundle attribution.
+- Legacy graph parser remains Babel until parity validation. New benchmark and graph changes unvalidated.
+
 ## Checklist
 - [x] Architecture specification and work log
 - [ ] Baseline emitted graph and per-target sizes

@@ -222,6 +222,8 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   const dynamicImportFiles = new Set();
   /** @type {{ file: string, sourceBytes: number }[]} */
   const modules = [];
+  const edges = [];
+  const externalImports = new Set();
   let unresolvedSDKSetup = false;
   let verifiedSDKSetup = false;
 
@@ -265,6 +267,8 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
 
     for (const specifier of specifiers) {
       const dependency = await resolveLocal(filename, specifier, rootPath);
+      if (dependency) edges.push({ from: relPath, to: path.relative(rootPath, dependency).split(path.sep).join("/"), specifier });
+      else if (!specifier.startsWith(".") && !specifier.startsWith("@/")) externalImports.add(specifier);
       if (dependency && !visited.has(dependency)) {
         pending.push(dependency);
       }
@@ -272,6 +276,8 @@ export async function analyzeRuntimeGraph(entry, { root = process.cwd() } = {}) 
   }
 
   return {
+    edges: edges.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.specifier.localeCompare(b.specifier)),
+    externalImports: [...externalImports].sort(),
     features: [...features].sort(),
     paths: [...paths].sort(),
     // "dynamic" means ScriptContext access cannot be proven statically and
