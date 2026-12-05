@@ -11,7 +11,8 @@ it("only minifies actual dependency path segments", () => {
 
 it("preserves local source and compresses dependency modules", async () => {
   const plugin = vendorMinify();
-  const source = "export function addNumbers(firstNumber, secondNumber) { return firstNumber + secondNumber; }";
+  const source =
+    "export function addNumbers(firstNumber, secondNumber) { return firstNumber + secondNumber; }";
   expect(await plugin.transform(source, "/repo/src/local.js")).toBeNull();
   const result = await plugin.transform(source, "/repo/node_modules/pkg/index.js");
   expect(result.code.length).toBeLessThan(source.length);
