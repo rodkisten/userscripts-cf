@@ -1,5 +1,5 @@
-import { startScript, type ScriptManifest } from "./manifest.js";
-import type { CapabilityMap } from "./core.js";
+import { startScript, type ScriptManifest } from "@/runtime/broto/capabilities/manifest.js";
+import type { CapabilityMap } from "@/runtime/broto/capabilities/core.js";
 import { emitRuntimeDiagnostic } from "@/runtime/diagnostic-events.js";
 
 // The generated IIFE owns the lifecycle, including asynchronous startup races.
