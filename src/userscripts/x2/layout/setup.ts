@@ -8,7 +8,7 @@ import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
   const marker = layoutHiddenAttribute;
   const style = document.createElement("style");
-  style.textContent = `${selectors.layoutHidden}{display:none!important}.x2-social-link{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}${selectors.tweetTopbar}{display:flex;gap:8px;align-items:center}${selectors.tweetTopbar} button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:4px 8px}`;
+  style.textContent = `${selectors.layoutHidden}{display:none!important}${selectors.socialLink}{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}${selectors.tweetTopbar}{display:flex;gap:8px;align-items:center}${selectors.tweetTopbarButton}{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:4px 8px}`;
   (document.head ?? document.documentElement).append(style);
   const hygiene = createHygiene();
   const directLinks = createDirectLinks(onDispose);
@@ -18,7 +18,7 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
   let frame: number | undefined;
   const scan = () => {
     frame = undefined;
-    if (signal.aborted) return;
+    if (signal.aborted) { return; }
     cleanRecommendations(document, hide);
     hygiene(document, hide);
     directLinks(document);
@@ -26,15 +26,15 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     tweets(document);
   };
   const schedule = () => {
-    if (frame === undefined && !signal.aborted) frame = requestAnimationFrame(scan);
+    if (frame === undefined && !signal.aborted) { frame = requestAnimationFrame(scan); }
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   onDispose(() => {
     observer.disconnect();
-    if (frame !== undefined) cancelAnimationFrame(frame);
+    if (frame !== undefined) { cancelAnimationFrame(frame); }
     style.remove();
-    for (const element of document.querySelectorAll(selectors.layoutHidden)) element.removeAttribute(marker);
+    for (const element of document.querySelectorAll(selectors.layoutHidden)) { element.removeAttribute(marker); }
   });
   schedule();
 }

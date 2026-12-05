@@ -84,10 +84,12 @@ for (const item of previewScripts) {
   // Preview installers announce their presence without booting the module on this site.
   metadata = metadata.replace(marker, "// @match        https://userscripts.preview.migos.club/*\n" + marker);
   const probe = [
-    `if (location.hostname === "userscripts.preview.migos.club" && location.pathname.startsWith("/${number}")) {`,
+    `if (location.hostname === ${JSON.stringify(base.hostname)}) {`,
+    `if (${JSON.stringify(prefix)} === "" || location.pathname === "/${number}" || location.pathname.startsWith("/${number}/")) {`,
     `const report = () => document.dispatchEvent(new CustomEvent("userscripts-cf:installed", { detail: ${JSON.stringify({ id: item.id, version: previewVersion, commit: shortSha })} }));`,
     `document.addEventListener("userscripts-cf:probe", report);`,
     `report();`,
+    `}`,
     `} else {`,
     (() => {
       let body = original.slice(end + marker.length);
