@@ -9,13 +9,17 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
   const stop = (event: Event) => { if (!(event as PageTransitionEvent).persisted) void dispose().catch(report); };
   const diagnostic = (source: string, message: string, error?: unknown) => {
     if (!host.document) return;
-    emitRuntimeDiagnostic(host.document, {
-      kind: error === undefined ? "lifecycle" : "error",
-      script: manifest.id,
-      source,
-      message,
-      stack: error instanceof Error ? error.stack : undefined,
-    }, host as Window & typeof globalThis);
+    emitRuntimeDiagnostic(
+      host.document,
+      {
+        kind: error === undefined ? "lifecycle" : "error",
+        script: manifest.id,
+        source,
+        message,
+        stack: error instanceof Error ? error.stack : undefined,
+      },
+      host as Window & typeof globalThis,
+    );
   };
   const report = (error: unknown) => {
     console.error("[Broto]", manifest.id, error);
