@@ -34,7 +34,7 @@ export const selectors = {
   profileNavigation: 'a[data-testid="AppTabBar_Profile_Link"][href],nav[role="navigation"] a[aria-label="Profile"][href],nav[role="navigation"] a[aria-label="Perfil"][href]',
   accountSwitcher: '[data-testid="SideNav_AccountSwitcher_Button"]',
   tweetLinks: 'article [data-testid="tweetText"] a[href]',
-  socialLink: '.x2-social-link',
-  tweetTopbarButton: '[data-x2-tweet-topbar] button',
+  socialLink: ".x2-social-link",
+  tweetTopbarButton: "[data-x2-tweet-topbar] button",
   layoutHidden: `[${layoutHiddenAttribute}]`,
 } as const;
