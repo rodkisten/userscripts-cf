@@ -38,6 +38,7 @@ import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
 import { stylesPipeline } from "./build/styles.mjs";
 import { fileBanners } from "./build/file-banner.mjs";
+import { vendorMinify } from "./build/vendor-minify.mjs";
 
 // React-only: no Solid compiler, runtime detection, or compatibility layer.
 export default defineConfig({
@@ -54,6 +55,7 @@ export default defineConfig({
     inlineSVG(),
     // Preserve local source labels; external vendors are minified independently.
     fileBanners({ ignoreNodeModules: true }),
+    vendorMinify(),
   ],
   css: {
     transformer: "postcss",

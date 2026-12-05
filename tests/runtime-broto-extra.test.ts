@@ -84,6 +84,25 @@ it("reference counts CSS, unregisters Dock actions and removes scoped listeners"
   } finally { await host.happyDOM.close(); }
 });
 
+it("emits startup diagnostics in the supplied browser realm", async () => {
+  const host = new HappyWindow();
+  const events: string[] = [];
+  host.document.addEventListener("rod-diagnostics:event", (event) => {
+    events.push((event as unknown as CustomEvent<{ source: string }>).detail.source);
+  });
+  try {
+    const mount = mountScript(
+      defineScript({ id: "pilot", matches: ["https://example.com/*"], capabilities: {}, setup() {} }),
+      host as unknown as Window,
+    );
+    await mount.started;
+    expect(events).toEqual(["broto.starting", "broto.ready"]);
+    await mount.dispose();
+  } finally {
+    await host.happyDOM.close();
+  }
+});
+
 it("disposes generated mount on pagehide but preserves bfcache suspension", async () => {
   const host = new EventTarget();
   const cleanup = vi.fn();
