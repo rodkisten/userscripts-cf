@@ -8,13 +8,14 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
   const controller = new AbortController();
   const stop = (event: Event) => { if (!(event as PageTransitionEvent).persisted) void dispose().catch(report); };
   const diagnostic = (source: string, message: string, error?: unknown) => {
+    if (!host.document) return;
     emitRuntimeDiagnostic(host.document, {
       kind: error === undefined ? "lifecycle" : "error",
       script: manifest.id,
       source,
       message,
       stack: error instanceof Error ? error.stack : undefined,
-    });
+    }, host as Window & typeof globalThis);
   };
   const report = (error: unknown) => {
     console.error("[Broto]", manifest.id, error);
@@ -23,7 +24,7 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
   host.addEventListener("pagehide", stop);
   const started = (async () => {
     // At document-start Safari may not have created the root element yet.
-    if (!host.document.documentElement) {
+    if (host.document && !host.document.documentElement) {
       await new Promise<void>((resolve, reject) => {
         const signal = controller.signal;
         const cleanup = () => {
@@ -34,7 +35,7 @@ export function mountScript<C extends CapabilityMap>(manifest: ScriptManifest<C>
           cleanup();
           reject(new DOMException("Aborted", "AbortError"));
         };
-        const observer = new MutationObserver(() => {
+        const observer = new (host as Window & typeof globalThis).MutationObserver(() => {
           if (host.document.documentElement) {
             cleanup();
             resolve();
