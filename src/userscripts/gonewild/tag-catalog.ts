@@ -64,10 +64,14 @@ export function createTagCatalog(storage: Storage) {
   function ensure(label: string): DiscoveredTag | undefined {
     const id = normalize(label);
 
-    if (!id || id.length > 120) return undefined;
+    if (!id || id.length > 120) {
+return undefined;
+}
 
     const existing = entries.get(id);
-    if (existing) return existing;
+    if (existing) {
+return existing;
+}
 
     const now = Date.now();
 
@@ -86,7 +90,9 @@ export function createTagCatalog(storage: Storage) {
   }
 
   function prune() {
-    if (entries.size <= MAX_TAGS) return;
+    if (entries.size <= MAX_TAGS) {
+return;
+}
 
     const removable = [...entries.values()]
       .filter((entry) => !entry.favorite && !entry.excluded)
@@ -94,27 +100,35 @@ export function createTagCatalog(storage: Storage) {
 
     while (entries.size > MAX_TAGS && removable.length) {
       const entry = removable.shift();
-      if (entry) entries.delete(entry.id);
+      if (entry) {
+entries.delete(entry.id);
+}
     }
   }
 
   async function discover(postId: string, tags: string[]) {
     await ready;
 
-    if (discoveredPosts.has(postId)) return;
+    if (discoveredPosts.has(postId)) {
+return;
+}
 
     discoveredPosts.add(postId);
 
     if (discoveredPosts.size > MAX_TAGS) {
       const first = discoveredPosts.values().next().value;
-      if (first !== undefined) discoveredPosts.delete(first);
+      if (first !== undefined) {
+discoveredPosts.delete(first);
+}
     }
 
     const unique = new Map(tags.map((tag) => [normalize(tag), tag]));
 
     for (const label of unique.values()) {
       const entry = ensure(label);
-      if (!entry) continue;
+      if (!entry) {
+continue;
+}
 
       entry.count++;
       entry.lastSeenAt = Date.now();
@@ -129,11 +143,15 @@ export function createTagCatalog(storage: Storage) {
     await ready;
 
     const entry = ensure(label);
-    if (!entry) return;
+    if (!entry) {
+return;
+}
 
     entry.favorite = !entry.favorite;
 
-    if (entry.favorite) entry.excluded = false;
+    if (entry.favorite) {
+entry.excluded = false;
+}
 
     notify();
     persist();
@@ -143,11 +161,15 @@ export function createTagCatalog(storage: Storage) {
     await ready;
 
     const entry = ensure(label);
-    if (!entry) return;
+    if (!entry) {
+return;
+}
 
     entry.excluded = !entry.excluded;
 
-    if (entry.excluded) entry.favorite = false;
+    if (entry.excluded) {
+entry.favorite = false;
+}
 
     notify();
     persist();
@@ -157,16 +179,28 @@ export function createTagCatalog(storage: Storage) {
     const q = normalize(query);
     const value = normalize(label);
 
-    if (!q) return 1;
-    if (value === q) return 100;
-    if (value.startsWith(q)) return 80;
-    if (value.includes(q)) return 60;
+    if (!q) {
+return 1;
+}
+    if (value === q) {
+return 100;
+}
+    if (value.startsWith(q)) {
+return 80;
+}
+    if (value.includes(q)) {
+return 60;
+}
 
     let cursor = 0;
 
     for (const char of value) {
-      if (char === q[cursor]) cursor++;
-      if (cursor === q.length) return 20;
+      if (char === q[cursor]) {
+cursor++;
+}
+      if (cursor === q.length) {
+return 20;
+}
     }
 
     return 0;

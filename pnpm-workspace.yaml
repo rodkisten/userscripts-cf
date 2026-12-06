@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@rodkisten/code-standards'

@@ -134,14 +134,18 @@ export function installPageMediaProbe() {
         return;
       }
 
-      if (typeof data.blob !== "string") return;
+      if (typeof data.blob !== "string") {
+return;
+}
 
       if (data.type === "revoked") {
         origins.delete(data.blob);
         return;
       }
 
-      if (data.type !== "created") return;
+      if (data.type !== "created") {
+return;
+}
 
       const blob = new URL(data.blob);
       const origin = new URL(data.origin);
@@ -152,7 +156,9 @@ export function installPageMediaProbe() {
         origin.protocol !== "https:" ||
         !/(^|\.)soundgasm\.net$/i.test(origin.hostname)
       )
-        return;
+        {
+return;
+}
 
       origins.set(blob.href, {
         url: origin.href,
@@ -161,7 +167,9 @@ export function installPageMediaProbe() {
 
       while (origins.size > 256) {
         const first = origins.keys().next().value;
-        if (first === undefined) break;
+        if (first === undefined) {
+break;
+}
         origins.delete(first);
       }
     } catch {
@@ -186,7 +194,9 @@ export function installPageMediaProbe() {
     resolve(blob: string): string | null {
       const entry = origins.get(blob);
 
-      if (!entry) return null;
+      if (!entry) {
+return null;
+}
 
       if (Date.now() - entry.createdAt > 30 * 60 * 1000) {
         origins.delete(blob);

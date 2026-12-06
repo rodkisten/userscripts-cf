@@ -149,7 +149,9 @@ export async function mountSoundgasm(ctx: any, bridge: any, media?: MediaResolve
   // ✨ Cache do estado atual da classe para evitar writes redundantes no classList a cada 500ms
   let showingNative = true;
   const native = (show: boolean) => {
-    if (showingNative === show) return;
+    if (showingNative === show) {
+return;
+}
     showingNative = show;
     document.body.classList.toggle(styles["gws-sg-enhanced"], !show);
   };
@@ -251,7 +253,9 @@ export async function mountSoundgasm(ctx: any, bridge: any, media?: MediaResolve
   // ✨ Debounce via microtask no MutationObserver para coalescer rajadas de mutações do jPlayer em uma única execução
   let refreshQueued = false;
   const scheduleRefresh = () => {
-    if (refreshQueued || ctx.signal.aborted) return;
+    if (refreshQueued || ctx.signal.aborted) {
+return;
+}
     refreshQueued = true;
     queueMicrotask(() => {
       refreshQueued = false;

@@ -40,7 +40,9 @@ export function RemoteAudio({ external }: Props) {
   async function recover() {
     const client = bridge.current;
 
-    if (!client || status === "waiting") return;
+    if (!client || status === "waiting") {
+return;
+}
 
     let target: URL;
 
@@ -108,7 +110,9 @@ export function RemoteAudio({ external }: Props) {
             event.data?.type !== "gonewild:media:ready" ||
             event.data?.session !== session
           )
-            return;
+            {
+return;
+}
 
           cleanup();
           resolve();
@@ -142,7 +146,9 @@ export function RemoteAudio({ external }: Props) {
       setSource(result.url);
       setStatus("ready");
     } catch (cause) {
-      if (abort.signal.aborted) return;
+      if (abort.signal.aborted) {
+return;
+}
 
       setError(cause instanceof Error ? cause.message : "Não foi possível recuperar o áudio.");
 

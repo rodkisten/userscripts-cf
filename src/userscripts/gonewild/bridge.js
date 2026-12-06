@@ -70,7 +70,9 @@ export function createBridge() {
 
   async function pack(input) {
     const data = sanitize(input);
-    if (!data) return "";
+    if (!data) {
+return "";
+}
 
     const bytes = new TextEncoder().encode(JSON.stringify(data));
     if (typeof CompressionStream === "function") {
@@ -123,7 +125,9 @@ export function createBridge() {
     try {
       const url = new URL(raw);
       const context = sanitize(input);
-      if (!context) return raw;
+      if (!context) {
+return raw;
+}
 
       if (AUDIOCHAN.test(url.hostname)) {
         // No UI replacement on Audiochan: only transport the original Reddit URL.
@@ -171,7 +175,9 @@ export function createBridge() {
       .replace(/\s+/g, " ")
       .trim();
 
-    if (!cleanedTag) return "";
+    if (!cleanedTag) {
+return "";
+}
 
     const scoped = validSub(subreddit);
     const defaultEndpoint = scoped
@@ -235,7 +241,9 @@ export function createBridge() {
   }
 
   async function readLocation() {
-    if (typeof location === "undefined") return null;
+    if (typeof location === "undefined") {
+return null;
+}
 
     const currentUrl = new URL(location.href);
     const params = currentUrl.searchParams;

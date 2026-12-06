@@ -54,7 +54,9 @@ export function installMediaResolver() {
 
     while (objects.size > MAX_ENTRIES) {
       const first = objects.keys().next().value;
-      if (first === undefined) break;
+      if (first === undefined) {
+break;
+}
       objects.delete(first);
     }
   };
@@ -126,11 +128,15 @@ export function installMediaResolver() {
 
       const resolved = resolve(audio.currentSrc || audio.src);
 
-      if (resolved) return resolved;
+      if (resolved) {
+return resolved;
+}
 
       for (const source of audio.querySelectorAll("source[src]")) {
         const url = resolve(source.getAttribute("src") || "");
-        if (url) return url;
+        if (url) {
+return url;
+}
       }
     }
 

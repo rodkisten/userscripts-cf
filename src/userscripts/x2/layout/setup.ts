@@ -18,7 +18,9 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
   let frame: number | undefined;
   const scan = () => {
     frame = undefined;
-    if (signal.aborted) return;
+    if (signal.aborted) {
+return;
+}
     cleanRecommendations(document, hide);
     hygiene(document, hide);
     directLinks(document);
@@ -26,15 +28,21 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
     tweets(document);
   };
   const schedule = () => {
-    if (frame === undefined && !signal.aborted) frame = requestAnimationFrame(scan);
+    if (frame === undefined && !signal.aborted) {
+frame = requestAnimationFrame(scan);
+}
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { childList: true, subtree: true });
   onDispose(() => {
     observer.disconnect();
-    if (frame !== undefined) cancelAnimationFrame(frame);
+    if (frame !== undefined) {
+cancelAnimationFrame(frame);
+}
     style.remove();
-    for (const element of document.querySelectorAll(selectors.layoutHidden)) element.removeAttribute(marker);
+    for (const element of document.querySelectorAll(selectors.layoutHidden)) {
+element.removeAttribute(marker);
+}
   });
   schedule();
 }

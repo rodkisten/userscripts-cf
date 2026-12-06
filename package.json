@@ -61,7 +61,7 @@
   },
   "devDependencies": {
     "@babel/parser": "8.1.2",
-    "@rodkisten/code-standards": "0.5.0",
+    "@rodkisten/code-standards": "main",
     "@rodkisten/uai": "github:rodkisten/uai#main",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

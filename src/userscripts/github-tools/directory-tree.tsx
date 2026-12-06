@@ -152,6 +152,7 @@ function CopyFileAction({ node, href, copy }: { node: Node; href: string; copy: 
     </>
   );
 }
+
 export function mountDirectoryTree(
   ctx: any,
   container: Element,

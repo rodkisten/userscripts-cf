@@ -11,7 +11,9 @@ export default {
     // Instala antes do DOMContentLoaded, quando possível.
     const media = /^(?:www\.)?soundgasm\.net$/i.test(location.hostname) ? installMediaResolver() : undefined;
 
-    if (media) ctx.onDispose(media.dispose);
+    if (media) {
+ctx.onDispose(media.dispose);
+}
     const start = async () => {
       if (ctx.signal.aborted) {
         return;

@@ -5,9 +5,13 @@ export function createRepostAction(onDispose: (callback: () => void) => void) {
   onDispose(() => cancel?.());
   let forwarding = false;
   const repost = (native: HTMLElement) => {
-    if (cancel) return;
+    if (cancel) {
+return;
+}
     const selector = native.dataset.testid === "unretweet" ? selectors.undoRepostConfirm : selectors.repostConfirm;
-    if (document.querySelector(selector)) return;
+    if (document.querySelector(selector)) {
+return;
+}
     const article = native.closest(selectors.article);
     let timer: ReturnType<typeof setTimeout>;
     const stop = () => {
@@ -18,7 +22,9 @@ export function createRepostAction(onDispose: (callback: () => void) => void) {
     const confirm = () => {
       if (!native.isConnected || native.closest(selectors.article) !== article) { stop(); return; }
       const candidates = document.querySelectorAll<HTMLElement>(selector);
-      if (candidates.length !== 1) return;
+      if (candidates.length !== 1) {
+return;
+}
       stop();
       candidates[0].click();
     };
@@ -31,9 +37,13 @@ export function createRepostAction(onDispose: (callback: () => void) => void) {
     confirm();
   };
   const intercept = (event: MouseEvent) => {
-    if (forwarding || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (forwarding || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+return;
+}
     const native = event.target instanceof Element ? event.target.closest<HTMLElement>(selectors.repost) : null;
-    if (!native || !native.closest(selectors.tweet)) return;
+    if (!native || !native.closest(selectors.tweet)) {
+return;
+}
     event.preventDefault();
     event.stopImmediatePropagation();
     repost(native);
