@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import definitions from "./userscript-manifests.mjs";
+import { buildBrotoArtifact } from "./broto-artifact.mjs";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,10 +51,21 @@ const catalog = {
   scripts: [],
 };
 const definitionById = new Map(definitions.map((item) => [item.id, item]));
-for (const item of manifest.scripts) {
+const candidates = new Map([
+  ["x2", "src/userscripts/x2/capability-entry.ts"],
+  ["inspektor", "src/userscripts/inspektor/capability-entry.ts"],
+]);
+const previewScripts = manifest.scripts.filter((item) => !candidates.has(item.id));
+for (const id of candidates.keys()) {
+  previewScripts.push({ id, name: definitionById.get(id)?.name ?? id });
+}
+for (const item of previewScripts) {
   const file = `${item.id}.user.js`;
   const metaFile = `${item.id}.meta.js`;
-  const original = await fs.readFile(path.join(dist, item.file), "utf8");
+  const candidate = candidates.get(item.id);
+  const artifact = candidate ? await buildBrotoArtifact(root, candidate) : null;
+  if (artifact && artifact.filename !== file) throw Error("Unexpected Broto artifact: " + artifact.filename);
+  const original = artifact ? artifact.code : await fs.readFile(path.join(dist, item.file), "utf8");
   const marker = "// ==/UserScript==";
   const end = original.indexOf(marker);
   if (end < 0) throw Error("Missing userscript metadata: " + item.file);
@@ -72,10 +84,12 @@ for (const item of manifest.scripts) {
   // Preview installers announce their presence without booting the module on this site.
   metadata = metadata.replace(marker, "// @match        https://userscripts.preview.migos.club/*\n" + marker);
   const probe = [
-    `if (location.hostname === "userscripts.preview.migos.club" && location.pathname.startsWith("/${number}")) {`,
+    `if (location.hostname === ${JSON.stringify(base.hostname)}) {`,
+    `if (${JSON.stringify(prefix)} === "" || location.pathname === "/${number}" || location.pathname.startsWith("/${number}/")) {`,
     `const report = () => document.dispatchEvent(new CustomEvent("userscripts-cf:installed", { detail: ${JSON.stringify({ id: item.id, version: previewVersion, commit: shortSha })} }));`,
     `document.addEventListener("userscripts-cf:probe", report);`,
     `report();`,
+    `}`,
     `} else {`,
     (() => {
       let body = original.slice(end + marker.length);
@@ -113,6 +127,7 @@ for (const item of manifest.scripts) {
     metaFile,
     version: previewVersion,
     sha256: createHash("sha256").update(source).digest("hex"),
+    ...(artifact ? { compiler: "broto", entry: candidate, bytes: Buffer.byteLength(source) } : {}),
   });
 }
 // Preserve unchanged installers from the previous successful deployment.

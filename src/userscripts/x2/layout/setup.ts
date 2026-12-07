@@ -8,8 +8,8 @@ import { selectors, layoutHiddenAttribute } from "../shared/selectors.js";
 export function setupLayout(signal: AbortSignal, onDispose: (callback: () => void) => void) {
   const marker = layoutHiddenAttribute;
   const style = document.createElement("style");
-  style.textContent = `${selectors.layoutHidden}{display:none!important}.x2-social-link{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}${selectors.tweetTopbar}{display:flex;gap:8px;align-items:center}${selectors.tweetTopbar} button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:4px 8px}`;
-  document.head.append(style);
+  style.textContent = `${selectors.layoutHidden}{display:none!important}${selectors.socialLink}{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}${selectors.tweetTopbar}{display:flex;gap:8px;align-items:center}${selectors.tweetTopbarButton}{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:4px 8px}`;
+  (document.head ?? document.documentElement).append(style);
   const hygiene = createHygiene();
   const directLinks = createDirectLinks(onDispose);
   const socialLinks = createSocialLinks(onDispose);
@@ -19,8 +19,8 @@ export function setupLayout(signal: AbortSignal, onDispose: (callback: () => voi
   const scan = () => {
     frame = undefined;
     if (signal.aborted) {
-return;
-}
+      return;
+    }
     cleanRecommendations(document, hide);
     hygiene(document, hide);
     directLinks(document);
@@ -29,20 +29,20 @@ return;
   };
   const schedule = () => {
     if (frame === undefined && !signal.aborted) {
-frame = requestAnimationFrame(scan);
-}
+      frame = requestAnimationFrame(scan);
+    }
   };
   const observer = new MutationObserver(schedule);
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
   onDispose(() => {
     observer.disconnect();
     if (frame !== undefined) {
-cancelAnimationFrame(frame);
-}
+      cancelAnimationFrame(frame);
+    }
     style.remove();
     for (const element of document.querySelectorAll(selectors.layoutHidden)) {
-element.removeAttribute(marker);
-}
+      element.removeAttribute(marker);
+    }
   });
   schedule();
 }
