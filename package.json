@@ -50,10 +50,18 @@
     "imports:check": "node scripts/migrate-import-aliases.mjs --check",
     "build:studio": "node build/design-system.mjs",
     "test:studio": "vitest run --config studio/vitest.config.ts",
-    "verify:studio": "pnpm run test:studio && pnpm run build:studio"
+    "verify:studio": "pnpm run test:studio && pnpm run build:studio",
+    "quality:check": "rod-standards . --full --baseline .rod-baseline.json",
+    "quality:report": "rod-standards . --full --report-only",
+    "quality:baseline": "rod-standards . --full --write-baseline .rod-baseline.json",
+    "quality:tighten": "rod-standards . --full --update-baseline .rod-baseline.json",
+    "lint:ox": "rod-standards lint",
+    "format:ox": "rod-standards format -c .oxfmtrc.json",
+    "format:ox:check": "rod-standards format -c .oxfmtrc.json --check"
   },
   "devDependencies": {
     "@babel/parser": "8.1.2",
+    "@rodkisten/code-standards": "main",
     "@rodkisten/uai": "github:rodkisten/uai#main",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

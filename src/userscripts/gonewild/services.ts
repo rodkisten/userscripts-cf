@@ -40,7 +40,9 @@ export function requestText(url: string, signal: AbortSignal): Promise<string> {
     let handle: any;
 
     const finish = (fn: () => void) => {
-      if (settled) return;
+      if (settled) {
+return;
+}
       settled = true;
       signal.removeEventListener("abort", cancel);
       fn();
@@ -72,7 +74,9 @@ export function requestText(url: string, signal: AbortSignal): Promise<string> {
 }
 
 export function mediaFromHTML(html: string, base: string) {
-  if (!html) return "";
+  if (!html) {
+return "";
+}
 
   // ✨ Fast-path via regex antes de instanciar DOMParser (evita parsear HTML inteiro quando a URL já está no texto)
   const decoded = html
@@ -95,7 +99,9 @@ export function mediaFromHTML(html: string, base: string) {
     'audio[src], audio source[src], meta[property="og:audio"], meta[name="twitter:player:stream"], a[href]',
   )) {
     const raw = node.getAttribute("src") || node.getAttribute("content") || node.getAttribute("href") || "";
-    if (!raw) continue;
+    if (!raw) {
+continue;
+}
     const url = safeURL(raw, base);
     if (url && HOSTS.test(url.hostname) && AUDIO_EXT.test(url.href)) {
       return url.href;
@@ -122,7 +128,9 @@ export function readNativeMedia(doc: Document = document) {
   // ✨ Testa cada <script> inline individualmente em vez de concatenar todos em uma string gigante
   for (const script of doc.querySelectorAll("script:not([src])")) {
     const content = script.textContent;
-    if (!content) continue;
+    if (!content) {
+continue;
+}
     const found = mediaFromHTML(content, location.href);
     if (found) {
       return found;
@@ -192,7 +200,9 @@ async function limited<T>(operation: () => Promise<T>, signal: AbortSignal) {
         },
         abort: () => {
           const idx = waiting.indexOf(entry);
-          if (idx !== -1) waiting.splice(idx, 1);
+          if (idx !== -1) {
+waiting.splice(idx, 1);
+}
           reject(signal.reason);
         },
       };
@@ -350,7 +360,9 @@ export async function searchPosts(
 
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
-    if (child.kind !== "t3") continue;
+    if (child.kind !== "t3") {
+continue;
+}
     const { data } = child;
     posts.push({
       id: data.name || `t3_${data.id}`,
@@ -386,7 +398,9 @@ export async function boundedAudio(
       let handle: any;
 
       const finish = (fn: () => void) => {
-        if (settled) return;
+        if (settled) {
+return;
+}
         settled = true;
         signal.removeEventListener("abort", cancel);
         fn();
@@ -443,7 +457,9 @@ export async function boundedAudio(
     try {
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+break;
+}
         if (offset + value.byteLength > limit) {
           throw Error("Arquivo excede 14 MB");
         }
@@ -469,7 +485,9 @@ export async function boundedAudio(
   try {
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+break;
+}
       size += value.byteLength;
       if (size > limit) {
         throw Error("Arquivo excede 14 MB");

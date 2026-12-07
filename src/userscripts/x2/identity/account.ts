@@ -4,7 +4,9 @@ import { selectors } from "../shared/selectors.js";
 const reserved = new Set(["home", "search", "explore", "notifications", "messages", "compose", "settings", "i", "hashtag", "login", "signup", "logout", "premium"]);
 
 export function handleFromHref(href: string | null, origin = location.origin): string | null {
-  if (!href) return null;
+  if (!href) {
+return null;
+}
   try {
     const url = new URL(href, origin);
     const handle = /^\/([a-z0-9_]{1,15})\/?$/i.exec(url.pathname)?.[1]?.toLowerCase();
@@ -19,7 +21,9 @@ export function readIdentity(root: ParentNode = document) {
   let handle: string | null = null;
   for (const link of root.querySelectorAll<HTMLAnchorElement>(selectors.profileNavigation)) {
     handle = handleFromHref(link.getAttribute("href"));
-    if (handle) break;
+    if (handle) {
+break;
+}
   }
   if (!handle) {
     const switcher = root.querySelector(selectors.accountSwitcher);

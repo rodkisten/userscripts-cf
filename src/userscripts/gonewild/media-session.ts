@@ -7,7 +7,9 @@ export function mountMediaSession(ctx: any, media?: MediaResolver) {
   const origin = params.get("gwsMediaOrigin");
   const peer = window.opener;
 
-  if (!session || !origin || !peer) return;
+  if (!session || !origin || !peer) {
+return;
+}
 
   try {
     const parsed = new URL(origin);
@@ -17,12 +19,16 @@ export function mountMediaSession(ctx: any, media?: MediaResolver) {
       parsed.origin !== origin ||
       !/(^|\.)reddit\.com$/i.test(parsed.hostname)
     )
-      return;
+      {
+return;
+}
   } catch {
     return;
   }
 
-  if (!/^[a-f0-9-]{36}$/i.test(session)) return;
+  if (!/^[a-f0-9-]{36}$/i.test(session)) {
+return;
+}
 
   const bridge = createMediaBridge();
 
@@ -111,7 +117,9 @@ export function mountMediaSession(ctx: any, media?: MediaResolver) {
   let stop: (() => void) | undefined;
 
   allow.addEventListener("click", () => {
-    if (stop) return;
+    if (stop) {
+return;
+}
 
     stop = bridge.serve(peer, origin, (source) => media?.resolve(source) ?? null);
 

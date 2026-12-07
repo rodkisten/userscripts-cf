@@ -64,8 +64,12 @@ async function extractBlob(value: string, signal: AbortSignal): Promise<MediaPay
     while (true) {
       const { value, done } = await reader.read();
 
-      if (done) break;
-      if (!value) continue;
+      if (done) {
+break;
+}
+      if (!value) {
+continue;
+}
 
       size += value.byteLength;
 
@@ -109,7 +113,9 @@ export function createMediaBridge() {
     const active = new Map<string, AbortController>();
 
     const listener = async (event: MessageEvent) => {
-      if (event.source !== peer || event.origin !== peerOrigin) return;
+      if (event.source !== peer || event.origin !== peerOrigin) {
+return;
+}
 
       const message = event.data;
 
@@ -119,14 +125,18 @@ export function createMediaBridge() {
         typeof message.id !== "string" ||
         message.id.length > 100
       )
-        return;
+        {
+return;
+}
 
       if (message.type === "cancel") {
         active.get(message.id)?.abort();
         return;
       }
 
-      if (message.type !== "request" || active.has(message.id) || active.size >= 2) return;
+      if (message.type !== "request" || active.has(message.id) || active.size >= 2) {
+return;
+}
 
       const abort = new AbortController();
       active.set(message.id, abort);
@@ -223,11 +233,15 @@ export function createMediaBridge() {
       }
 
       function listener(event: MessageEvent) {
-        if (event.origin !== peerOrigin || event.source !== peer) return;
+        if (event.origin !== peerOrigin || event.source !== peer) {
+return;
+}
 
         const message = event.data;
 
-        if (message?.channel !== CHANNEL || message.id !== id) return;
+        if (message?.channel !== CHANNEL || message.id !== id) {
+return;
+}
 
         if (message.type === "error") {
           cleanup();
@@ -235,7 +249,9 @@ export function createMediaBridge() {
           return;
         }
 
-        if (message.type !== "response") return;
+        if (message.type !== "response") {
+return;
+}
 
         cleanup();
 
@@ -293,7 +309,9 @@ export function createMediaBridge() {
   }
 
   function release(url: string) {
-    if (!localURLs.delete(url)) return;
+    if (!localURLs.delete(url)) {
+return;
+}
 
     URL.revokeObjectURL(url);
   }

@@ -1,0 +1,2761 @@
+{
+  "schemaVersion": 2,
+  "scope": {
+    "paths": [
+      "."
+    ],
+    "scanners": [
+      "ast",
+      "dependency-cruiser",
+      "jscpd",
+      "workflow-policy"
+    ],
+    "policyVersion": 1
+  },
+  "violations": [
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"cloudflare/pr-preview-worker.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 1069
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"renderCaptures\"]",
+      "magnitude": 80
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"pageProbe\"]",
+      "magnitude": 321
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"wrapper\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"sendWrapper\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"moduleRuntime\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"loadIIFE\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"run\"]",
+      "magnitude": 96
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"diagnostics/RodX-Loader-Diagnostic.user.js\",\"function\",\"mount\"]",
+      "magnitude": 97
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 533
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"moduleRuntime\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"loadIIFE\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"mount\"]",
+      "magnitude": 71
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"labs/remote-release/RodX-Remote-Release-Lab.user.js\",\"function\",\"boot\"]",
+      "magnitude": 72
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"playground/capture.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 294
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"playground/capture.js\",\"function\",\"buildJsonTree\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"playground/capture.js\",\"function\",\"renderMessage\"]",
+      "magnitude": 69
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/analyze-impact-graph.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 160
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/bundle-diet.mjs\",\"function\",\"makeReport\"]",
+      "magnitude": 76
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/cloudflare-pr-preview.mjs\",\"function\",\"runPublishPreview\"]",
+      "magnitude": 137
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/dependency-graph.mjs\",\"function\",\"analyze\"]",
+      "magnitude": 317
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/dependency-graph.mjs\",\"function\",\"publishReport\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/find-fns.mjs\",\"function\",\"analyzeFileCached\"]",
+      "magnitude": 121
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/find-fns.mjs\",\"function\",\"visit\"]",
+      "magnitude": 79
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/find-fns.mjs\",\"function\",\"auditGitChanges\"]",
+      "magnitude": 138
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/find-fns.mjs\",\"function\",\"resolveTasksAndDiagnostics\"]",
+      "magnitude": 82
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/find-fns.mjs\",\"function\",\"runAnalysis\"]",
+      "magnitude": 215
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"collectComments\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 69
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"publishComment\"]",
+      "magnitude": 98
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 93
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"generateOperationSummary\"]",
+      "magnitude": 111
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/github-actions.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/map-related-tests.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 118
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/migrate-import-aliases.mjs\",\"function\",\"getFilesWithImportChangesFromGitDiff\"]",
+      "magnitude": 65
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/migrate-import-aliases.mjs\",\"function\",\"main\"]",
+      "magnitude": 134
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/migrate-import-aliases.mjs\",\"function\",\"printSummary\"]",
+      "magnitude": 79
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/operation.mjs\",\"function\",\"runOperation\"]",
+      "magnitude": 250
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/operation.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/playground-pages.mjs\",\"function\",\"runPublishReport\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/publish-ast-audit.ts\",\"function\",\"formatAuditMarkdown\"]",
+      "magnitude": 108
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/utils/box.mjs\",\"function\",\"createBox\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/validate-changed.mjs\",\"function\",\"planValidation\"]",
+      "magnitude": 110
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/validate-changed.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 106
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/validate-changed.mjs\",\"function\",\"runValidation\"]",
+      "magnitude": 414
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/validate-pr-lint.mjs\",\"function\",\"lintFixAndGate\"]",
+      "magnitude": 163
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/validate-pr-lint.mjs\",\"function\",\"<anonymous>\"]",
+      "magnitude": 159
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/workflows-validate.mjs\",\"function\",\"analyzeWorkflowFile\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"scripts/workflows-validate.mjs\",\"function\",\"main\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/css.ts\",\"function\",\"scrollRectIntoView\"]",
+      "magnitude": 130
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/portal-registry.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 93
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/portal-registry.ts\",\"function\",\"createPortalRegistry\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-context-react.test.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 131
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-react.test.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 365
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-react.test.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 105
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-react.test.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 229
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-react.tsx\",\"function\",\"createRuntime\"]",
+      "magnitude": 285
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime-react.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 77
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime.ts\",\"function\",\"createDomEventsEngine\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime.ts\",\"function\",\"createCoreRuntime\"]",
+      "magnitude": 815
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime.ts\",\"function\",\"createContext\"]",
+      "magnitude": 462
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/runtime.ts\",\"function\",\"reconcile\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/core/update-checker.ts\",\"function\",\"createUpdateChecker\"]",
+      "magnitude": 106
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/actions/index.tsx\",\"function\",\"installRodActions\"]",
+      "magnitude": 99
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/capabilities/gm-http.ts\",\"function\",\"gmHttp\"]",
+      "magnitude": 87
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/capabilities/gm-http.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/capabilities/gm-http.ts\",\"function\",\"request\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/feature-runtime.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/reactivity.ts\",\"function\",\"computed\"]",
+      "magnitude": 109
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/resources.ts\",\"function\",\"resource\"]",
+      "magnitude": 160
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/sdk.ts\",\"function\",\"createManagedScriptSDK\"]",
+      "magnitude": 144
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/sdk.ts\",\"function\",\"mount\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/store.ts\",\"function\",\"createStoreObject\"]",
+      "magnitude": 171
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/broto/test/broto.features.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 338
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/clipboard-manager.ts\",\"function\",\"createClipboardManager\"]",
+      "magnitude": 171
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/diagnostics.ts\",\"function\",\"observeNetworkDiagnostics\"]",
+      "magnitude": 97
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/dom-engine.ts\",\"function\",\"createDomEngine\"]",
+      "magnitude": 236
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/events/event-bus.js\",\"function\",\"createEventBus\"]",
+      "magnitude": 108
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/events/shared-events.js\",\"function\",\"createSharedEvents\"]",
+      "magnitude": 151
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/gm-bridge.ts\",\"function\",\"createGMBridge\"]",
+      "magnitude": 93
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/http-client.ts\",\"function\",\"createHttpClient\"]",
+      "magnitude": 216
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/http-client.ts\",\"function\",\"request\"]",
+      "magnitude": 91
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/modular/features/toaster.tsx\",\"function\",\"createToasterFeature\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"createNetworkInterceptors\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"serializeAnyBody\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"observePageFetch\"]",
+      "magnitude": 160
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"wrapped\"]",
+      "magnitude": 96
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"observePageXHR\"]",
+      "magnitude": 161
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"patchedSend\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"observePageWebSocket\"]",
+      "magnitude": 97
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 75
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/network-interceptors.ts\",\"function\",\"observePageEventSource\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/diagnostic-workbench-model.ts\",\"function\",\"buildDiagnosticHealth\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/diagnostic-workbench.tsx\",\"component\",\"DiagnosticWorkbench\"]",
+      "magnitude": 259
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/runtime/react-ui/dock-primitives.tsx\",\"component-export\",\"DockSearch\"]",
+      "magnitude": 4
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/runtime/react-ui/dock-primitives.tsx\",\"component-export\",\"DockOverlay\"]",
+      "magnitude": 4
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/runtime/react-ui/dock-primitives.tsx\",\"component-export\",\"DockPanel\"]",
+      "magnitude": 4
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/rod-dock.tsx\",\"component\",\"DockView\"]",
+      "magnitude": 313
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/rod-dock.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 77
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/rod-dock.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/rod-dock.tsx\",\"function\",\"installRodDock\"]",
+      "magnitude": 279
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/shadow-styles.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/top-layer.ts\",\"function\",\"createTopLayer\"]",
+      "magnitude": 151
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/uai/code-editor.tsx\",\"component\",\"CodeEditor\"]",
+      "magnitude": 437
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/uai/code-editor.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 110
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/uai/object-inspector-core.ts\",\"function\",\"getObjectPreview\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/react-ui/uai/schema-form.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 124
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"installRodMenu\"]",
+      "magnitude": 6362
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"getStorageAdapter\"]",
+      "magnitude": 75
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"createPersistenceManager\"]",
+      "magnitude": 156
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 154
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 93
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 238
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"renderOptions\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 627
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 71
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 95
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 222
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 147
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/menu.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 106
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/runtime/vendor/storage.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 1302
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-color-studio/index.tsx\",\"component\",\"ColorStudio\"]",
+      "magnitude": 183
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/dashboard.tsx\",\"component\",\"Dashboard\"]",
+      "magnitude": 251
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/directory-tree.tsx\",\"function\",\"mountDirectoryTree\"]",
+      "magnitude": 347
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/directory-tree.tsx\",\"function\",\"load\"]",
+      "magnitude": 97
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/index.tsx\",\"function\",\"startGitHub\"]",
+      "magnitude": 509
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/index.tsx\",\"function\",\"attachGroupToolbar\"]",
+      "magnitude": 165
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github-tools/index.tsx\",\"function\",\"scan\"]",
+      "magnitude": 80
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/github-tools/ui.tsx\",\"component-export\",\"GitHubTokenSettings\"]",
+      "magnitude": 2
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/ci-panel.tsx\",\"component\",\"GitHubCiPanel\"]",
+      "magnitude": 201
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/autocapitalization.ts\",\"function\",\"disableEditorAutocapitalization\"]",
+      "magnitude": 69
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/drafts.tsx\",\"component\",\"DraftControls\"]",
+      "magnitude": 172
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/drafts.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 95
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/replacement.tsx\",\"component\",\"GitHubEditorReplacement\"]",
+      "magnitude": 167
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/replacement.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 127
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/github/editor/replacement.tsx\",\"function\",\"refresh\"]",
+      "magnitude": 109
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/bridge.js\",\"function\",\"createBridge\"]",
+      "magnitude": 206
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Feed.tsx\",\"component\",\"PostCard\"]",
+      "magnitude": 167
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Feed.tsx\",\"component\",\"SettingsShell\"]",
+      "magnitude": 168
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/gonewild/components/Feed.tsx\",\"component-export\",\"FeedRoot\"]",
+      "magnitude": 3
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/gonewild/components/Feed.tsx\",\"component-export\",\"SettingsShell\"]",
+      "magnitude": 3
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Markdown.tsx\",\"function\",\"markdownBlocks\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Player.tsx\",\"component\",\"Player\"]",
+      "magnitude": 496
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Player.tsx\",\"function\",\"analyze\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/Player.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/RemoteAudio.tsx\",\"component\",\"RemoteAudio\"]",
+      "magnitude": 159
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/components/RemoteAudio.tsx\",\"function\",\"recover\"]",
+      "magnitude": 91
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/gonewild/components/SoundgasmApp.tsx\",\"component-export\",\"StudioFailure\"]",
+      "magnitude": 2
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-bridge.ts\",\"function\",\"createMediaBridge\"]",
+      "magnitude": 167
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-bridge.ts\",\"function\",\"serve\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-bridge.ts\",\"function\",\"request\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-bridge.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 72
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-resolver.ts\",\"function\",\"installMediaResolver\"]",
+      "magnitude": 127
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/media-session.ts\",\"function\",\"mountMediaSession\"]",
+      "magnitude": 107
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/native.ts\",\"function\",\"readPost\"]",
+      "magnitude": 65
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/network.js\",\"function\",\"pageNetworkShim\"]",
+      "magnitude": 242
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/page-media-probe.ts\",\"function\",\"pageMediaProbe\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/page-media-probe.ts\",\"function\",\"installPageMediaProbe\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/reddit-adapter.tsx\",\"function\",\"mountReddit\"]",
+      "magnitude": 380
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/reddit-adapter.tsx\",\"function\",\"scan\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/services.ts\",\"function\",\"resolvePostAudio\"]",
+      "magnitude": 75
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/services.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 73
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/services.ts\",\"function\",\"boundedAudio\"]",
+      "magnitude": 105
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/soundgasm-adapter.tsx\",\"function\",\"mountSoundgasm\"]",
+      "magnitude": 226
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/store.ts\",\"function\",\"createStudioStore\"]",
+      "magnitude": 125
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/gonewild/tag-catalog.ts\",\"function\",\"createTagCatalog\"]",
+      "magnitude": 154
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/inspektor/InspektorPanel.tsx\",\"component\",\"InspektorPanel\"]",
+      "magnitude": 338
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/inspektor/InspektorPanel.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 212
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/inspektor/InspektorPanel.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 86
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/inspektor/broto-runtime.ts\",\"function\",\"mountInspectorBroto\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/inspektor/index.ts\",\"function\",\"setupInspector\"]",
+      "magnitude": 623
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/Settings.tsx\",\"component\",\"SavedSettings\"]",
+      "magnitude": 181
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/instagram-saved/Settings.tsx\",\"component-export\",\"SavedSettings\"]",
+      "magnitude": 3
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/instagram-saved/Settings.tsx\",\"component-export\",\"SettingsDialog\"]",
+      "magnitude": 3
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/core.ts\",\"function\",\"syncSaved\"]",
+      "magnitude": 260
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 434
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/index.tsx\",\"function\",\"run\"]",
+      "magnitude": 170
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/instagram-saved/reel-bookmark.tsx\",\"function\",\"mountReelBookmark\"]",
+      "magnitude": 151
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/mobile-editor-fab/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 259
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/mobile-editor-fab/index.tsx\",\"function\",\"run\"]",
+      "magnitude": 129
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/Panel.tsx\",\"function\",\"mountPanel\"]",
+      "magnitude": 198
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/Panel.tsx\",\"component\",\"Panel\"]",
+      "magnitude": 177
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/compiler-lezer.js\",\"function\",\"analyzePersistentDeclarations\"]",
+      "magnitude": 136
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/compiler-lezer.js\",\"function\",\"walk\"]",
+      "magnitude": 87
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/editor.ts\",\"function\",\"createEditor\"]",
+      "magnitude": 126
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/index.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 592
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/payload.js\",\"function\",\"runPayload\"]",
+      "magnitude": 160
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/payload.js\",\"function\",\"pack\"]",
+      "magnitude": 89
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/runner.js\",\"function\",\"createRunner\"]",
+      "magnitude": 170
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/runner.js\",\"function\",\"run\"]",
+      "magnitude": 147
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/strategies.js\",\"function\",\"createStrategies\"]",
+      "magnitude": 263
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/page-repl/strategies.js\",\"function\",\"script\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"function\",\"runInitializers\"]",
+      "magnitude": 79
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"function\",\"initializeDeck\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"function\",\"initializeLists\"]",
+      "magnitude": 140
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/bootstrap/network.ts\",\"function\",\"createStudioMenus\"]",
+      "magnitude": 94
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/core/studio-runtime.ts\",\"function\",\"createStudioRuntime\"]",
+      "magnitude": 431
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/core/studio-runtime.ts\",\"function\",\"drain\"]",
+      "magnitude": 73
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/core/studio-runtime.ts\",\"function\",\"start\"]",
+      "magnitude": 134
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/feeds/filters.tsx\",\"function\",\"initializeDeckFeedFilters\"]",
+      "magnitude": 219
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/feeds/filters.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 213
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/chrome.tsx\",\"function\",\"initializeDeckScrollChrome\"]",
+      "magnitude": 314
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/chrome.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 308
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/chrome.tsx\",\"function\",\"discover\"]",
+      "magnitude": 71
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/chrome.tsx\",\"function\",\"pin\"]",
+      "magnitude": 99
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/hygiene.tsx\",\"function\",\"initializeDeckXInterfaceHygiene\"]",
+      "magnitude": 126
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/hygiene.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 121
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/tweets.tsx\",\"function\",\"initializeDeckCompactLayout\"]",
+      "magnitude": 423
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/tweets.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 418
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/tweets.tsx\",\"function\",\"profile\"]",
+      "magnitude": 149
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/layout/tweets.tsx\",\"function\",\"tweets\"]",
+      "magnitude": 193
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/links/direct.js\",\"function\",\"initializeDeckDirectLinks\"]",
+      "magnitude": 130
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/links/direct.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 125
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/links/social.tsx\",\"function\",\"initializeDeckSocialAppLinks\"]",
+      "magnitude": 125
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/links/social.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 120
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/access.tsx\",\"function\",\"createListAccess\"]",
+      "magnitude": 189
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/access.tsx\",\"function\",\"open\"]",
+      "magnitude": 77
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/client.js\",\"function\",\"initializeDeckXClientLists\"]",
+      "magnitude": 190
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/client.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 185
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/client.js\",\"function\",\"discoverListNames\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/dom-capture.tsx\",\"function\",\"captureVisibleLists\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/graphql.ts\",\"function\",\"ingestListResponse\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/graphql.ts\",\"function\",\"requestInternal\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/graphql.ts\",\"function\",\"refreshListName\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/graphql.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 69
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/graphql.ts\",\"function\",\"refreshPendingListNames\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"function\",\"importFile\"]",
+      "magnitude": 194
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"function\",\"initializeRodX_lists_227\"]",
+      "magnitude": 278
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 276
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"function\",\"initializeRodX_lists_228\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/name-discovery.js\",\"function\",\"discoverListNames\"]",
+      "magnitude": 115
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/profile.tsx\",\"function\",\"initializeDeckProfileLists\"]",
+      "magnitude": 338
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/profile.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 332
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/queue.tsx\",\"function\",\"enqueueQuickAdd\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/queue.tsx\",\"function\",\"runQueue\"]",
+      "magnitude": 114
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/quick-picker.tsx\",\"function\",\"initializeRodX_lists_83\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/quick-picker.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/quick-picker.tsx\",\"function\",\"renderQuickOptions\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"writeListRecord\"]",
+      "magnitude": 82
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"renderLists\"]",
+      "magnitude": 183
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 73
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"renderMembers\"]",
+      "magnitude": 204
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"renderSearch\"]",
+      "magnitude": 106
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"renderBackup\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"renderQueue\"]",
+      "magnitude": 136
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"createListsService\"]",
+      "magnitude": 134
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/render.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 77
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/timeline.tsx\",\"function\",\"extractTimelinePosts\"]",
+      "magnitude": 83
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/timeline.tsx\",\"function\",\"postHTML\"]",
+      "magnitude": 73
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/timeline.tsx\",\"function\",\"renderTimelineCards\"]",
+      "magnitude": 96
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/timeline.tsx\",\"function\",\"loadTimeline\"]",
+      "magnitude": 102
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/lists/timeline.tsx\",\"function\",\"ensureEmbeddedTimeline\"]",
+      "magnitude": 91
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/download.tsx\",\"function\",\"initializeDeckImmersiveDownload\"]",
+      "magnitude": 328
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/download.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 323
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/gestures.tsx\",\"function\",\"initializeDeckVideoTapGuard\"]",
+      "magnitude": 332
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/gestures.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 327
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/gestures.tsx\",\"function\",\"initializeDeckImmersiveSwipe\"]",
+      "magnitude": 127
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/gestures.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 117
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/playback.ts\",\"function\",\"initializeDeckVideoExperience\"]",
+      "magnitude": 118
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/playback.ts\",\"function\",\"initializeDeckViewportPlayback\"]",
+      "magnitude": 171
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/playback.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 164
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/playback.ts\",\"function\",\"update\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/seek-preview.tsx\",\"function\",\"createSeekPreviews\"]",
+      "magnitude": 306
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/seek-preview.tsx\",\"function\",\"capture\"]",
+      "magnitude": 95
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/media/seek-preview.tsx\",\"function\",\"attach\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/bridge.js\",\"function\",\"connectStudioNetwork\"]",
+      "magnitude": 182
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"createNetworkInspector\"]",
+      "magnitude": 775
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 91
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"renderRows\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"renderDetail\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/inspector.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 102
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"studioPageBridge\"]",
+      "magnitude": 986
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"keep\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"filter\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"process\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"traceReadStream\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 119
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 104
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"function\",\"connectStudioNetwork\"]",
+      "magnitude": 179
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/actions.js\",\"function\",\"saveDraft\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/anchors.tsx\",\"function\",\"initializeDeckSearchAnchors\"]",
+      "magnitude": 427
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/anchors.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 421
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/anchors.tsx\",\"function\",\"nativeSearch\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/highlight.tsx\",\"function\",\"diagnosticSpans\"]",
+      "magnitude": 144
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/history.tsx\",\"function\",\"initializeDeckSearchHistory\"]",
+      "magnitude": 507
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/history.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 501
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/history.tsx\",\"function\",\"renderList\"]",
+      "magnitude": 89
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/history.tsx\",\"function\",\"ensureLauncher\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/list-typeahead.tsx\",\"function\",\"installListTypeahead\"]",
+      "magnitude": 161
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/list-typeahead.tsx\",\"function\",\"render\"]",
+      "magnitude": 75
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"function\",\"initializeDeckNativeQueryTags\"]",
+      "magnitude": 121
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 116
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 323
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"function\",\"change\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"function\",\"compileQuery\"]",
+      "magnitude": 162
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/query-parser.js\",\"function\",\"parseQueryBlocks\"]",
+      "magnitude": 143
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/validation.js\",\"function\",\"analyzeDraft\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/search/validation.js\",\"function\",\"scan\"]",
+      "magnitude": 69
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/state/deck.js\",\"function\",\"initializeDeckState\"]",
+      "magnitude": 73
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/state/deck.js\",\"function\",\"normalizeVisual\"]",
+      "magnitude": 76
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/storage/persistence.ts\",\"function\",\"loadAccount\"]",
+      "magnitude": 142
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/storage/persistence.ts\",\"function\",\"saveState\"]",
+      "magnitude": 67
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"function\",\"initializeDeckCloudSync\"]",
+      "magnitude": 412
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 404
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"function\",\"request\"]",
+      "magnitude": 76
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"function\",\"sendSnapshot\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"function\",\"onAccountLoaded\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"initializeDeckRelay\"]",
+      "magnitude": 1295
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 1289
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"settingsHTML\"]",
+      "magnitude": 167
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"transport\"]",
+      "magnitude": 87
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"checkNow\"]",
+      "magnitude": 110
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/telegram/relay.tsx\",\"function\",\"scan\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/translation/foreign-tags.tsx\",\"function\",\"initializeDeckForeignTags\"]",
+      "magnitude": 112
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/translation/foreign-tags.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 106
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"initializeDeckResultEnhancer\"]",
+      "magnitude": 618
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 612
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"suppressNativeHashtagList\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"addHashtagBtns\"]",
+      "magnitude": 68
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"ensureBookmark\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"setupReader\"]",
+      "magnitude": 123
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/enhancer.tsx\",\"function\",\"scan\"]",
+      "magnitude": 110
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"initializeDeckXRepost\"]",
+      "magnitude": 1137
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 1131
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"htmlView\"]",
+      "magnitude": 266
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 81
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"onTelegramConfirmed\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"openCompose\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"openDirectShare\"]",
+      "magnitude": 173
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/publisher.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"function\",\"initializeDeckSeen\"]",
+      "magnitude": 80
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 74
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/dock.tsx\",\"function\",\"syncSharedDock\"]",
+      "magnitude": 78
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/dock.tsx\",\"function\",\"initializeDeckDragDock\"]",
+      "magnitude": 276
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/dock.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 270
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/dock.tsx\",\"function\",\"attach\"]",
+      "magnitude": 162
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/events.tsx\",\"function\",\"performAction\"]",
+      "magnitude": 225
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/events.tsx\",\"function\",\"onFieldChange\"]",
+      "magnitude": 120
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/preferences.tsx\",\"function\",\"buildStudioPreferences\"]",
+      "magnitude": 349
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/preferences.tsx\",\"function\",\"open\"]",
+      "magnitude": 210
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/quick-actions.tsx\",\"function\",\"initializeDeckQuickUI\"]",
+      "magnitude": 732
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/quick-actions.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 727
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/quick-actions.tsx\",\"function\",\"search\"]",
+      "magnitude": 485
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/quick-actions.tsx\",\"function\",\"suggestions\"]",
+      "magnitude": 141
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/quick-actions.tsx\",\"function\",\"scan\"]",
+      "magnitude": 180
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"function\",\"displayPreview\"]",
+      "magnitude": 65
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"function\",\"validateRawWorkbench\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"function\",\"modifyBlocks\"]",
+      "magnitude": 61
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"function\",\"blockHTML\"]",
+      "magnitude": 133
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component\",\"VisualSettings\"]",
+      "magnitude": 191
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component\",\"Workspace\"]",
+      "magnitude": 158
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"function\",\"initializeRoot\"]",
+      "magnitude": 80
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"SelectionList\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"Presets\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"PresetShelf\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"BlockBuilder\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"SearchEditor\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"SavedSearches\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"DataSettings\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"VisualSettings\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/rodx-studio/ui/search-workbench.tsx\",\"component-export\",\"Workspace\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/selection.tsx\",\"function\",\"initializeDeckSelectionPopover\"]",
+      "magnitude": 161
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/selection.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 156
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/rodx-studio/ui/selection.tsx\",\"function\",\"show\"]",
+      "magnitude": 94
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/source-code/PrettySource.tsx\",\"component\",\"PrettyViewerApp\"]",
+      "magnitude": 366
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/source-code/PrettySource.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 79
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/source-code/PrettySource.tsx\",\"function\",\"bootstrapPrettyViewer\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/tiktok-cleaner/index.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 241
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/index.tsx\",\"function\",\"setupX2\"]",
+      "magnitude": 174
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/journal.ts\",\"function\",\"createListJournal\"]",
+      "magnitude": 71
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/panel.tsx\",\"component\",\"X2Panel\"]",
+      "magnitude": 683
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/panel.tsx\",\"function\",\"add\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/panel.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 84
+    },
+    {
+      "fingerprint": "[\"architecture/component-exports\",\"src/userscripts/x2/lists/primitives.tsx\",\"component-export\",\"Input\"]",
+      "magnitude": 2
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/lists/queue.ts\",\"function\",\"executeListQueue\"]",
+      "magnitude": 100
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/api/client.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 108
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/api/client.ts\",\"function\",\"createXApi\"]",
+      "magnitude": 95
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/api/inspect-http.ts\",\"function\",\"inspectHttp\"]",
+      "magnitude": 63
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/api/operations/list-memberships.ts\",\"function\",\"readProfileMemberships\"]",
+      "magnitude": 111
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/mutations/rate-limit.ts\",\"function\",\"createWriteBudget\"]",
+      "magnitude": 62
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"src/userscripts/x2/shared/query/client.ts\",\"function\",\"createX2Queries\"]",
+      "magnitude": 72
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"standalone/userscripts/source-viewer.user.tsx\",\"component\",\"PrettyViewerApp\"]",
+      "magnitude": 373
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"standalone/userscripts/source-viewer.user.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 85
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"standalone/userscripts/source-viewer.user.tsx\",\"function\",\"bootstrapPrettyViewer\"]",
+      "magnitude": 82
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/entry.tsx\",\"component\",\"Studio\"]",
+      "magnitude": 406
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/EventsPanel.tsx\",\"component\",\"EventsPanel\"]",
+      "magnitude": 161
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/helpers.ts\",\"function\",\"referencesFor\"]",
+      "magnitude": 83
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"component\",\"RodCodeWorkspace\"]",
+      "magnitude": 1984
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 101
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"processNext\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 90
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 179
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"<anonymous>\"]",
+      "magnitude": 141
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"studio/inspector/index.tsx\",\"function\",\"handleMessage\"]",
+      "magnitude": 121
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-lifecycle.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 159
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-lifecycle.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-lifecycle.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 91
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-lifecycle.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 65
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-sdk.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/broto-sdk.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/diagnostic-workbench.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 115
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/diagnostic-workbench.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 92
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/page-repl-boot.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 127
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/rodx-deck-ownership.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 87
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-broto-capabilities.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 102
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-cleanup-scope.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 64
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-graph.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 86
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-inspection-build.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 246
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-inspection-build.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 244
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-modular.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 70
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/runtime-portal-registry.test.ts\",\"function\",\"<anonymous>\"]",
+      "magnitude": 114
+    },
+    {
+      "fingerprint": "[\"architecture/function-budget\",\"tests/sdk-runtime-usage.test.js\",\"function\",\"<anonymous>\"]",
+      "magnitude": 103
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"labs/remote-release/test.mjs\",\"dependency\",\"worker.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/map-related-tests.mjs\",\"dependency\",\"../utils/action.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/map-related-tests.mjs\",\"dependency\",\"../utils/cmd.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/map-related-tests.mjs\",\"dependency\",\"../utils/inputs.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/map-related-tests.mjs\",\"dependency\",\"../utils/logger.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/map-related-tests.mjs\",\"dependency\",\"../utils/summary.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/utils/ci-logger.mjs\",\"dependency\",\"@rodkisten/uai/logger\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"scripts/utils/ci-utils.mjs\",\"dependency\",\"@rodkisten/uai/ci\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/page-repl/index.js\",\"dependency\",\"../../config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/page-repl/index.js\",\"dependency\",\"../../config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/page-repl/index.js\",\"dependency\",\"../../core/css.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/page-repl/storage.js\",\"dependency\",\"../../config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/page-repl/storage.js\",\"dependency\",\"../../config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/core/runtime-scope.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/runtime/broto/lifecycle.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/runtime/diagnostic-events.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/bootstrap/deck-events.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/filters.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/layout/chrome.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/layout/hygiene.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/layout/tweets.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/links/direct.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/links/social.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/client.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/profile.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/download.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/gestures.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/playback.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/player.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/seek-preview.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/media/transport.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/search/anchors.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/search/history.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/search/native-tags.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/sync/cloud.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/telegram/relay.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/translation/foreign-tags.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/translation/native.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/tweets/enhancer.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/tweets/publisher.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/tweets/quick-repost.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/tweets/seen.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/dock.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/preferences.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/quick-actions.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/runtime.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeDeck.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/selection.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/client.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/dom-capture.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/graphql.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/import-export.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/queue.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/quick-picker.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/render.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/bootstrap/initializeLists.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/timeline.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/config/search.js\",\"dependency\",\"../../config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/feeds/local-limits.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/feeds/local-limits.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/feeds/local-limits.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-rules.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/feeds/local-limits.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/feeds/recommendations.js\",\"dependency\",\"../../config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/account.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/account.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/identity/account.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/storage/persistence.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/dock.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/identity/navigation.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/search-workbench.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/links/direct.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/links/direct.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/links/direct.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/styles/extracted/userscripts-rodx-studio-lists-view-1.module.css\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/render.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/client.js\",\"dependency\",\"@/userscripts/rodx-studio/shared/gm-http.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/access.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/client.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/dom-capture.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/graphql.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/queue.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/quick-picker.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/render.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/lists/import-export.js\",\"dependency\",\"@/userscripts/rodx-studio/lists/timeline.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/bridge.js\",\"dependency\",\"../../config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/bridge.js\",\"dependency\",\"../../config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"dependency\",\"@/config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/network/page-bridge.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-limits.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-rules.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-compiler.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-parser.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/search/validation.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/shared/text.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/storage/persistence.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/dock.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/actions.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/search-workbench.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/block-editing.js\",\"dependency\",\"@/userscripts/rodx-studio/search/blocks.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/block-editing.js\",\"dependency\",\"@/userscripts/rodx-studio/shared/text.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/block-editing.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-limits.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-compiler.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/native-tags.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/runtime.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-rules.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/identity/account.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/search/block-editing.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/search/blocks.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/search/highlight.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-parser.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/search/validation.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/shared/text.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/storage/persistence.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/presets.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/search-workbench.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-rules.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/search/blocks.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-parser.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/shared/text.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/query-compiler.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/feeds/local-rules.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/search/block-editing.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/search/blocks.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/search/highlight.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-compiler.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/search/query-parser.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/search/validation.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/state/deck.js\",\"dependency\",\"@/config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/state/deck.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/state/deck.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/core/runtime-scope.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/storage/persistence.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/dock.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/sync/cloud.js\",\"dependency\",\"@/userscripts/rodx-studio/ui/runtime.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/translation/native.js\",\"dependency\",\"@/selectors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/translation/native.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/translation/native.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"dependency\",\"@/userscripts/rodx-studio/config/search.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"dependency\",\"@/userscripts/rodx-studio/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"dependency\",\"@/userscripts/rodx-studio/state/deck.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/tweets/seen.js\",\"dependency\",\"@/userscripts/rodx-studio/storage/persistence.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/x-queries.mjs\",\"dependency\",\"accounts_pool.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/x-queries.mjs\",\"dependency\",\"logger.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/x-queries.mjs\",\"dependency\",\"models.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/x-queries.mjs\",\"dependency\",\"queue_client.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"src/userscripts/rodx-studio/x-queries.mjs\",\"dependency\",\"utils.mjs\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/ast-diagnostics.test.mjs\",\"dependency\",\"@/runtime/ast-diagnostics.ts\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/config-assets.test.js\",\"dependency\",\"@/config/defaults.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/config-assets.test.js\",\"dependency\",\"@/config/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/react-menu-core.test.js\",\"dependency\",\"../src/runtime/react-ui/core\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-clipboard.test.js\",\"dependency\",\"../src/runtime/clipboard-manager.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-diagnostics.test.js\",\"dependency\",\"@/runtime/diagnostic-events.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-dom-http.test.js\",\"dependency\",\"../src/runtime/dom-engine.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-dom-http.test.js\",\"dependency\",\"../src/runtime/http-client.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-dom-source.test.js\",\"dependency\",\"@/runtime/dom-source-snapshot.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-events-transform.test.js\",\"dependency\",\"../src/runtime/gm-bridge.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-gm-storage.test.js\",\"dependency\",\"../src/runtime/gm-storage.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-network-interceptors.test.js\",\"dependency\",\"../src/runtime/network-interceptors.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime-startup-benchmark.test.js\",\"dependency\",\"vite\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime.test.js\",\"dependency\",\"@/core/match.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime.test.js\",\"dependency\",\"@/core/runtime-react.tsx\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime.test.js\",\"dependency\",\"@/core/runtime.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/runtime.test.js\",\"dependency\",\"@/runtime/react-ui/top-layer.ts\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/script-manager.test.js\",\"dependency\",\"../src/core/script-manager.js\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/userscript-capabilities.test.js\",\"dependency\",\"vite\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"tests/vendor.test.mjs\",\"dependency\",\"@/userscripts/github/editor/format-yaml.ts\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"vite.config.js\",\"dependency\",\"@tailwindcss/vite\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"vite.config.js\",\"dependency\",\"vite\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"vitest.ast-diagnostics.config.mjs\",\"dependency\",\"vitest/config\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"vitest.config.mjs\",\"dependency\",\"vitest/config\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"dependency/no-unresolved\",\"vitest.vendor.config.mjs\",\"dependency\",\"vitest/config\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/ast-diagnostics.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/ast-diagnostics.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/broto-lifecycle-temporary.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/broto-lifecycle-temporary.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/import-zips.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/import-zips.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/migrate-import-aliases.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/migrate-import-aliases.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/migrate-import-aliases.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/migrate-import-aliases.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/release.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/rod-vendor.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/rod-vendor.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/studio-verify.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/studio-verify.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/validate.yml\",\"workflow\",\"pnpm/action-setup\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"workflow/reuse-centralized-setup\",\".github/workflows/validate.yml\",\"workflow\",\"actions/setup-node\"]",
+      "magnitude": 1
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/userscripts/rodx-studio/lists/queue.tsx\",\"duplication\",\"src/userscripts/rodx-studio/lists/queue.tsx\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/userscripts/rodx-studio/lists/client.js\",\"duplication\",\"src/userscripts/rodx-studio/lists/name-discovery.js\"]",
+      "magnitude": 116
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/userscripts/rodx-studio/layout/tweets.tsx\",\"duplication\",\"src/userscripts/rodx-studio/layout/tweets.tsx\"]",
+      "magnitude": 12
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/uai/schema-form.tsx\",\"duplication\",\"src/runtime/react-ui/uai/schema-form.tsx\"]",
+      "magnitude": 14
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/types.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-types.ts\"]",
+      "magnitude": 109
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 48
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 13
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 12
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 20
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 13
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 9
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 9
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 17
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 32
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 43
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 12
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 17
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 16
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 17
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/react-ui/src/core.ts\",\"duplication\",\"src/runtime/react-ui/uai/object-inspector-core.ts\"]",
+      "magnitude": 22
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/modular/features/menu-view.module.css\",\"duplication\",\"src/runtime/modular/features/menu-view.module.css\"]",
+      "magnitude": 16
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/test/broto.features.test.ts\",\"duplication\",\"src/runtime/broto/test/broto.features.test.ts\"]",
+      "magnitude": 14
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/test/broto.features.test.ts\",\"duplication\",\"src/runtime/broto/test/broto.features.test.ts\"]",
+      "magnitude": 16
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"tests/userscripts/gonewild/integration.test.js\",\"duplication\",\"tests/userscripts/instagram-saved/integration.test.js\"]",
+      "magnitude": 36
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/userscripts/gonewild/services.ts\",\"duplication\",\"src/userscripts/gonewild/services.ts\"]",
+      "magnitude": 19
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/userscripts/gonewild/components/Feed.module.css\",\"duplication\",\"src/userscripts/gonewild/Feed.module.css\"]",
+      "magnitude": 66
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/store.ts\",\"duplication\",\"src/runtime/broto/store.ts\"]",
+      "magnitude": 18
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/runtime-store.ts\",\"duplication\",\"src/runtime/broto/store.ts\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/reactivity.ts\",\"duplication\",\"src/runtime/broto/reactivity.ts\"]",
+      "magnitude": 14
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/index.ts\",\"duplication\",\"src/runtime/broto/public-api.ts\"]",
+      "magnitude": 97
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/runtime/broto/store.ts\",\"duplication\",\"src/runtime/gm-bridge.ts\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/core/runtime-react.test.tsx\",\"duplication\",\"src/core/runtime-react.test.tsx\"]",
+      "magnitude": 11
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/core/runtime-react.test.tsx\",\"duplication\",\"src/core/runtime-react.test.tsx\"]",
+      "magnitude": 11
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"src/core/css-properties.ts\",\"duplication\",\"src/core/utils.ts\"]",
+      "magnitude": 11
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/maintenance.yml\",\"duplication\",\".github/workflows/npm-operations.yml\"]",
+      "magnitude": 11
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-scheduled-triage.yml\",\"duplication\",\".github/workflows/gemini-triage.yml\"]",
+      "magnitude": 23
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-scheduled-triage.yml\",\"duplication\",\".github/workflows/gemini-triage.yml\"]",
+      "magnitude": 20
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-invoke.yml\",\"duplication\",\".github/workflows/gemini-review.yml\"]",
+      "magnitude": 19
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-invoke.yml\",\"duplication\",\".github/workflows/gemini-plan-execute.yml\"]",
+      "magnitude": 34
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-invoke.yml\",\"duplication\",\".github/workflows/gemini-plan-execute.yml\"]",
+      "magnitude": 31
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\".github/workflows/gemini-dispatch.yml\",\"duplication\",\".github/workflows/gemini-triage.yml\"]",
+      "magnitude": 18
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"tests/runtime-react-root-audit.test.js\",\"duplication\",\"tests/runtime-react-root-audit.test.js\"]",
+      "magnitude": 13
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/validate-changed.mjs\",\"duplication\",\"scripts/validate-changed.mjs\"]",
+      "magnitude": 12
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/github-actions.mjs\",\"duplication\",\"scripts/validate-pr-lint.mjs\"]",
+      "magnitude": 9
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/cloudflare-pr-preview.mjs\",\"duplication\",\"scripts/playground-pages.mjs\"]",
+      "magnitude": 12
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/cloudflare-pr-preview.mjs\",\"duplication\",\"scripts/playground-pages.mjs\"]",
+      "magnitude": 10
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/analyze-impact-graph.mjs\",\"duplication\",\"scripts/map-related-tests.mjs\"]",
+      "magnitude": 16
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/analyze-impact-graph.mjs\",\"duplication\",\"scripts/map-related-tests.mjs\"]",
+      "magnitude": 17
+    },
+    {
+      "fingerprint": "[\"architecture/duplicate-code\",\"scripts/analyze-impact-graph.mjs\",\"duplication\",\"scripts/map-related-tests.mjs\"]",
+      "magnitude": 11
+    }
+  ]
+}

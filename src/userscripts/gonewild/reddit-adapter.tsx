@@ -404,7 +404,9 @@ export function mountReddit(ctx: any, bridge: any) {
     // ✨ Modificado: remove cláusulas `(title:"tag" OR selftext:"tag")` e operadores booleanos soltos ao reidratar
     for (const rawTag of tags) {
       const clean = sanitizeTerm(rawTag);
-      if (!clean) continue;
+      if (!clean) {
+continue;
+}
 
       actions.tag(rawTag);
 
