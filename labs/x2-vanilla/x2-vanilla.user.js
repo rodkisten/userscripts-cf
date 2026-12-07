@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X2 Vanilla
 // @namespace    https://migos.club/x2-vanilla
-// @version      0.2.0
+// @version      0.2.1
 // @description  X2 Vanilla Playground
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -87,7 +87,7 @@ const USER_PROFILE_FEATURES = {
 
   // #region config.js
 
-  const VERSION = "0.2.0";
+  const VERSION = "0.2.1";
   const PREFIX = "x2-vanilla:";
   const ID = /^\d+$/;
   const HANDLE = /^[a-zA-Z0-9_]{1,15}$/;
@@ -277,7 +277,115 @@ const USER_PROFILE_FEATURES = {
 
   // #endregion
 
+
+  // #region api/dom-lists.js
+
+  function readDomLists() {
+    const found = new Map();
+
+    const anchors = $$(
+      'a[href*="/lists/"]'
+    );
+
+    for (const anchor of anchors) {
+      const href = anchor.getAttribute("href") || "";
+
+      let url;
+
+      try {
+        url = new URL(href, location.origin);
+      } catch {
+        continue;
+      }
+
+      if (url.origin !== location.origin) continue;
+
+      const id = url.pathname.match(
+        /\/lists\/(\d+)(?:\/|$)/
+      )?.[1];
+
+      if (!id) continue;
+
+      const row =
+        anchor.closest('[data-testid="cellInnerDiv"]') ||
+        anchor.closest('[data-testid="listCell"]') ||
+        anchor;
+
+      const nameNode =
+        row.querySelector('[data-testid="listName"]') ||
+        anchor.querySelector('span');
+
+      const text = (
+        row.innerText ||
+        anchor.innerText ||
+        anchor.textContent ||
+        ""
+      ).trim();
+
+      const lines = text
+        .split(/\n+/)
+        .map(value => value.trim())
+        .filter(Boolean);
+
+      const firstLine = (
+        nameNode?.textContent ||
+        lines[0] ||
+        anchor.getAttribute("aria-label") ||
+        ""
+      ).trim();
+
+      const name = firstLine
+        .replace(/\s*·\s*[\d.,]+\s*(?:members?|membros?).*$/i, "")
+        .trim();
+
+      if (!name) continue;
+
+      const count = text.match(
+        /([\d.,]+)\s*(?:members?|membros?)/i
+      )?.[1];
+
+      const members = count
+        ? Number(count.replace(/[.,]/g, ""))
+        : null;
+
+      const image = row.querySelector("img");
+
+      found.set(id, {
+        id,
+        name,
+        members,
+        description: "",
+        avatar: image?.src || "",
+        source: "dom",
+      });
+    }
+
+    return [...found.values()];
+  }
+
+  function mergeLists(...sources) {
+    const found = new Map();
+
+    for (const source of sources) {
+      for (const item of source) {
+        const previous = found.get(item.id) || {};
+
+        found.set(item.id, {
+          ...previous,
+          ...item,
+          members: item.members ?? previous.members ?? null,
+          avatar: item.avatar || previous.avatar || "",
+        });
+      }
+    }
+
+    return [...found.values()];
+  }
+
+  // #endregion
+
   // #region api/client.js
+
 
   const x = (() => {
     let bearer = "";
@@ -401,7 +509,50 @@ const USER_PROFILE_FEATURES = {
       });
     }
 
+
+    function discoverFromRequests() {
+      for (const entry of performance.getEntriesByType("resource")) {
+        try {
+          const url = new URL(entry.name);
+
+          if (url.origin !== location.origin) continue;
+
+          const match = url.pathname.match(
+            /^\/i\/api\/graphql\/([\w-]{8,64})\/(\w+)$/
+          );
+
+          if (!match) continue;
+
+          const [, id, operation] = match;
+
+          if (!Object.hasOwn(OPS, operation)) continue;
+
+          ids[operation] = id;
+
+          const features = url.searchParams.get("features");
+
+          if (features) {
+            const parsed = JSON.parse(features);
+
+            if (parsed && typeof parsed === "object") {
+              flags[operation] = Object.fromEntries(
+                Object.entries(parsed).filter(
+                  ([, value]) => typeof value === "boolean"
+                )
+              );
+            }
+          }
+        } catch {
+          // Ignore unrelated resources.
+        }
+      }
+
+      return { ...ids };
+    }
+
     async function discover(force = false) {
+      discoverFromRequests();
+
       if (pending) return pending;
 
       if (
@@ -711,6 +862,7 @@ const USER_PROFILE_FEATURES = {
 
     return {
       discover,
+      discoverFromRequests,
       query,
       user,
       memberships,
@@ -1184,16 +1336,73 @@ const USER_PROFILE_FEATURES = {
     }
   }
 
+
+  function isListsPage() {
+    return /^\/[^/]+\/lists\/?$/.test(location.pathname);
+  }
+
+  function syncDomLists() {
+    if (!isListsPage()) return false;
+
+    const visible = readDomLists();
+
+    if (!visible.length) return false;
+
+    const previous = JSON.stringify(state.lists);
+
+    state.lists = mergeLists(state.lists, visible);
+    state.loaded = true;
+
+    const changed = previous !== JSON.stringify(state.lists);
+
+    if (changed && !state.busy) {
+      state.error = false;
+      state.message = `${state.lists.length} listas · DOM`;
+
+      if (state.open) renderRows();
+
+      status.className = "status";
+      status.textContent = state.message;
+    }
+
+    return true;
+  }
+
   function loadLists() {
+    if (state.busy) return;
+
+    if (syncDomLists()) {
+      render();
+      return;
+    }
+
     return run(async () => {
-      const result = await x.lists();
+      try {
+        x.discoverFromRequests();
 
-      state.lists = result.items;
-      state.loaded = true;
+        const result = await x.lists();
 
-      state.message =
-        `${result.items.length} listas` +
-        (result.partial ? " · resultado parcial" : "");
+        state.lists = mergeLists(
+          state.lists,
+          result.items
+        );
+
+        state.loaded = true;
+
+        state.message =
+          `${state.lists.length} listas · GraphQL` +
+          (result.partial ? " · parcial" : "");
+
+      } catch (error) {
+        if (syncDomLists() || state.lists.length) {
+          state.message =
+            `${state.lists.length} listas disponíveis · API indisponível`;
+
+          return;
+        }
+
+        throw error;
+      }
     }, "Buscando listas via GraphQL...");
   }
 
@@ -1277,7 +1486,14 @@ const USER_PROFILE_FEATURES = {
     const favorite = favorites().includes(list.id);
 
     return el("div", { class: "row" }, [
-      icon("list"),
+      /^https:\/\/pbs\.twimg\.com\//.test(list.avatar || "")
+        ? el("img", {
+            class: "avatar",
+            src: list.avatar,
+            loading: "lazy",
+            alt: "",
+          })
+        : icon("list"),
       el("div", { class: "info" }, [
         el("div", {
           class: "name",
@@ -1517,6 +1733,12 @@ const USER_PROFILE_FEATURES = {
       if (state.open && !state.busy) {
         loadLists();
       }
+    }
+
+    x.discoverFromRequests();
+
+    if (isListsPage()) {
+      syncDomLists();
     }
 
     if (route !== location.pathname) {
