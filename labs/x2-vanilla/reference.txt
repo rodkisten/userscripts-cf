@@ -1,0 +1,137 @@
+=== X2 SOURCE ===
+src/userscripts/x2/capability-entry.ts
+src/userscripts/x2/capability-transport.ts
+src/userscripts/x2/feeds/recommendations.ts
+src/userscripts/x2/fixtures/00-timeline.txt
+src/userscripts/x2/fixtures/02-search-results.txt
+src/userscripts/x2/fixtures/03-profile.txt
+src/userscripts/x2/fixtures/04-lists.txt
+src/userscripts/x2/fixtures/05-list.txt
+src/userscripts/x2/fixtures/AGENTS.md
+src/userscripts/x2/identity/account.ts
+src/userscripts/x2/index.tsx
+src/userscripts/x2/layout/hygiene.ts
+src/userscripts/x2/layout/repost.ts
+src/userscripts/x2/layout/setup.ts
+src/userscripts/x2/layout/tweets.ts
+src/userscripts/x2/links/direct.ts
+src/userscripts/x2/links/social.ts
+src/userscripts/x2/lists/api.test.ts
+src/userscripts/x2/lists/api.ts
+src/userscripts/x2/lists/browser.tsx
+src/userscripts/x2/lists/csv.test.ts
+src/userscripts/x2/lists/csv.ts
+src/userscripts/x2/lists/entity-card.tsx
+src/userscripts/x2/lists/index.tsx
+src/userscripts/x2/lists/journal.test.ts
+src/userscripts/x2/lists/journal.ts
+src/userscripts/x2/lists/panel.tsx
+src/userscripts/x2/lists/preferences.ts
+src/userscripts/x2/lists/primitives.tsx
+src/userscripts/x2/lists/profile-strip.tsx
+src/userscripts/x2/lists/queue.test.ts
+src/userscripts/x2/lists/queue.ts
+src/userscripts/x2/lists/rate-limit-panel.tsx
+src/userscripts/x2/lists/store.ts
+src/userscripts/x2/lists/styles.module.css
+src/userscripts/x2/lists/trigger.tsx
+src/userscripts/x2/runtime-context.ts
+src/userscripts/x2/shared/api/account-lists.ts
+src/userscripts/x2/shared/api/account-scope.test.ts
+src/userscripts/x2/shared/api/account-scope.ts
+src/userscripts/x2/shared/api/bootstrap.ts
+src/userscripts/x2/shared/api/catalog.ts
+src/userscripts/x2/shared/api/client.test.ts
+src/userscripts/x2/shared/api/client.ts
+src/userscripts/x2/shared/api/discovery.ts
+src/userscripts/x2/shared/api/entity-display.ts
+src/userscripts/x2/shared/api/errors.ts
+src/userscripts/x2/shared/api/features.ts
+src/userscripts/x2/shared/api/inspect-http.ts
+src/userscripts/x2/shared/api/normalize.ts
+src/userscripts/x2/shared/api/operations/about-account-query.ts
+src/userscripts/x2/shared/api/operations/blue-verified-followers.ts
+src/userscripts/x2/shared/api/operations/bookmarks.ts
+src/userscripts/x2/shared/api/operations/community-query.ts
+src/userscripts/x2/shared/api/operations/community-tweets-timeline.ts
+src/userscripts/x2/shared/api/operations/followers.ts
+src/userscripts/x2/shared/api/operations/following.ts
+src/userscripts/x2/shared/api/operations/generic-timeline-by-id.ts
+src/userscripts/x2/shared/api/operations/index.ts
+src/userscripts/x2/shared/api/operations/list-add-member.test.ts
+src/userscripts/x2/shared/api/operations/list-add-member.ts
+src/userscripts/x2/shared/api/operations/list-latest-tweets-timeline.ts
+src/userscripts/x2/shared/api/operations/list-memberships.ts
+src/userscripts/x2/shared/api/operations/list-members.ts
+src/userscripts/x2/shared/api/operations/members-slice-timeline-query.ts
+src/userscripts/x2/shared/api/operations/moderators-slice-timeline-query.ts
+src/userscripts/x2/shared/api/operations/retweeters.ts
+src/userscripts/x2/shared/api/operations/search-timeline.ts
+src/userscripts/x2/shared/api/operations/social-write.ts
+src/userscripts/x2/shared/api/operations/tweet-detail.ts
+src/userscripts/x2/shared/api/operations/user-by-rest-id.ts
+src/userscripts/x2/shared/api/operations/user-by-screen-name.ts
+src/userscripts/x2/shared/api/operations/user-creator-subscriptions.ts
+src/userscripts/x2/shared/api/operations/user-media.ts
+src/userscripts/x2/shared/api/operations/users-by-rest-ids.ts
+src/userscripts/x2/shared/api/operations/user-tweets-and-replies.ts
+src/userscripts/x2/shared/api/operations/user-tweets.ts
+src/userscripts/x2/shared/api/pagination.ts
+src/userscripts/x2/shared/api/README.md
+src/userscripts/x2/shared/api/session.ts
+src/userscripts/x2/shared/api/types.ts
+src/userscripts/x2/shared/api/validators.ts
+src/userscripts/x2/shared/mutations/engine.ts
+src/userscripts/x2/shared/mutations/rate-limit.ts
+src/userscripts/x2/shared/query/client.ts
+src/userscripts/x2/shared/query/operations.ts
+src/userscripts/x2/shared/query/react.ts
+src/userscripts/x2/shared/selectors.ts
+=== GRAPHQL CLIENT ===
+src/userscripts/x2/shared/api/bootstrap.ts
+src/userscripts/x2/shared/api/session.ts
+src/userscripts/x2/shared/api/discovery.ts
+src/userscripts/x2/shared/api/client.ts
+src/userscripts/x2/shared/api/account-lists.ts
+src/userscripts/x2/shared/api/client.test.ts
+src/userscripts/x2/shared/api/inspect-http.ts
+src/userscripts/x2/shared/api/operations/list-add-member.ts
+src/userscripts/x2/shared/api/operations/list-add-member.test.ts
+=== LIST OPERATIONS ===
+src/userscripts/x2/lists/profile-strip.tsx:53:      queries.observe("ListMemberships", { handle: handle.toLowerCase() }, (signal) =>
+src/userscripts/x2/lists/browser.tsx:25:        ? api.infinite("ListMembers", { listId }, "user")
+src/userscripts/x2/lists/panel.tsx:211:      queries.observe("ListMemberships", { handle: handle.toLowerCase() }, (requestSignal) =>
+src/userscripts/x2/lists/panel.tsx:268:      void queries.invalidate("ListMemberships");
+src/userscripts/x2/lists/panel.tsx:269:      void queries.invalidate("ListMembers");
+src/userscripts/x2/lists/panel.tsx:311:            void queries.invalidate("ListMembers");
+src/userscripts/x2/lists/panel.tsx:312:            void queries.invalidate("ListMemberships");
+src/userscripts/x2/shared/api/bootstrap.ts:14:      /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']ListsManagementPageTimeline["']/g,
+src/userscripts/x2/shared/api/bootstrap.ts:86:          if (parsed.ids.ListsManagementPageTimeline) {
+src/userscripts/x2/shared/api/bootstrap.ts:99:      if (pending === flight && (!result.ids.ListsManagementPageTimeline || !result.ids.ListMemberships)) {
+src/userscripts/x2/shared/api/account-lists.ts:44:  const operationId = ids.ListsManagementPageTimeline;
+src/userscripts/x2/shared/api/account-lists.ts:46:    throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
+src/userscripts/x2/shared/api/account-lists.ts:53:    const url = new URL("/i/api/graphql/" + operationId + "/ListsManagementPageTimeline", location.origin);
+src/userscripts/x2/shared/api/discovery.ts:3:export type XOperationName = keyof typeof operations | "ListsManagementPageTimeline" | "ListMemberships";
+src/userscripts/x2/shared/api/discovery.ts:8:  const known = new Set([...Object.keys(operations), "ListsManagementPageTimeline", "ListMemberships"]);
+src/userscripts/x2/shared/api/client.test.ts:21:    expect(operations.ListMembers.variables({ listId: "123" })).toMatchObject({ listId: "123", count: 20 });
+src/userscripts/x2/shared/api/client.test.ts:29:      "ListMembers",
+src/userscripts/x2/shared/api/client.test.ts:35:    expect(url.pathname).toMatch(/\/ListMembers$/);
+src/userscripts/x2/shared/api/client.test.ts:41:    expect(() => buildQueryUrl("ListMembers", {}, {}, undefined, "https://x.com", "../../bad")).toThrow();
+src/userscripts/x2/shared/api/client.test.ts:48:    const result = await queryX({ request }, "ListMembers", { listId: "123" }, signal);
+src/userscripts/x2/shared/api/client.test.ts:59:    await expect(queryX({ request }, "ListMembers", {}, signal)).rejects.toThrow("denied");
+src/userscripts/x2/shared/api/client.test.ts:61:    await expect(queryX({ request }, "ListMembers", {}, signal)).rejects.toThrow("CSRF");
+src/userscripts/x2/shared/api/client.test.ts:109:        new Response('queryId:"abcdefgh123",operationName:"ListMembers";' + "AAAA" + "x".repeat(80), {
+src/userscripts/x2/shared/api/client.test.ts:114:    expect(await api.refreshFromCurrentPage()).toEqual({ ListMembers: "abcdefgh123" });
+src/userscripts/x2/shared/api/client.test.ts:122:      'queryId:"abcdefgh123",operationName:"ListMembers",queryId:"abcdefgh999",operationName:"Unknown"',
+src/userscripts/x2/shared/api/client.test.ts:124:    expect(parsed).toEqual({ ListMembers: "abcdefgh123" });
+src/userscripts/x2/shared/api/operations/index.ts:35:  ListMembers: listMembers,
+src/userscripts/x2/shared/api/operations/list-add-member.ts:7:/** Historical ListAddMember operation; supports GraphQL and native REST fallback. */
+src/userscripts/x2/shared/api/operations/list-add-member.ts:28:    ? `${API_ROOT}graphql/${GRAPHQL_ADD_ID}/ListAddMember`
+src/userscripts/x2/shared/api/operations/list-memberships.ts:28:    if (!ids.ListMemberships) {
+src/userscripts/x2/shared/api/operations/list-memberships.ts:29:      throw new Error("ListMemberships indisponível no bundle.");
+src/userscripts/x2/shared/api/operations/list-memberships.ts:53:      const url = new URL("/i/api/graphql/" + ids.ListMemberships + "/ListMemberships", location.origin);
+src/userscripts/x2/shared/api/operations/list-add-member.test.ts:17:describe("ListAddMember operation", () => {
+src/userscripts/x2/shared/api/operations/list-add-member.test.ts:38:    expect(String(request.mock.calls[0][0])).toContain("/ListAddMember");
+src/userscripts/x2/shared/api/operations/list-members.ts:3:/** X GraphQL ListMembers; operation ID sourced from the RodX catalog on main. */
+src/userscripts/x2/shared/api/operations/list-members.ts:5:  "ListMembers",
+src/userscripts/x2/shared/api/operations/list-members.ts:6:  "vgA6FHTOKJQ1rJ7iiHc0xw/ListMembers",

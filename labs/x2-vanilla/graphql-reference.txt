@@ -1,0 +1,1001 @@
+
+=== bootstrap.ts ===
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { discoverOperationIds } from "@/userscripts/x2/shared/api/discovery.js";
+import { setClientBearer } from "@/userscripts/x2/shared/api/session.js";
+
+/** Single-flight read of the trusted X main bundle. No code execution or persistence. */
+let pending: Promise<ReturnType<typeof parseBootstrap>> | undefined;
+let bundleUrl = "";
+
+export function parseBootstrap(code: string) {
+  const bearer = code.match(/AAAA[A-Za-z0-9%_-]{70,250}/)?.[0] ?? "";
+  const ids = discoverOperationIds(code);
+  const operation = [
+    ...code.matchAll(
+      /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']ListsManagementPageTimeline["']/g,
+    ),
+  ][0];
+  const context = operation ? code.slice(operation.index, (operation.index ?? 0) + 5000) : "";
+  const flags = context.match(/featureSwitches:\s*\[([^\]]*)\]/)?.[1] ?? "";
+  const features = Object.fromEntries(
+    [...flags.matchAll(/["']([^"']+)["']/g)].map((match) => [match[1], false]),
+  );
+  return { bearer, ids, features };
+}
+
+function trustedBundles(): string[] {
+  const urls = [...document.scripts].map((script) => script.src);
+  for (const entry of performance.getEntriesByType("resource")) {
+    urls.push(entry.name);
+  }
+  return [
+    ...new Set(
+      urls.filter((url) => {
+        try {
+          const parsed = new URL(url);
+          return (
+            parsed.origin === "https://abs.twimg.com" &&
+            /^\/responsive-web\/[\w./-]+\.js$/.test(parsed.pathname) &&
+            !parsed.search &&
+            !parsed.hash
+          );
+        } catch {
+          return false;
+        }
+      }),
+    ),
+  ]
+    .sort((a, b) => Number(/\/main\./.test(b)) - Number(/\/main\./.test(a)))
+    .slice(0, 32);
+}
+
+export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const urls = trustedBundles();
+  if (!urls.length) {
+    throw new Error("Bundles atuais do X não encontrados.");
+  }
+  const key = urls.join("\n");
+  if (!pending || bundleUrl !== key) {
+    bundleUrl = key;
+    const flight = (async () => {
+      const merged: ReturnType<typeof parseBootstrap> = { bearer: "", ids: {}, features: {} };
+      // Bound concurrency and total discovery time; do not block the picker for 32 serial timeouts.
+      const deadline = AbortSignal.timeout(25_000);
+      for (let offset = 0; offset < urls.length && !deadline.aborted; offset += 4) {
+        const results = await Promise.allSettled(
+          urls.slice(offset, offset + 4).map(async (url) => {
+            const response = await http.request(url, {
+              method: "GET",
+              cacheMode: "on",
+              timeoutMs: 8_000,
+              signal: deadline,
+            });
+            if (!response.ok) {
+              return null;
+            }
+            return parseBootstrap(await response.text());
+          }),
+        );
+        for (const result of results) {
+          if (result.status !== "fulfilled" || !result.value) {
+            continue;
+          }
+          const parsed = result.value;
+          merged.bearer ||= parsed.bearer;
+          Object.assign(merged.ids, parsed.ids);
+          if (parsed.ids.ListsManagementPageTimeline) {
+            merged.features = parsed.features;
+          }
+        }
+      }
+      if (!merged.bearer) {
+        throw new Error("Credencial pública do cliente X não encontrada.");
+      }
+      return merged;
+    })();
+    pending = flight;
+    void flight.then((result) => {
+      // Incomplete discovery must not poison the cache for subsequent manual retries.
+      if (pending === flight && (!result.ids.ListsManagementPageTimeline || !result.ids.ListMemberships)) {
+        pending = undefined;
+      }
+    }, () => {
+      if (pending === flight) {
+        pending = undefined;
+      }
+    });
+  }
+  const result = await pending;
+  signal.throwIfAborted();
+  setClientBearer(result.bearer);
+  return { ids: result.ids, features: result.features };
+}
+
+=== session.ts ===
+/** Read session state on demand. Never persist CSRF tokens or cookies. */
+let clientBearer = "";
+// Credentials are ephemeral and refreshed from the page client bundle only.
+export function setClientBearer(value: string) {
+  clientBearer = value;
+}
+export function csrfToken(): string {
+  const raw = document.cookie.match(/(?:^|;\s*)ct0=([^;]+)/)?.[1] || "";
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return "";
+  }
+}
+
+export function xSessionHeaders(token: string): Record<string, string> {
+  return {
+    ...(clientBearer ? { authorization: "Bearer " + clientBearer } : {}),
+    "x-csrf-token": token,
+    "x-twitter-active-user": "yes",
+    "x-twitter-auth-type": "OAuth2Session",
+  };
+}
+
+=== discovery.ts ===
+import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
+
+export type XOperationName = keyof typeof operations | "ListsManagementPageTimeline" | "ListMemberships";
+
+/** Only accept IDs for known operations. Never execute the inspected bundle. */
+export function discoverOperationIds(bundle: string): Partial<Record<XOperationName, string>> {
+  const result: Partial<Record<XOperationName, string>> = {};
+  const known = new Set([...Object.keys(operations), "ListsManagementPageTimeline", "ListMemberships"]);
+  const patterns = [
+    /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']([\w]+)["']/g,
+    /operationName\s*:\s*["']([\w]+)["']\s*,\s*queryId\s*:\s*["']([\w-]{8,64})["']/g,
+  ];
+  for (const [index, pattern] of patterns.entries()) {
+    for (const match of bundle.matchAll(pattern)) {
+      const name = index === 0 ? match[2] : match[1];
+      const id = index === 0 ? match[1] : match[2];
+      if (known.has(name)) {
+        result[name as XOperationName] = id;
+      }
+    }
+  }
+  return result;
+}
+
+export function isSafeOperationId(id: string): boolean {
+  return /^[\w-]{8,64}$/.test(id);
+}
+
+=== client.ts ===
+import { ARTICLE_FIELD_TOGGLES, GQL_FEATURES, GQL_OPS } from "@/userscripts/x2/shared/api/catalog.js";
+import {
+  discoverOperationIds,
+  isSafeOperationId,
+  type XOperationName,
+} from "@/userscripts/x2/shared/api/discovery.js";
+import { normalizeEntries } from "@/userscripts/x2/shared/api/normalize.js";
+import { extractEntries, findCursor } from "@/userscripts/x2/shared/api/pagination.js";
+import type { X2Http, XEntity, XOperation } from "@/userscripts/x2/shared/api/types.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
+
+export type XQueryOperation = keyof typeof GQL_OPS;
+export interface QueryOptions {
+  features?: Record<string, boolean>;
+  fieldToggles?: Record<string, boolean>;
+  timeoutMs?: number;
+  operationId?: string;
+}
+
+export function buildQueryUrl(
+  operation: XQueryOperation,
+  variables: Record<string, unknown>,
+  features: Record<string, boolean> = {},
+  fieldToggles?: Record<string, boolean>,
+  origin = location.origin,
+  operationId = GQL_OPS[operation].split("/")[0],
+): URL {
+  if (!isSafeOperationId(operationId)) {
+    throw new Error("Invalid X GraphQL operation ID");
+  }
+  const url = new URL(`/i/api/graphql/${operationId}/${operation}`, origin);
+  url.searchParams.set("variables", JSON.stringify(variables));
+  url.searchParams.set("features", JSON.stringify({ ...GQL_FEATURES, ...features }));
+  if (fieldToggles) {
+    url.searchParams.set("fieldToggles", JSON.stringify(fieldToggles));
+  }
+  return url;
+}
+
+export async function queryX(
+  http: X2Http,
+  operation: XQueryOperation,
+  variables: Record<string, unknown>,
+  signal: AbortSignal,
+  options: QueryOptions = {},
+): Promise<unknown> {
+  if (signal.aborted) {
+    throw new DOMException("X request aborted", "AbortError");
+  }
+  const token = csrfToken();
+  if (!token) {
+    throw new Error("Cookie CSRF ct0 indisponível.");
+  }
+  const response = await http.request(
+    buildQueryUrl(
+      operation,
+      variables,
+      options.features,
+      options.fieldToggles,
+      location.origin,
+      options.operationId,
+    ),
+    {
+      method: "GET",
+      credentials: "include",
+      cacheMode: "off",
+      signal,
+      timeoutMs: options.timeoutMs ?? 15000,
+      headers: xSessionHeaders(token),
+    },
+  );
+  const data: unknown = await response.json().catch(() => null);
+  const error = graphqlError(data);
+  if (!response.ok || error || data === null) {
+    throw new Error(error || `X GraphQL HTTP ${response.status}`);
+  }
+  return data;
+}
+
+export interface PageOptions extends QueryOptions {
+  limit?: number;
+  maxPages?: number;
+  cursorType?: string;
+}
+export interface XPage {
+  raw: unknown;
+  entries: unknown[];
+  cursor: string | null;
+}
+
+export function createXApi(http: X2Http, signal: AbortSignal) {
+  const ids: Partial<Record<XOperationName, string>> = {};
+  function request<Input>(operation: XOperation<Input>, input: Input, options: QueryOptions = {}) {
+    return queryX(http, operation.name as XQueryOperation, operation.variables(input), signal, {
+      ...options,
+      features: { ...operation.features, ...options.features },
+      fieldToggles: { ...operation.fieldToggles, ...options.fieldToggles },
+      operationId: options.operationId ?? ids[operation.name as XOperationName],
+    });
+  }
+
+  async function* pages<Input>(
+    operation: XOperation<Input>,
+    input: Input,
+    options: PageOptions = {},
+  ): AsyncGenerator<XPage> {
+    const visitedCursors = new Set<string>();
+    let cursor: string | null = null;
+    let emptyPages = 0;
+    let entriesCount = 0;
+    const maxPages = Math.min(Math.max(1, options.maxPages ?? 40), 200);
+    for (let page = 0; page < maxPages; page++) {
+      if (signal.aborted) {
+        throw new DOMException("X request aborted", "AbortError");
+      }
+      const variables = operation.variables(input);
+      if (cursor) {
+        variables.cursor = cursor;
+      }
+      const raw = await queryX(http, operation.name as XQueryOperation, variables, signal, {
+        ...options,
+        features: { ...operation.features, ...options.features },
+        fieldToggles: { ...operation.fieldToggles, ...options.fieldToggles },
+        operationId: options.operationId ?? ids[operation.name as XOperationName],
+      });
+      const entries = extractEntries(raw);
+      const next = findCursor(raw, options.cursorType);
+      if (next && visitedCursors.has(next)) {
+        return;
+      }
+      if (next) {
+        visitedCursors.add(next);
+      }
+      entriesCount += entries.length;
+      emptyPages = entries.length === 0 ? emptyPages + 1 : 0;
+      yield { raw, entries, cursor: next };
+      if (!next || emptyPages >= 3 || (options.limit && options.limit > 0 && entriesCount >= options.limit)) {
+        return;
+      }
+      cursor = next;
+    }
+  }
+
+  async function* items<Input>(
+    operation: XOperation<Input>,
+    input: Input,
+    kind: XEntity["kind"],
+    options: PageOptions = {},
+  ): AsyncGenerator<XEntity> {
+    const seen = new Set<string>();
+    let emitted = 0;
+    for await (const page of pages(operation, input, { ...options, limit: undefined })) {
+      for (const item of normalizeEntries(page.entries, kind)) {
+        if (seen.has(item.id)) {
+          continue;
+        }
+        seen.add(item.id);
+        yield item;
+        emitted++;
+        if (options.limit && options.limit > 0 && emitted >= options.limit) {
+          return;
+        }
+      }
+    }
+  }
+
+  return {
+    request,
+    pages,
+    items,
+    /** Supply the fetched X client JavaScript explicitly; only recognized operation IDs are recorded. */
+    discoverFromBundle(source: string) {
+      Object.assign(ids, discoverOperationIds(source));
+      return { ...ids };
+    },
+    /** Opt-in ID refresh from the currently loaded, trusted X main bundle. */
+    async refreshFromCurrentPage() {
+      if (signal.aborted) {
+        throw new DOMException("X request aborted", "AbortError");
+      }
+      const bootstrap = await getX2Bootstrap(http, signal);
+      const found = bootstrap.ids;
+      if (!Object.keys(found).length) {
+        throw new Error("No known X operation IDs found");
+      }
+      Object.assign(ids, found);
+      return { ...ids };
+    },
+  };
+}
+
+export { ARTICLE_FIELD_TOGGLES };
+
+=== account-lists.ts ===
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
+import { findCursor } from "@/userscripts/x2/shared/api/pagination.js";
+import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
+
+export function parseAccountLists(raw: unknown) {
+  const found = new Map<string, { id: string; name: string }>();
+  const stack = [raw];
+  let visited = 0;
+  while (stack.length && visited++ < 30000) {
+    const value = stack.pop();
+    if (!value || typeof value !== "object") {
+      continue;
+    }
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        stack.push(entry);
+      }
+      continue;
+    }
+    const row = value as Record<string, unknown>;
+    const id = row.rest_id ?? row.id_str;
+    if (
+      typeof id === "string" &&
+      LIST_ID.test(id) &&
+      typeof row.name === "string" &&
+      (row.__typename === "List" || "member_count" in row || "subscriber_count" in row)
+    ) {
+      found.set(id, { id, name: row.name });
+    }
+    stack.push(...Object.values(row));
+  }
+  return [...found.values()];
+}
+
+export async function readAccountLists(http: X2Http, signal: AbortSignal, bootstrapHttp: X2Http = http) {
+  const csrf = csrfToken();
+  if (!csrf) {
+    throw new Error("Sessão do X indisponível: ct0 ausente.");
+  }
+  const { ids, features } = await getX2Bootstrap(bootstrapHttp, signal);
+  const operationId = ids.ListsManagementPageTimeline;
+  if (!operationId) {
+    throw new Error("Operação ListsManagementPageTimeline indisponível no bundle atual.");
+  }
+  const lists = new Map<string, { id: string; name: string }>();
+  const seen = new Set<string>();
+  let cursor = "";
+  for (let page = 0; page < 40; page++) {
+    signal.throwIfAborted();
+    const url = new URL("/i/api/graphql/" + operationId + "/ListsManagementPageTimeline", location.origin);
+    url.searchParams.set("variables", JSON.stringify({ count: 100, ...(cursor ? { cursor } : {}) }));
+    url.searchParams.set("features", JSON.stringify(features));
+    const response = await http.request(url, {
+      method: "GET",
+      signal,
+      credentials: "include",
+      cacheMode: "off",
+      timeoutMs: 15000,
+      headers: xSessionHeaders(csrf),
+    });
+    const raw = await response.json().catch(() => null);
+    const error = graphqlError(raw);
+    if (
+      !response.ok ||
+      error ||
+      !raw ||
+      typeof raw !== "object" ||
+      !("data" in raw) ||
+      !raw.data ||
+      typeof raw.data !== "object"
+    ) {
+      throw new Error(error || "Listas do X: HTTP " + response.status);
+    }
+    for (const list of parseAccountLists(raw)) {
+      lists.set(list.id, list);
+    }
+    const next = findCursor(raw) ?? "";
+    if (!next) {
+      return [...lists.values()];
+    }
+    if (seen.has(next)) {
+      throw new Error("Paginação de listas retornou um cursor repetido.");
+    }
+    seen.add(next);
+    cursor = next;
+  }
+  throw new Error("Paginação de listas excedeu o limite de segurança.");
+}
+
+=== features.ts ===
+export const ARTICLE_FIELD_TOGGLES = {
+  withArticleRichContentState: true,
+  withArticlePlainText: false,
+  withArticleSummaryText: true,
+  withArticleVoiceOver: true,
+  withGrokAnalyze: false,
+  withDisallowedReplyControls: false,
+};
+
+export const GQL_FEATURES = {
+  articles_preview_enabled: true,
+  c9s_tweet_anatomy_moderator_badge_enabled: true,
+  communities_web_enable_tweet_community_results_fetch: true,
+  creator_subscriptions_quote_tweet_preview_enabled: false,
+  creator_subscriptions_tweet_preview_api_enabled: true,
+  freedom_of_speech_not_reach_fetch_enabled: true,
+  graphql_is_translatable_rweb_tweet_is_translatable_enabled: true,
+  longform_notetweets_consumption_enabled: true,
+  longform_notetweets_inline_media_enabled: true,
+  longform_notetweets_rich_text_read_enabled: true,
+  responsive_web_edit_tweet_api_enabled: true,
+  responsive_web_enhance_cards_enabled: false,
+  responsive_web_graphql_exclude_directive_enabled: true,
+  responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+  responsive_web_grok_community_note_auto_translation_is_enabled: false,
+  responsive_web_graphql_timeline_navigation_enabled: true,
+  responsive_web_grok_imagine_annotation_enabled: false,
+  responsive_web_media_download_video_enabled: false,
+  responsive_web_profile_redirect_enabled: true,
+  responsive_web_twitter_article_tweet_consumption_enabled: true,
+  rweb_tipjar_consumption_enabled: true,
+  rweb_video_timestamps_enabled: true,
+  standardized_nudges_misinfo: true,
+  tweet_awards_web_tipping_enabled: false,
+  tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled: true,
+  tweet_with_visibility_results_prefer_gql_media_interstitial_enabled: false,
+  tweetypie_unmention_optimization_enabled: true,
+  verified_phone_label_enabled: false,
+  view_counts_everywhere_api_enabled: true,
+  responsive_web_grok_analyze_button_fetch_trends_enabled: false,
+  premium_content_api_read_enabled: false,
+  profile_label_improvements_pcf_label_in_post_enabled: false,
+  responsive_web_grok_share_attachment_enabled: false,
+  responsive_web_grok_analyze_post_followups_enabled: false,
+  responsive_web_grok_image_annotation_enabled: false,
+  responsive_web_grok_analysis_button_from_backend: false,
+  responsive_web_jetfuel_frame: false,
+  rweb_video_screen_enabled: true,
+  responsive_web_grok_show_grok_translated_post: true,
+};
+
+/** Feature flags used by the original RodX user lookup. */
+export const USER_PROFILE_FEATURES = {
+  highlights_tweets_tab_ui_enabled: true,
+  hidden_profile_likes_enabled: true,
+  creator_subscriptions_tweet_preview_api_enabled: true,
+  hidden_profile_subscriptions_enabled: true,
+  subscriptions_verification_info_verified_since_enabled: true,
+  subscriptions_verification_info_is_identity_verified_enabled: false,
+  responsive_web_twitter_article_notes_tab_enabled: false,
+  subscriptions_feature_can_gift_premium: false,
+  profile_label_improvements_pcf_label_in_post_enabled: false,
+} as const;
+
+=== normalize.ts ===
+import type { XEntity } from "@/userscripts/x2/shared/api/types.js";
+
+function record(input: unknown): Record<string, unknown> | null {
+  return input && typeof input === "object" && !Array.isArray(input)
+    ? (input as Record<string, unknown>)
+    : null;
+}
+
+/** Minimal stable user/tweet projection. Keep raw for future parsers, do not guess missing fields. */
+export function normalizeEntity(input: unknown, kind: XEntity["kind"]): XEntity | null {
+  const node = record(input);
+  if (!node) {
+    return null;
+  }
+  const legacy = record(node.legacy);
+  const core = record(node.core);
+  const handle = core?.screen_name ?? legacy?.screen_name;
+  const id = node.rest_id ?? legacy?.id_str;
+  if (typeof id !== "string" && typeof id !== "number") {
+    return null;
+  }
+  const typename = node.__typename;
+  if (kind === "tweet" && typename !== "Tweet" && typeof legacy?.full_text !== "string") {
+    return null;
+  }
+  if (kind === "user" && typename !== "User" && typeof handle !== "string") {
+    return null;
+  }
+  if (kind === "trend" && typename !== "Trend") {
+    return null;
+  }
+  return {
+    id: String(id),
+    kind,
+    ...(typeof legacy?.full_text === "string" ? { text: legacy.full_text } : {}),
+    ...(typeof handle === "string" ? { handle } : {}),
+    raw: node,
+  };
+}
+
+/** Parse nested timeline items, including module itemContent, with bounded traversal. */
+export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kind"]): XEntity[] {
+  const found: XEntity[] = [];
+  const seen = new Set<string>();
+  const walked = new WeakSet<object>();
+  const stack: unknown[] = [...entries].reverse();
+  let visits = 0;
+  while (stack.length && visits++ < 30000) {
+    const value = stack.pop();
+    if (!value || typeof value !== "object" || walked.has(value)) {
+      continue;
+    }
+    walked.add(value);
+    if (Array.isArray(value)) {
+      for (const item of value.slice(0, Math.min(250, 30000 - stack.length)).reverse()) {
+        stack.push(item);
+      }
+      continue;
+    }
+    const node = value as Record<string, unknown>;
+    const normalized = normalizeEntity(node, kind);
+    if (normalized && !seen.has(normalized.id)) {
+      seen.add(normalized.id);
+      found.push(normalized);
+    }
+    for (const nested of Object.values(node)
+      .slice(0, Math.min(100, 30000 - stack.length))
+      .reverse()) {
+      stack.push(nested);
+    }
+  }
+  return found;
+}
+
+=== pagination.ts ===
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Traverse an untrusted GraphQL response without recursion or unbounded work. */
+function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unknown>> {
+  const queue: unknown[] = [root];
+  const visited = new WeakSet<object>();
+  for (let offset = 0; offset < queue.length && offset < max; offset++) {
+    const item = queue[offset];
+    if (!item || typeof item !== "object" || visited.has(item)) {
+      continue;
+    }
+    visited.add(item);
+    if (Array.isArray(item)) {
+      queue.push(...item.slice(0, Math.min(250, max - queue.length)));
+      continue;
+    }
+    yield item as Record<string, unknown>;
+    queue.push(...Object.values(item).slice(0, Math.min(100, max - queue.length)));
+  }
+}
+
+export function extractEntries(response: unknown): unknown[] {
+  for (const node of visitObjects(response)) {
+    for (const field of ["entries", "items_results"]) {
+      if (!Array.isArray(node[field])) {
+        continue;
+      }
+      const rows = node[field] as unknown[];
+      return rows.filter((item) => {
+        if (!isObject(item) || typeof item.entryId !== "string") {
+          return true;
+        }
+        return !["cursor-", "messageprompt-", "module-", "who-to-follow-"].some((prefix) =>
+          (item.entryId as string).startsWith(prefix),
+        );
+      });
+    }
+  }
+  return [];
+}
+
+export function findCursor(response: unknown, cursorType = "Bottom"): string | null {
+  for (const node of visitObjects(response)) {
+    if (node.cursorType === cursorType && typeof node.value === "string") {
+      return node.value;
+    }
+  }
+  for (const node of visitObjects(response)) {
+    if (typeof node.next_cursor === "string") {
+      return node.next_cursor;
+    }
+  }
+  return null;
+}
+
+=== catalog.ts ===
+import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
+
+/** Compatibility shape for existing call sites; IDs belong to individual operation files. */
+export const GQL_OPS = Object.fromEntries(
+  Object.entries(operations).map(([name, operation]) => [name, operation.id]),
+) as { [Name in keyof typeof operations]: string };
+
+export const GQL_URL = "https://x.com/i/api/graphql";
+
+export {
+  ARTICLE_FIELD_TOGGLES,
+  GQL_FEATURES,
+  USER_PROFILE_FEATURES,
+} from "@/userscripts/x2/shared/api/features.js";
+
+=== operations/list-members.ts ===
+import { defineOperation } from "@/userscripts/x2/shared/api/types.js";
+
+/** X GraphQL ListMembers; operation ID sourced from the RodX catalog on main. */
+export const operation = defineOperation(
+  "ListMembers",
+  "vgA6FHTOKJQ1rJ7iiHc0xw/ListMembers",
+  (input: { listId: string; count?: number; overrides?: Record<string, unknown> }) => ({
+    listId: input.listId,
+    count: input.count ?? 20,
+    ...input.overrides,
+  }),
+  {},
+);
+
+=== operations/list-memberships.ts ===
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
+import { parseAccountLists } from "@/userscripts/x2/shared/api/account-lists.js";
+import { findCursor } from "@/userscripts/x2/shared/api/pagination.js";
+import { HANDLE } from "@/userscripts/x2/shared/api/validators.js";
+import { GQL_FEATURES } from "@/userscripts/x2/shared/api/features.js";
+import { queryX } from "@/userscripts/x2/shared/api/client.js";
+
+export async function readProfileMemberships(
+  http: X2Http,
+  bootstrapHttp: X2Http,
+  handle: string,
+  signal: AbortSignal,
+) {
+  if (!HANDLE.test(handle)) {
+    throw new Error("Perfil inválido.");
+  }
+  const csrf = csrfToken();
+  if (!csrf) {
+    throw new Error("Sessão do X indisponível.");
+  }
+  const lists = new Map<string, { id: string; name: string }>();
+  const seen = new Set<string>();
+  try {
+    const { ids } = await getX2Bootstrap(bootstrapHttp, signal);
+    if (!ids.ListMemberships) {
+      throw new Error("ListMemberships indisponível no bundle.");
+    }
+    const user = (await queryX(
+      http,
+      "UserByScreenName",
+      { screen_name: handle, withSafetyModeUserFields: true },
+      signal,
+      { operationId: ids.UserByScreenName },
+    )) as {
+      data?: {
+        user?: {
+          result?: { rest_id?: string; core?: { screen_name?: string }; legacy?: { screen_name?: string } };
+        };
+      };
+    };
+    const profile = user.data?.user?.result;
+    const userId = profile?.rest_id;
+    const resolvedHandle = profile?.core?.screen_name ?? profile?.legacy?.screen_name;
+    if (!userId || !/^\d+$/.test(userId) || resolvedHandle?.toLowerCase() !== handle.toLowerCase()) {
+      throw new Error("ID do perfil não encontrado.");
+    }
+    let cursor = "";
+    for (let page = 0; page < 10; page++) {
+      signal.throwIfAborted();
+      const url = new URL("/i/api/graphql/" + ids.ListMemberships + "/ListMemberships", location.origin);
+      url.searchParams.set("variables", JSON.stringify({ userId, count: 50, ...(cursor ? { cursor } : {}) }));
+      url.searchParams.set("features", JSON.stringify(GQL_FEATURES));
+      const response = await http.request(url, {
+        method: "GET",
+        signal,
+        credentials: "include",
+        cacheMode: "off",
+        timeoutMs: 15000,
+        headers: xSessionHeaders(csrf),
+      });
+      const raw = await response.json();
+      const error = graphqlError(raw);
+      if (!response.ok || error || !raw?.data) {
+        throw new Error(error || "Memberships: HTTP " + response.status);
+      }
+      for (const list of parseAccountLists(raw)) {
+        lists.set(list.id, list);
+      }
+      const next = findCursor(raw);
+      if (!next) {
+        return { items: [...lists.values()], source: "graphql", partial: false };
+      }
+      if (seen.has(next)) {
+        return { items: [...lists.values()], source: "graphql", partial: true };
+      }
+      seen.add(next);
+      cursor = next;
+    }
+    return { items: [...lists.values()], source: "graphql", partial: true };
+  } catch (error) {
+    signal.throwIfAborted();
+    if (lists.size) {
+      return { items: [...lists.values()], source: "graphql", partial: true };
+    }
+    let cursor = "-1";
+    seen.clear();
+    for (let page = 0; page < 10; page++) {
+      signal.throwIfAborted();
+      const url = new URL("/i/api/1.1/lists/memberships.json", location.origin);
+      url.search = new URLSearchParams({ screen_name: handle, count: "200", cursor }).toString();
+      const response = await http.request(url, {
+        method: "GET",
+        signal,
+        credentials: "include",
+        cacheMode: "off",
+        timeoutMs: 15000,
+        headers: xSessionHeaders(csrf),
+      });
+      const raw = await response.json();
+      if (!response.ok || !Array.isArray(raw?.lists)) {
+        throw new Error("Memberships indisponível: " + String(error) + " / HTTP " + response.status);
+      }
+      for (const list of parseAccountLists(raw.lists)) {
+        lists.set(list.id, list);
+      }
+      const next = String(raw.next_cursor_str ?? "0");
+      if (next === "0") {
+        return { items: [...lists.values()], source: "rest", partial: false };
+      }
+      if (seen.has(next)) {
+        break;
+      }
+      seen.add(next);
+      cursor = next;
+    }
+    return { items: [...lists.values()], source: "rest", partial: true };
+  }
+}
+
+=== operations/list-add-member.ts ===
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { LIST_ID, HANDLE } from "@/userscripts/x2/shared/api/validators.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { NativeRateLimitError, retryDeadline } from "@/userscripts/x2/shared/mutations/rate-limit.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
+
+/** Historical ListAddMember operation; supports GraphQL and native REST fallback. */
+const API_ROOT = "/i/api/";
+const GRAPHQL_ADD_ID = "vWPi0CTMoPFsjsL6W4IynQ"; // Historical X operation ID, subject to rotation.
+
+export async function postAddMember(
+  http: X2Http,
+  listId: string,
+  handle: string,
+  signal: AbortSignal,
+  userId = "",
+): Promise<void> {
+  if (!LIST_ID.test(listId) || !HANDLE.test(handle) || (userId && !LIST_ID.test(userId))) {
+    throw new Error("Lista ou usuário inválido.");
+  }
+  const token = csrfToken();
+  if (!token) {
+    throw new Error("Cookie CSRF ct0 indisponível. Entre no X antes de adicionar.");
+  }
+
+  const graphql = Boolean(userId);
+  const path = graphql
+    ? `${API_ROOT}graphql/${GRAPHQL_ADD_ID}/ListAddMember`
+    : `${API_ROOT}1.1/lists/members/create.json`;
+  const features = {
+    profile_label_improvements_pcf_label_in_post_enabled: false,
+    responsive_web_profile_redirect_enabled: false,
+    rweb_tipjar_consumption_enabled: false,
+    verified_phone_label_enabled: false,
+    responsive_web_graphql_skip_user_profile_image_extensions_enabled: false,
+    responsive_web_graphql_timeline_navigation_enabled: true,
+  };
+  const body = graphql
+    ? JSON.stringify({ variables: { listId, userId }, features, queryId: GRAPHQL_ADD_ID })
+    : new URLSearchParams({ list_id: listId, screen_name: handle }).toString();
+  const response = await http.request(new URL(path, location.origin), {
+    method: "POST",
+    credentials: "include",
+    cacheMode: "off",
+    timeoutMs: 15000,
+    signal,
+    headers: {
+      ...xSessionHeaders(token),
+      "content-type": graphql ? "application/json" : "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+  if (response.status === 429) {
+    throw new NativeRateLimitError(retryDeadline(response.headers));
+  }
+  const data: unknown = await response.json().catch(() => null);
+  const error = graphqlError(data);
+  if (!response.ok || error) {
+    throw new Error(
+      error ||
+        `X HTTP ${response.status}. A sessão pode exigir o Bearer [REDACTED]; nenhuma alteração foi confirmada.`,
+    );
+  }
+  if (!data || typeof data !== "object" || (graphql && !("data" in data))) {
+    throw new Error("O X não confirmou a inclusão. Verifique a lista antes de repetir.");
+  }
+}
+
+=== operations/social-write.ts ===
+import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
+import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
+import { HANDLE, LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
+import { NativeRateLimitError, retryDeadline } from "@/userscripts/x2/shared/mutations/rate-limit.js";
+import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
+
+export type SocialAction = "remove" | "follow" | "disableReposts";
+
+export async function socialWrite(
+  http: X2Http,
+  action: SocialAction,
+  handle: string,
+  signal: AbortSignal,
+  listId = "",
+) {
+  if (!HANDLE.test(handle) || (action === "remove" && !LIST_ID.test(listId))) {
+    throw new Error("Usuário ou lista inválida.");
+  }
+  const csrf = csrfToken();
+  if (!csrf) {
+    throw new Error("Sessão indisponível.");
+  }
+  const path = {
+    remove: "lists/members/destroy.json",
+    follow: "friendships/create.json",
+    disableReposts: "friendships/update.json",
+  }[action];
+  const form = new URLSearchParams({ screen_name: handle });
+  if (action === "remove") {
+    form.set("list_id", listId);
+  }
+  if (action === "follow") {
+    form.set("follow", "true");
+  }
+  if (action === "disableReposts") {
+    form.set("retweets", "false");
+  }
+  signal.throwIfAborted();
+  const response = await http.request(new URL("/i/api/1.1/" + path, location.origin), {
+    method: "POST",
+    signal,
+    credentials: "include",
+    cacheMode: "off",
+    timeoutMs: 15000,
+    headers: { ...xSessionHeaders(csrf), "content-type": "application/x-www-form-urlencoded" },
+    body: form.toString(),
+  });
+  if (response.status === 429) {
+    throw new NativeRateLimitError(retryDeadline(response.headers));
+  }
+  const data: unknown = await response.json().catch(() => null);
+  const error = graphqlError(data);
+  if (!response.ok || error || !data || typeof data !== "object") {
+    throw new Error(
+      error || "Operação não confirmada (HTTP " + response.status + "). Confira no X antes de repetir.",
+    );
+  }
+}
+
+=== operations/user-by-screen-name.ts ===
+import { defineOperation } from "@/userscripts/x2/shared/api/types.js";
+import { USER_PROFILE_FEATURES } from "@/userscripts/x2/shared/api/features.js";
+
+/** X GraphQL UserByScreenName; operation ID sourced from the RodX catalog on main. */
+export const operation = defineOperation(
+  "UserByScreenName",
+  "AMIBMjtxEEATh4z8V9GtRg/UserByScreenName",
+  (input: { screen_name: string; overrides?: Record<string, unknown> }) => ({
+    screen_name: input.screen_name,
+    withSafetyModeUserFields: true,
+    ...input.overrides,
+  }),
+  { features: USER_PROFILE_FEATURES },
+);
+
+=== operations/list-latest-tweets-timeline.ts ===
+import { defineOperation } from "@/userscripts/x2/shared/api/types.js";
+
+/** X GraphQL ListLatestTweetsTimeline; operation ID sourced from the RodX catalog on main. */
+export const operation = defineOperation(
+  "ListLatestTweetsTimeline",
+  "UMc_lPEeKz_WiKSY8ZT7yw/ListLatestTweetsTimeline",
+  (input: { listId: string; count?: number; overrides?: Record<string, unknown> }) => ({
+    listId: input.listId,
+    count: input.count ?? 20,
+    ...input.overrides,
+  }),
+  { fieldToggles: { withArticleRichContentState: false } },
+);
+
+=== ACCOUNT ===
+import { accountId } from "../shared/api/account-scope.js";
+import { selectors } from "../shared/selectors.js";
+
+const reserved = new Set(["home", "search", "explore", "notifications", "messages", "compose", "settings", "i", "hashtag", "login", "signup", "logout", "premium"]);
+
+export function handleFromHref(href: string | null, origin = location.origin): string | null {
+  if (!href) return null;
+  try {
+    const url = new URL(href, origin);
+    const handle = /^\/([a-z0-9_]{1,15})\/?$/i.exec(url.pathname)?.[1]?.toLowerCase();
+    return url.origin === origin && handle && !reserved.has(handle) ? handle : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readIdentity(root: ParentNode = document) {
+  const id = accountId();
+  let handle: string | null = null;
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(selectors.profileNavigation)) {
+    handle = handleFromHref(link.getAttribute("href"));
+    if (handle) break;
+  }
+  if (!handle) {
+    const switcher = root.querySelector(selectors.accountSwitcher);
+    const label = [switcher?.textContent, switcher?.getAttribute("aria-label")].join(" ");
+    handle = /(?:^|[^\w])@([a-z0-9_]{1,15})(?!\w)/i.exec(label)?.[1]?.toLowerCase() ?? null;
+  }
+  return { id, handle, key: id ? `uid-${id}` : handle, label: handle ? `@${handle}` : id ? `ID ${id}` : "Conta não identificada" };
+}
