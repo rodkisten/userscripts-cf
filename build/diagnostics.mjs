@@ -290,15 +290,20 @@ export function diagnosticPrelude(target, version, scripts) {
         if (!database) return;
         try {
           const tx = database.transaction("events", "readwrite");
-          const request = tx.objectStore("events").index("timestamp").openCursor();
+          const store = tx.objectStore("events");
           const cutoff = Date.now() - RETENTION_MS;
           let removed = 0;
-          request.onsuccess = () => {
-            const cursor = request.result;
-            if (!cursor || cursor.key >= cutoff || removed >= 128) return;
-            cursor.delete();
-            removed++;
-            cursor.continue();
+          const count = store.count();
+          count.onsuccess = () => {
+            const excess = Math.max(0, count.result - 4096);
+            const request = store.index("timestamp").openCursor();
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (!cursor || removed >= 128 || (cursor.key >= cutoff && removed >= excess)) return;
+              cursor.delete();
+              removed++;
+              cursor.continue();
+            };
           };
           tx.oncomplete = () => schedulePrune(removed >= 128 ? 1000 : 60000);
           tx.onabort = () => schedulePrune();
