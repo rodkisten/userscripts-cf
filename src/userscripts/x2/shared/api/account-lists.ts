@@ -5,32 +5,34 @@ import { findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
 
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function accountInstructions(raw: unknown): unknown[] | null {
+  const viewer = record(record(record(raw).data).viewer);
+  const timeline = record(record(viewer.list_management_timeline).timeline);
+  return Array.isArray(timeline.instructions) ? timeline.instructions : null;
+}
+
 export function parseAccountLists(raw: unknown) {
   const found = new Map<string, { id: string; name: string }>();
-  const stack = [raw];
-  let visited = 0;
-  while (stack.length && visited++ < 30000) {
-    const value = stack.pop();
-    if (!value || typeof value !== "object") {
-      continue;
-    }
-    if (Array.isArray(value)) {
-      for (const entry of value) {
-        stack.push(entry);
+  for (const instruction of accountInstructions(raw) ?? []) {
+    const entries = record(instruction).entries;
+    if (!Array.isArray(entries)) continue;
+    for (const entry of entries) {
+      const row = record(entry);
+      if (typeof row.entryId !== "string" || !row.entryId.startsWith("owned-subscribed-list-module")) continue;
+      const items = record(row.content).items;
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        const list = record(record(record(record(item).item).itemContent).list);
+        const id = list.rest_id ?? list.id_str;
+        if (typeof id === "string" && LIST_ID.test(id) && typeof list.name === "string") {
+          found.set(id, { id, name: list.name });
+        }
       }
-      continue;
     }
-    const row = value as Record<string, unknown>;
-    const id = row.rest_id ?? row.id_str;
-    if (
-      typeof id === "string" &&
-      LIST_ID.test(id) &&
-      typeof row.name === "string" &&
-      (row.__typename === "List" || "member_count" in row || "subscriber_count" in row)
-    ) {
-      found.set(id, { id, name: row.name });
-    }
-    stack.push(...Object.values(row));
   }
   return [...found.values()];
 }
@@ -65,18 +67,23 @@ export async function readAccountLists(http: X2Http, signal: AbortSignal, bootst
     const error = graphqlError(raw);
     if (
       !response.ok ||
-      error ||
       !raw ||
       typeof raw !== "object" ||
       !("data" in raw) ||
       !raw.data ||
-      typeof raw.data !== "object"
+      typeof raw.data !== "object" ||
+      !accountInstructions(raw)
     ) {
       throw new Error(error || "Listas do X: HTTP " + response.status);
     }
     for (const list of parseAccountLists(raw)) {
       lists.set(list.id, list);
     }
+    const terminated = accountInstructions(raw)?.some((instruction) => {
+      const row = record(instruction);
+      return row.type === "TimelineTerminateTimeline" && row.direction === "Bottom";
+    });
+    if (terminated) return [...lists.values()];
     const next = findCursor(raw) ?? "";
     if (!next) {
       return [...lists.values()];
