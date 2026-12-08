@@ -57,9 +57,14 @@ export function createDomEngine({
   host,
 }: DomEngineOptions = {}): DomEngine {
   const cache = new Map<string, Element | Element[]>();
-  let generation = 0;
+  let disposed = false;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
-  const observer = typeof MutationObserver === "function" ? new MutationObserver(() => invalidate()) : null;
+  let observer: MutationObserver | null = null;
+  function ensureObserver(): void {
+    if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
+    observer = new MutationObserver(() => invalidate());
+    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
 
@@ -118,10 +123,7 @@ export function createDomEngine({
     }
   }
 
-  observer?.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
-
   function invalidate(): void {
-    generation++;
     stats.invalidations++;
     cache.clear();
   }
@@ -133,8 +135,8 @@ export function createDomEngine({
   function lookup(selector: string, scopeNode: ParentNode, many: false): Element | null;
   function lookup(selector: string, scopeNode: ParentNode, many: true): Element[];
   function lookup(selector: string, scopeNode: ParentNode, many: boolean): Element | Element[] | null {
-    synchronize();
-    if (scopeNode !== root || !observer) {
+    if (scopeNode === root) ensureObserver();
+    if (scopeNode !== root || !observer || disposed) {
       const value = many
         ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
         : checked("querySelector", selector, () => scopeNode.querySelector(selector));
@@ -142,6 +144,7 @@ export function createDomEngine({
         reportMiss(many ? "querySelectorAll" : "querySelector", selector);
       return value;
     }
+    synchronize();
     const key = (many ? "all:" : "one:") + selector;
     if (cache.has(key)) {
       stats.hits++;
@@ -220,7 +223,14 @@ export function createDomEngine({
     });
   }
 
-  signal?.addEventListener("abort", () => observer?.disconnect(), { once: true });
+  function dispose(): void {
+    disposed = true;
+    observer?.disconnect();
+    observer = null;
+    cache.clear();
+    signal?.removeEventListener("abort", dispose);
+  }
+  signal?.addEventListener("abort", dispose, { once: true });
 
   // Native aliases preserve DOM return types, including NodeListOf and .item().
   // The array-returning all() helper remains available for cached snapshots.
@@ -308,9 +318,6 @@ export function createDomEngine({
     waitFor,
     invalidate,
     stats,
-    dispose() {
-      observer?.disconnect();
-      cache.clear();
-    },
+    dispose,
   });
 }
