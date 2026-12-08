@@ -1,0 +1,39 @@
+name: "🧹 US · Preview Garbage Collection"
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: userscripts-preview-gc
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reconcile published previews with GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_UPLOAD_TOKEN: ${{ secrets.PREVIEW_UPLOAD_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${PREVIEW_UPLOAD_TOKEN:?Missing preview upload token}"
+          base=https://userscripts.preview.migos.club
+          catalog="$(curl --fail --silent --show-error --retry 3 "$base/manifest.json")"
+          numbers="$(jq -er '.previews | if type != "array" then error("Invalid catalog") else map(.pr | select(type == "number" and . > 0 and floor == .)) | unique | .[]? end' <<< "$catalog")" || {
+            if jq -e '.previews == []' <<< "$catalog" >/dev/null; then exit 0; fi
+            exit 1
+          }
+          while IFS= read -r pr; do
+            [[ "$pr" =~ ^[1-9][0-9]*$ ]] || exit 1
+            state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .state)"
+            if [[ "$state" == closed ]]; then
+              curl --fail-with-body --silent --show-error --retry 3 \
+                -X DELETE -H "Authorization: Bearer $PREVIEW_UPLOAD_TOKEN" \
+                "$base/_publish/$pr"
+              echo "Removed closed PR #$pr" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done <<< "$numbers"
