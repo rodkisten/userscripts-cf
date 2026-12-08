@@ -323,10 +323,17 @@ export function diagnosticPrelude(target, version, scripts) {
       if (merge(readJSON(storageKey, []))) notify();
     };
 
+    // UI invalidation is coalesced; individual diagnostic events remain immediate.
+    let notificationPending = false;
     const notify = () => {
-      try {
-        root.document.dispatchEvent(new CustomEvent(changeEvent));
-      } catch {}
+      if (notificationPending) return;
+      notificationPending = true;
+      root.setTimeout(() => {
+        notificationPending = false;
+        try {
+          root.document.dispatchEvent(new CustomEvent(changeEvent));
+        } catch {}
+      }, 16);
     };
 
     // ========================================================================
