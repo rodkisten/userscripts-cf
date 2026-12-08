@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Network Inspector Pro (v6.0 - GraphQL OpName + Replay + Safari)
+// @name         Network Inspector Pro (v7.0 - Full cURL & Fetch + Cookies/CSRF)
 // @namespace    http://tampermonkey.net/
-// @version      6.0
-// @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com nome de operação GraphQL, Replay e Pause
+// @version      7.0
+// @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com exportação completa de cURL e fetch() incluindo cookies e headers
 // @match        *://*/*
 // @run-at       document-start
 // @grant        none
@@ -26,10 +26,149 @@
   const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ============================================================================
-  // 1. PARSERS GRAPHQL (OPERATION NAME + QUERY PARAMS)
+  // 1. UTILITÁRIOS DE COOKIES, HEADERS E GERADORES DE cURL / FETCH
+  // ============================================================================
+  function getCookieValue(name) {
+    try {
+      const match = document.cookie.match(new RegExp('(?:^|;\\s*)' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+      return match ? decodeURIComponent(match[1]) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Monta o conjunto completo de headers combinando:
+   * - Headers capturados na requisição original
+   * - Headers de contexto do navegador (User-Agent, Referer, Origin, Accept, Content-Type)
+   * - Tokens CSRF / Auth derivados de cookies quando ausentes (ex: ct0 -> x-csrf-token)
+   */
+  function buildCompleteHeaders(item) {
+    const merged = {};
+    const lowerMap = new Set();
+
+    const setIfMissing = (key, val) => {
+      if (!val) return;
+      const lk = key.toLowerCase();
+      if (!lowerMap.has(lk)) {
+        merged[key] = String(val);
+        lowerMap.add(lk);
+      }
+    };
+
+    // 1. Copia headers capturados originalmente
+    Object.entries(item.reqHeaders || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        merged[k] = String(v);
+        lowerMap.add(k.toLowerCase());
+      }
+    });
+
+    // 2. Injeta headers essenciais caso a requisição tenha vindo de PERF ou sem headers explícitos
+    setIfMissing('accept', '*/*');
+    setIfMissing('accept-language', navigator.language || 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7');
+    setIfMissing('referer', location.href);
+
+    try {
+      const targetOrigin = new URL(item.url, location.origin).origin;
+      if (targetOrigin !== location.origin || !['GET', 'HEAD'].includes(item.method)) {
+        setIfMissing('origin', location.origin);
+      }
+    } catch {}
+
+    // Content-Type automático se houver body JSON
+    if (item.reqBody && !item.reqBody.startsWith('[') && !['GET', 'HEAD'].includes(item.method)) {
+      const trimmed = item.reqBody.trim();
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        setIfMissing('content-type', 'application/json');
+      }
+    }
+
+    // Suporte automático para CSRF tokens comuns em cookies (ex: X/Twitter ct0, XSRF-TOKEN, csrftoken)
+    const ct0 = getCookieValue('ct0');
+    if (ct0) {
+      setIfMissing('x-csrf-token', ct0);
+      setIfMissing('x-twitter-active-user', 'yes');
+      setIfMissing('x-twitter-auth-type', 'OAuth2Session');
+      setIfMissing('x-twitter-client-language', document.documentElement.lang || 'en');
+    }
+
+    const xsrf = getCookieValue('XSRF-TOKEN') || getCookieValue('csrftoken') || getCookieValue('csrf_token');
+    if (xsrf) {
+      setIfMissing('x-xsrf-token', xsrf);
+    }
+
+    return merged;
+  }
+
+  function escapeShellSingleQuote(str) {
+    return String(str).replace(/'/g, "'\\''");
+  }
+
+  function buildCurl(item) {
+    const method = ['GET', 'HEAD'].includes(item.method) ? 'GET' : item.method;
+    const headers = buildCompleteHeaders(item);
+    const cookieStr = document.cookie || '';
+
+    const parts = [`curl -X ${method} '${escapeShellSingleQuote(item.url)}'`];
+
+    // User-Agent explícito para cURL fora do navegador
+    if (!Object.keys(headers).some((k) => k.toLowerCase() === 'user-agent')) {
+      parts.push(`  -H 'user-agent: ${escapeShellSingleQuote(navigator.userAgent)}'`);
+    }
+
+    Object.entries(headers).forEach(([k, v]) => {
+      if (k.toLowerCase() === 'cookie') return; // Tratado via -b / -H cookie abaixo
+      parts.push(`  -H '${escapeShellSingleQuote(k)}: ${escapeShellSingleQuote(v)}'`);
+    });
+
+    // Inclui todos os cookies da sessão atual (necessário para auth no cURL)
+    const existingCookieHeader = Object.entries(headers).find(([k]) => k.toLowerCase() === 'cookie')?.[1];
+    const finalCookies = existingCookieHeader || cookieStr;
+    if (finalCookies) {
+      parts.push(`  -H 'cookie: ${escapeShellSingleQuote(finalCookies)}'`);
+    }
+
+    // Body (apenas para métodos com payload, nunca para query params decodificados de GET)
+    if (!['GET', 'HEAD'].includes(method) && item.reqBody && !item.reqBody.startsWith('[')) {
+      parts.push(`  --data-raw '${escapeShellSingleQuote(item.reqBody)}'`);
+    }
+
+    return parts.join(' \\\n');
+  }
+
+  function buildFetch(item) {
+    const method = ['GET', 'HEAD'].includes(item.method) ? 'GET' : item.method;
+    const headers = buildCompleteHeaders(item);
+    const cookieStr = document.cookie || '';
+
+    // No fetch() rodando fora do navegador (Node.js/Undici), o header 'cookie' é necessário;
+    // no console do navegador, 'credentials: "include"' envia os cookies automaticamente e o navegador ignora o header 'cookie' proibido.
+    const existingCookieHeader = Object.entries(headers).find(([k]) => k.toLowerCase() === 'cookie')?.[1];
+    const finalCookies = existingCookieHeader || cookieStr;
+    if (finalCookies && !Object.keys(headers).some((k) => k.toLowerCase() === 'cookie')) {
+      headers['cookie'] = finalCookies;
+    }
+
+    const fetchOptions = {
+      method,
+      headers,
+      referrer: location.href,
+      mode: 'cors',
+      credentials: 'include',
+    };
+
+    if (!['GET', 'HEAD'].includes(method) && item.reqBody && !item.reqBody.startsWith('[')) {
+      fetchOptions.body = item.reqBody;
+    }
+
+    return `fetch(${JSON.stringify(item.url)}, ${JSON.stringify(fetchOptions, null, 2)});`;
+  }
+
+  // ============================================================================
+  // 2. PARSERS GRAPHQL (OPERATION NAME + QUERY PARAMS)
   // ============================================================================
   function extractGraphQLOperationName(rawUrl, reqBody) {
-    // 1. Tenta extrair do padrão /graphql/<hash>/<OperationName> (ex: X/Twitter)
     try {
       const u = new URL(rawUrl, location.origin);
       const match = u.pathname.match(/\/graphql\/[^/]+\/([^/?#]+)/i);
@@ -40,7 +179,6 @@
       if (queryOp) return queryOp;
     } catch {}
 
-    // 2. Tenta extrair de body JSON ({ operationName: "..." } ou batch array)
     if (typeof reqBody === 'string' && reqBody.trim().startsWith('{')) {
       try {
         const parsed = JSON.parse(reqBody);
@@ -82,7 +220,7 @@
   }
 
   // ============================================================================
-  // 2. SERIALIZADOR UNIVERSAL DE BODY
+  // 3. SERIALIZADOR UNIVERSAL DE BODY
   // ============================================================================
   async function serializeBody(body) {
     if (body === null || body === undefined) return null;
@@ -146,7 +284,7 @@
   }
 
   // ============================================================================
-  // 3. HOOK DE WEB WORKERS (CAPTURA FETCH/XHR DE DENTRO DE WORKERS)
+  // 4. HOOK DE WEB WORKERS (CAPTURA HEADERS + FETCH/XHR DE DENTRO DE WORKERS)
   // ============================================================================
   function installWorkerHook(win) {
     if (typeof win.Worker !== 'function' || win.Worker.__niPatched) return;
@@ -168,11 +306,22 @@
             const isReq = typeof Request !== 'undefined' && res instanceof Request;
             const url = isReq ? res.url : String(res);
             const method = ((cfg && cfg.method) || (isReq && res.method) || 'GET').toUpperCase();
+
+            const reqHeaders = {};
+            try {
+              const rawH = (cfg && cfg.headers) || (isReq && res.headers);
+              if (rawH) {
+                if (rawH instanceof Headers) rawH.forEach((v, k) => { reqHeaders[k] = v; });
+                else if (Array.isArray(rawH)) rawH.forEach(([k, v]) => { reqHeaders[k] = v; });
+                else Object.assign(reqHeaders, rawH);
+              }
+            } catch (e) {}
+
             let reqBody = null;
             if (cfg && cfg.body) reqBody = typeof cfg.body === 'string' ? cfg.body : '[Body binário/objeto]';
             else if (isReq && res.body) { try { reqBody = await res.clone().text(); } catch (e) {} }
 
-            send({ type: 'START', id, kind: 'FETCH', frame: 'worker', method, url, reqHeaders: {}, reqBody, timestamp: Date.now() });
+            send({ type: 'START', id, kind: 'FETCH', frame: 'worker', method, url, reqHeaders, reqBody, timestamp: Date.now() });
             try {
               const response = await origF.apply(this, args);
               const duration = Math.round(performance.now() - start);
@@ -260,7 +409,7 @@
   }
 
   // ============================================================================
-  // 4. INSTALADOR DE HOOKS PARA QUALQUER WINDOW (PRINCIPAL + IFRAMES)
+  // 5. INSTALADOR DE HOOKS PARA QUALQUER WINDOW (PRINCIPAL + IFRAMES)
   // ============================================================================
   function installHooksOnWindow(win, label = 'main') {
     if (!win || win.__netHookInstalled) return true;
@@ -577,7 +726,7 @@
   installHooksOnWindow(window, 'main');
 
   // ============================================================================
-  // 5. IFRAMES + PERFORMANCE OBSERVER FALLBACK
+  // 6. IFRAMES + PERFORMANCE OBSERVER FALLBACK
   // ============================================================================
   function patchAllIframes() {
     document.querySelectorAll('iframe').forEach((iframe, idx) => {
@@ -620,7 +769,7 @@
                   id: genId(),
                   kind: 'PERF',
                   frame: 'sw/cache',
-                  method: entry.initiatorType.toUpperCase(),
+                  method: 'GET',
                   url: entry.name,
                   reqHeaders: {},
                   reqBody: null,
@@ -641,7 +790,7 @@
   }
 
   // ============================================================================
-  // 6. INTERFACE FLUTUANTE (v6.0 - GRAPHQL OPNAME + REPLAY + PAUSE + SCROLL)
+  // 7. INTERFACE FLUTUANTE (v7.0 - cURL + fetch() COM COOKIES & HEADERS)
   // ============================================================================
   let shadowRoot = null;
   let badgeEl = null;
@@ -663,17 +812,6 @@
 
   function escapeHtml(str) {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function buildCurl(item) {
-    const parts = [`curl -X ${item.method} '${item.url.replace(/'/g, "'\\''")}'`];
-    Object.entries(item.reqHeaders || {}).forEach(([k, v]) => {
-      parts.push(`  -H '${k}: ${String(v).replace(/'/g, "'\\''")}'`);
-    });
-    if (item.reqBody && !item.reqBody.startsWith('[')) {
-      parts.push(`  --data-raw '${item.reqBody.replace(/'/g, "'\\''")}'`);
-    }
-    return parts.join(' \\\n');
   }
 
   function copyText(text, btn) {
@@ -702,12 +840,16 @@
 
   async function replayRequest(item, btn) {
     if (btn) btn.textContent = 'Enviando...';
+    const method = ['GET', 'HEAD'].includes(item.method) ? 'GET' : item.method;
+    const headers = buildCompleteHeaders(item);
+    delete headers['cookie']; // No browser, credentials: 'include' envia os cookies automaticamente
+
     const init = {
-      method: ['GET', 'HEAD'].includes(item.method) ? 'GET' : item.method,
-      headers: { ...(item.reqHeaders || {}) },
+      method,
+      headers,
       credentials: 'include',
     };
-    if (!['GET', 'HEAD'].includes(init.method) && item.reqBody && !item.reqBody.startsWith('[')) {
+    if (!['GET', 'HEAD'].includes(method) && item.reqBody && !item.reqBody.startsWith('[')) {
       init.body = item.reqBody;
     }
     try {
@@ -800,8 +942,14 @@
 
   function renderDetail(item) {
     if (!detailContainer) return;
-    const reqHeadersStr = Object.keys(item.reqHeaders).length
-      ? JSON.stringify(item.reqHeaders, null, 2)
+
+    const effectiveHeaders = buildCompleteHeaders(item);
+    if (document.cookie && !Object.keys(effectiveHeaders).some((k) => k.toLowerCase() === 'cookie')) {
+      effectiveHeaders['cookie'] = document.cookie;
+    }
+
+    const reqHeadersStr = Object.keys(effectiveHeaders).length
+      ? JSON.stringify(effectiveHeaders, null, 2)
       : '(Nenhum header capturado)';
     const resHeadersStr = Object.keys(item.resHeaders).length
       ? JSON.stringify(item.resHeaders, null, 2)
@@ -820,8 +968,8 @@
         <div class="ni-detail-url-box">${escapeHtml(item.url)}</div>
         <div class="ni-detail-actions">
           <button class="ni-btn ni-btn-primary" id="ni-replay">Reenviar</button>
-          <button class="ni-btn" id="ni-copy-url">URL</button>
-          <button class="ni-btn" id="ni-copy-curl">cURL</button>
+          <button class="ni-btn ni-btn-accent" id="ni-copy-curl">Copiar cURL</button>
+          <button class="ni-btn ni-btn-accent" id="ni-copy-fetch">Copiar fetch()</button>
           <button class="ni-btn" id="ni-copy-req">Req/Query</button>
           <button class="ni-btn" id="ni-copy-res">Response</button>
         </div>
@@ -836,7 +984,7 @@
           <pre>${escapeHtml(formatPretty(item.resBody))}</pre>
         </details>
         <details>
-          <summary>Request Headers</summary>
+          <summary>Request Headers + Cookies + CSRF (Usados no cURL/fetch)</summary>
           <pre>${escapeHtml(reqHeadersStr)}</pre>
         </details>
         <details>
@@ -847,8 +995,8 @@
     `;
 
     detailContainer.querySelector('#ni-replay').onclick = (e) => replayRequest(item, e.target);
-    detailContainer.querySelector('#ni-copy-url').onclick = (e) => copyText(item.url, e.target);
     detailContainer.querySelector('#ni-copy-curl').onclick = (e) => copyText(buildCurl(item), e.target);
+    detailContainer.querySelector('#ni-copy-fetch').onclick = (e) => copyText(buildFetch(item), e.target);
     detailContainer.querySelector('#ni-copy-req').onclick = (e) => copyText(formatPretty(item.reqBody) || '', e.target);
     detailContainer.querySelector('#ni-copy-res').onclick = (e) => copyText(formatPretty(item.resBody) || '', e.target);
   }
@@ -956,6 +1104,7 @@
           cursor: pointer;
         }
         .ni-btn-primary { background: #1d4ed8; border-color: #2563eb; }
+        .ni-btn-accent { background: #0f766e; border-color: #14b8a6; }
         .ni-btn-warn { background: #92400e; border-color: #b45309; }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
 
@@ -1092,7 +1241,7 @@
 
       <div class="ni-panel" id="ni-panel">
         <div class="ni-toolbar">
-          <span class="ni-title">📡 NetInspector v6</span>
+          <span class="ni-title">📡 NetInspector v7</span>
           <span class="ni-hook-status" id="ni-hook-status">${escapeHtml(hookStatus)}</span>
           <input type="text" class="ni-input" id="ni-search" value="graphql" placeholder="Filtrar operação, URL ou body..." />
           <select class="ni-select" id="ni-type">
@@ -1167,56 +1316,4 @@
 
     function togglePanel(forceState) {
       isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
-      panelEl.classList.toggle('open', isPanelOpen);
-      if (isPanelOpen) {
-        patchAllIframes();
-        renderList();
-      }
-    }
-
-    const pauseBtn = shadowRoot.getElementById('ni-pause');
-    pauseBtn.onclick = () => {
-      isPaused = !isPaused;
-      pauseBtn.textContent = isPaused ? 'Retomar' : 'Pausar';
-      pauseBtn.classList.toggle('ni-btn-warn', isPaused);
-    };
-
-    shadowRoot.getElementById('ni-export').onclick = (e) => {
-      const exported = JSON.stringify(getFilteredLogs(), null, 2);
-      copyText(exported, e.target);
-    };
-
-    shadowRoot.getElementById('ni-close').onclick = () => togglePanel(false);
-    shadowRoot.getElementById('ni-clear').onclick = () => {
-      logs.length = 0;
-      selectedLogId = null;
-      updateBadge();
-      renderList();
-      detailContainer.innerHTML = `<div class="ni-empty">Logs limpos.</div>`;
-    };
-    shadowRoot.getElementById('ni-search').addEventListener('input', (e) => {
-      filterText = e.target.value;
-      renderList();
-    });
-    shadowRoot.getElementById('ni-type').addEventListener('change', (e) => {
-      filterType = e.target.value;
-      renderList();
-    });
-
-    updateBadge();
-    renderList();
-  }
-
-  if (document.body || document.documentElement) mountUI();
-  window.addEventListener('DOMContentLoaded', () => {
-    mountUI();
-    patchAllIframes();
-  });
-
-  const bodyObserver = new MutationObserver(() => {
-    if (!document.getElementById('__ni-host') && (document.body || document.documentElement)) {
-      mountUI();
-    }
-  });
-  bodyObserver.observe(document.documentElement, { childList: true });
-})();
+      panelEl.classList.
