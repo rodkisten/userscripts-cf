@@ -1,5 +1,5 @@
 name: "🧩 US · Validate & Preview"
-run-name: "🧪 US · Validate & Preview · ${{ github.event.pull_request.number || github.ref_name }}"
+run-name: "🧪 US · Validate & Preview · ${{ github.event.pull_request.number && format('PR #{0}', github.event.pull_request.number) || github.ref_name }}"
 
 on:
   push:
@@ -153,7 +153,13 @@ jobs:
           restore-keys: |
             ts-incremental-v1-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
 
-      - name: Typecheck
+      - name: 🧪 Verify vendor tooling
+        if: steps.install.outcome == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.scope == 'all')
+        uses: rodkisten/github/console-run@main
+        with:
+          command: pnpm exec vitest run --config vitest.vendor.config.mjs
+
+      - name: 🛡️ Typecheck & architecture guards
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success'
         run: pnpm run typecheck
         timeout-minutes: 5
