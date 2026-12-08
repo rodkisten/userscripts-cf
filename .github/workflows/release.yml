@@ -266,7 +266,7 @@ jobs:
             dist/manifest.json
             dist/SHA256SUMS
             dist/icons/*.svg
-          key: pages-bundles-v3-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: ⚙️ Prepare Cloudflare Worker Assets
         run: node build/hosting.mjs
@@ -561,7 +561,7 @@ jobs:
 
       - name: Restore compiled userscripts
         id: bundles
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             dist/*.user.js
@@ -569,7 +569,7 @@ jobs:
             dist/manifest.json
             dist/SHA256SUMS
             dist/icons/*.svg
-          key: pages-bundles-v3-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: Build userscripts (cache miss)
         if: steps.bundles.outputs.cache-hit != 'true'
@@ -577,6 +577,18 @@ jobs:
 
       - name: Verify cached distribution before preview
         run: node scripts/playground-pages.mjs --mode=verify-dist
+
+      - name: Save verified production bundles before preview mutation
+        if: steps.bundles.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            dist/*.user.js
+            dist/*.meta.js
+            dist/manifest.json
+            dist/SHA256SUMS
+            dist/icons/*.svg
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: Prepare isolated preview installers
         env:
