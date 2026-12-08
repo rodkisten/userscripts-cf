@@ -2,7 +2,7 @@ import ts from "typescript";
 
 const methods = new Set(["querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"]);
 
-/** Instrument literal global document calls without modifying DOM prototypes. */
+/** Instrument global document calls without modifying DOM prototypes. */
 export function transformDomQueries(code, filename) {
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true);
   // Conservative: skip modules with any local document binding or helper collision.
@@ -23,11 +23,14 @@ export function transformDomQueries(code, filename) {
     if (ts.isCallExpression(node) && !node.questionDotToken && ts.isPropertyAccessExpression(node.expression)) {
       const { expression, name, questionDotToken } = node.expression;
       const arg = node.arguments[0];
-      if (!questionDotToken && ts.isIdentifier(expression) && expression.text === "document" && methods.has(name.text) && node.arguments.length === 1 && arg && ts.isStringLiteralLike(arg)) {
+      if (!questionDotToken && ts.isIdentifier(expression) && expression.text === "document" && methods.has(name.text) && node.arguments.length === 1 && arg && !ts.isSpreadElement(arg)) {
         const start = node.getStart(source);
         const pos = source.getLineAndCharacterOfPosition(start);
         const scope = filename + ":" + (pos.line + 1) + ":" + (pos.character + 1);
-        edits.push({ start, end: node.end, text: "__rodObserveDomQuery(" + JSON.stringify(scope) + ", " + JSON.stringify(name.text) + ", " + JSON.stringify(arg.text) + ", () => " + node.getText(source) + ")" });
+        const prefix = code.slice(start, arg.getStart(source));
+        const suffix = code.slice(arg.end, node.end);
+        const call = prefix + "__rodSelector" + suffix;
+        edits.push({ start, end: node.end, text: "((__rodSelector) => __rodObserveDomQuery(" + JSON.stringify(scope) + ", " + JSON.stringify(name.text) + ", __rodSelector, () => " + call + "))(" + arg.getText(source) + ")" });
         return;
       }
     }
