@@ -25,7 +25,6 @@ import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
-import { format } from "prettier";
 import { Script } from "node:vm";
 import { AgentReporter } from "@rodkisten/uai/logger";
 import { fmt } from "./format.mjs";
@@ -58,7 +57,6 @@ const JS_EXT_RE = /\.jsx?$/;
 // Nível de Brotli configurável: qualidade 11 em CI/release (máxima compressão) e
 // qualidade 6 em builds locais (~10x mais rápido na thread pool libuv).
 const BROTLI_QUALITY = Number(process.env.ROD_BROTLI_QUALITY ?? (process.env.CI ? 11 : 6));
-const SKIP_DEBUG_FORMAT = process.env.ROD_SKIP_FORMAT === "1";
 
 // ============================================================================
 // // @TODO: Mover para build/vitest-reporter.mjs
@@ -355,13 +353,8 @@ export async function compileTarget(target, context) {
 
   const iconPromise = resolveTargetIcon(root, iconSource, target, log);
 
-  const formatStart = performance.now();
-  const debugPromise = SKIP_DEBUG_FORMAT
-    ? Promise.resolve(rawCode)
-    : format(rawCode, { parser: "babel", printWidth: 110 }).then((body) => {
-        log.info("Debug formatting " + target.id, fmt.duration(performance.now() - formatStart));
-        return body;
-      });
+  // Keep the bundler's module formatting; whole-bundle Prettier expands vendor code.
+  const debugPromise = Promise.resolve(rawCode);
 
   const vendors = vendorPlan
     ? await publishVendors(root, out, baseURL, vendorPlan)
