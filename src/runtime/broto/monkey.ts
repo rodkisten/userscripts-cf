@@ -22,6 +22,7 @@ const journal = new Map<string, DomQueryDiagnostic>();
 const lastEmitted = new Map<string, number>();
 let recent: number[] = [];
 let reporting = false;
+let unresolved = 0;
 
 function safeReport(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"], source?: { revision?: string; snippet?: string }): void {
   if (reporting) return;
@@ -52,11 +53,14 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
     else buckets.push({ minute, count: 1 });
   }
   const event = Object.freeze({ ...source, scope, method, selector, status, timestamp, firstSeen: previous?.firstSeen ?? timestamp, buckets: Object.freeze(buckets), occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
+  if (status === "recovered") unresolved--;
+  else if (!previous || previous.status === "recovered") unresolved++;
   journal.delete(key);
   journal.set(key, event);
   if (journal.size > 256) {
     const oldest = journal.keys().next().value;
     if (oldest !== undefined) {
+      if (journal.get(oldest)?.status !== "recovered") unresolved--;
       journal.delete(oldest);
       lastEmitted.delete(oldest);
     }
@@ -88,7 +92,8 @@ export function observeDomQuery<T>(scope: string, method: DomQueryMethod, select
   try {
     const collection = method === "querySelectorAll" || method.startsWith("getElementsBy");
     const empty = result == null || (collection && typeof result === "object" && "length" in result && result.length === 0);
-    safeReport(scope, method, selector, empty ? "missing" : "recovered", source);
+    // Successful queries need no journal work when there are no outstanding issues.
+    if (empty || unresolved > 0) safeReport(scope, method, selector, empty ? "missing" : "recovered", source);
   } catch { /* Preserve the original result. */ }
   return result;
 }
