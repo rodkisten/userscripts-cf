@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { ObjectInspector } from "./src/ObjectInspector";
 import { DomInspector } from "./dom-inspector.js";
 import { useMemo, useState, useRef } from "react";
 import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
@@ -46,6 +47,7 @@ export function DiagnosticWorkbench({
   const [captureTestStatus, setCaptureTestStatus] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"stack" | "payload" | "response" | "context">("stack");
+  const [detailMode, setDetailMode] = useState<"tree" | "text">("tree");
   const entries = useMemo(() => buildDiagnosticEntries(records, live), [records, live]);
   const health = useMemo(() => buildDiagnosticHealth(live), [live]);
   const visible = (frozen ?? entries).filter(
@@ -75,6 +77,12 @@ export function DiagnosticWorkbench({
               time: active.time,
               count: active.count,
             });
+  const structured = useMemo(() => {
+    try {
+      const value: unknown = JSON.parse(code);
+      return value !== null && typeof value === "object" ? { value } : null;
+    } catch { return null; }
+  }, [code]);
   return (
     <section className="devtools" aria-label="Central de erros">
       <DomInspector />
@@ -112,7 +120,7 @@ export function DiagnosticWorkbench({
         </Button>
       </div>
       <div className="devtools-filters">
-        {(["all", "error", "warning", "dom-miss"] as const).map((kind) => (
+        {(["all", "error", "warning", "dom-miss", "lifecycle"] as const).map((kind) => (
           <Button
             key={kind}
             type="button"
@@ -120,7 +128,7 @@ export function DiagnosticWorkbench({
             variant={filter === kind ? "default" : "outline"}
             onClick={() => setFilter(kind)}
           >
-            {{ all: "Todos", error: "Erros", warning: "Avisos", "dom-miss": "DOM" }[kind]}
+            {{ all: "Todos", error: "Erros", warning: "Avisos", "dom-miss": "DOM", lifecycle: "Logs" }[kind]}
           </Button>
         ))}
       </div>
@@ -244,7 +252,15 @@ export function DiagnosticWorkbench({
               </Button>
             ))}
           </div>
-          {code ? (
+          {structured && <div className="devtools-filters">
+            <Button size="sm" variant={detailMode === "tree" ? "default" : "outline"} onClick={() => setDetailMode("tree")}>Objeto</Button>
+            <Button size="sm" variant={detailMode === "text" ? "default" : "outline"} onClick={() => setDetailMode("text")}>JSON</Button>
+          </div>}
+          {structured && detailMode === "tree" ? (
+            <div className="devtools-code">
+              <ObjectInspector key={active.id + tab} data={structured.value} options={{ expandDepth: 2, inspectDepth: 12, inspectItems: 1000, theme: "dark" }} />
+            </div>
+          ) : code ? (
             <div className="devtools-code">
               <CodeEditor
                 key={active.id + tab}
