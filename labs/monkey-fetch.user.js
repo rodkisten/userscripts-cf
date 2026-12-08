@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Network Inspector Pro (Safari CSP-Free + Iframe Hook)
+// @name         Network Inspector Pro (GraphQL + Safari + Worker Hook)
 // @namespace    http://tampermonkey.net/
-// @version      4.1
-// @description  Intercepta fetch, XHR, sendBeacon e WebSocket direto no contexto da página e em iframes
+// @version      5.0
+// @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com filtro GraphQL padrão e scroll corrigido
 // @match        *://*/*
 // @run-at       document-start
 // @grant        none
@@ -18,14 +18,38 @@
   const logs = [];
   let selectedLogId = null;
   let isPanelOpen = false;
-  let filterText = 'graphql';
+  let filterText = 'graphql'; // Filtro GraphQL ativo por padrão
   let filterType = 'ALL';
   let hookStatus = 'Inicializando...';
 
   const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ============================================================================
-  // 1. SERIALIZADOR UNIVERSAL DE BODY
+  // 1. PARSER DE URL GRAPHQL (DECODIFICA variables, features, fieldToggles)
+  // ============================================================================
+  function extractGraphQLParamsFromUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl, location.origin);
+      const parsed = {};
+      let found = false;
+
+      u.searchParams.forEach((value, key) => {
+        found = true;
+        try {
+          parsed[key] = JSON.parse(value);
+        } catch {
+          parsed[key] = value;
+        }
+      });
+
+      return found ? JSON.stringify(parsed, null, 2) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // ============================================================================
+  // 2. SERIALIZADOR UNIVERSAL DE BODY
   // ============================================================================
   async function serializeBody(body) {
     if (body === null || body === undefined) return null;
@@ -58,6 +82,13 @@
   }
 
   function addLog(entry) {
+    // Se não houver reqBody explícito (ex: GET GraphQL), extrai os query params decodificados
+    if (!entry.reqBody || entry.reqBody.startsWith('[Não capturado')) {
+      const decodedQuery = extractGraphQLParamsFromUrl(entry.url);
+      if (decodedQuery) {
+        entry.reqBody = decodedQuery;
+      }
+    }
     logs.unshift(entry);
     if (logs.length > MAX_LOGS) logs.pop();
     updateBadge();
@@ -75,13 +106,125 @@
   }
 
   // ============================================================================
-  // 2. INSTALADOR DE HOOKS PARA QUALQUER WINDOW (PRINCIPAL + IFRAMES)
+  // 3. HOOK DE WEB WORKERS (CAPTURA FETCH/XHR DE DENTRO DE WORKERS COMO NO X)
+  // ============================================================================
+  function installWorkerHook(win) {
+    if (typeof win.Worker !== 'function' || win.Worker.__niPatched) return;
+    const OrigWorker = win.Worker;
+
+    const workerBootstrap = `
+      (function() {
+        const send = (msg) => {
+          try { self.postMessage({ __niWorkerEvent: true, payload: msg }); } catch (e) {}
+        };
+        const gid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+        if (typeof self.fetch === 'function') {
+          const origF = self.fetch;
+          self.fetch = async function(...args) {
+            const id = gid();
+            const start = performance.now();
+            const [res, cfg] = args;
+            const isReq = typeof Request !== 'undefined' && res instanceof Request;
+            const url = isReq ? res.url : String(res);
+            const method = ((cfg && cfg.method) || (isReq && res.method) || 'GET').toUpperCase();
+            let reqBody = null;
+            if (cfg && cfg.body) reqBody = typeof cfg.body === 'string' ? cfg.body : '[Body binário/objeto]';
+            else if (isReq && res.body) { try { reqBody = await res.clone().text(); } catch (e) {} }
+
+            send({ type: 'START', id, kind: 'FETCH', frame: 'worker', method, url, reqHeaders: {}, reqBody, timestamp: Date.now() });
+            try {
+              const response = await origF.apply(this, args);
+              const duration = Math.round(performance.now() - start);
+              const resHeaders = {};
+              try { response.headers.forEach((v, k) => { resHeaders[k] = v; }); } catch (e) {}
+              response.clone().text().then((txt) => {
+                send({ type: 'END', id, status: response.status, statusText: response.statusText, duration, resHeaders, resBody: txt || '[Corpo vazio]' });
+              }).catch(() => {});
+              return response;
+            } catch (err) {
+              send({ type: 'END', id, status: 'ERR', statusText: err.message, duration: Math.round(performance.now() - start), resHeaders: {}, resBody: String(err) });
+              throw err;
+            }
+          };
+        }
+
+        if (typeof self.XMLHttpRequest !== 'undefined') {
+          const oOpen = self.XMLHttpRequest.prototype.open;
+          const oSend = self.XMLHttpRequest.prototype.send;
+          const oSetH = self.XMLHttpRequest.prototype.setRequestHeader;
+          self.XMLHttpRequest.prototype.open = function(m, u, ...r) {
+            this.__ni = { id: gid(), method: String(m).toUpperCase(), url: String(u), reqHeaders: {}, start: 0 };
+            return oOpen.apply(this, [m, u, ...r]);
+          };
+          self.XMLHttpRequest.prototype.setRequestHeader = function(k, v) {
+            if (this.__ni) this.__ni.reqHeaders[k] = v;
+            return oSetH.apply(this, arguments);
+          };
+          self.XMLHttpRequest.prototype.send = function(body) {
+            const meta = this.__ni;
+            if (meta) {
+              meta.start = performance.now();
+              const reqBody = typeof body === 'string' ? body : (body ? '[Body não-string]' : null);
+              send({ type: 'START', id: meta.id, kind: 'XHR', frame: 'worker', method: meta.method, url: meta.url, reqHeaders: meta.reqHeaders, reqBody, timestamp: Date.now() });
+              this.addEventListener('loadend', () => {
+                let resBody = '';
+                try { resBody = !this.responseType || this.responseType === 'text' ? this.responseText : JSON.stringify(this.response); } catch (e) {}
+                send({ type: 'END', id: meta.id, status: this.status || 'ERR', statusText: this.statusText || '', duration: Math.round(performance.now() - meta.start), resHeaders: {}, resBody: resBody || '[Corpo vazio]' });
+              });
+            }
+            return oSend.apply(this, arguments);
+          };
+        }
+      })();
+    `;
+
+    win.Worker = function (scriptURL, options) {
+      let workerInstance;
+      try {
+        const absUrl = new URL(String(scriptURL), location.href).href;
+        const isModule = options && options.type === 'module';
+        const wrapperCode = isModule
+          ? `${workerBootstrap}\nimport ${JSON.stringify(absUrl)};`
+          : `${workerBootstrap}\nimportScripts(${JSON.stringify(absUrl)});`;
+        const blob = new Blob([wrapperCode], { type: 'application/javascript' });
+        const blobUrl = URL.createObjectURL(blob);
+        workerInstance = new OrigWorker(blobUrl, options);
+      } catch (e) {
+        workerInstance = new OrigWorker(scriptURL, options);
+      }
+
+      workerInstance.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.__niWorkerEvent && ev.data.payload) {
+          ev.stopImmediatePropagation();
+          const d = ev.data.payload;
+          if (d.type === 'START') {
+            addLog({
+              ...d,
+              resHeaders: {},
+              resBody: 'Aguardando resposta...',
+              status: '...',
+              statusText: 'Pending',
+              duration: null,
+            });
+          } else if (d.type === 'END') {
+            updateLog(d.id, d);
+          }
+        }
+      }, true);
+
+      return workerInstance;
+    };
+    win.Worker.prototype = OrigWorker.prototype;
+    win.Worker.__niPatched = true;
+  }
+
+  // ============================================================================
+  // 4. INSTALADOR DE HOOKS PARA QUALQUER WINDOW (PRINCIPAL + IFRAMES)
   // ============================================================================
   function installHooksOnWindow(win, label = 'main') {
     if (!win || win.__netHookInstalled) return true;
-
     try {
-      // Testa acesso (iframes cross-origin lançam SecurityError aqui)
       void win.document;
     } catch (e) {
       return false;
@@ -90,9 +233,9 @@
     win.__netHookInstalled = true;
     let patchedCount = 0;
 
-    // --------------------------------------------------------------------------
-    // VETOR 1: fetch
-    // --------------------------------------------------------------------------
+    installWorkerHook(win);
+
+    // FETCH
     if (typeof win.fetch === 'function') {
       const origFetch = win.fetch;
       const wrappedFetch = async function (...args) {
@@ -206,9 +349,7 @@
       patchedCount++;
     }
 
-    // --------------------------------------------------------------------------
-    // VETOR 2: XMLHttpRequest
-    // --------------------------------------------------------------------------
+    // XMLHttpRequest
     if (typeof win.XMLHttpRequest !== 'undefined') {
       const origOpen = win.XMLHttpRequest.prototype.open;
       const origSend = win.XMLHttpRequest.prototype.send;
@@ -303,9 +444,7 @@
       patchedCount++;
     }
 
-    // --------------------------------------------------------------------------
-    // VETOR 3: sendBeacon
-    // --------------------------------------------------------------------------
+    // sendBeacon
     if (win.navigator && typeof win.navigator.sendBeacon === 'function') {
       const origBeacon = win.navigator.sendBeacon.bind(win.navigator);
       win.navigator.sendBeacon = function (url, data) {
@@ -332,9 +471,7 @@
       patchedCount++;
     }
 
-    // --------------------------------------------------------------------------
-    // VETOR 4: WebSocket
-    // --------------------------------------------------------------------------
+    // WebSocket
     if (typeof win.WebSocket === 'function') {
       const OrigWS = win.WebSocket;
       win.WebSocket = function (url, protocols) {
@@ -392,23 +529,20 @@
     }
 
     if (label === 'main') {
-      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount} hooks)` : 'FALHOU (Sandbox)';
+      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount} hooks)` : 'FALHOU';
     }
     return true;
   }
 
-  // Instala imediatamente no window principal
   installHooksOnWindow(window, 'main');
 
   // ============================================================================
-  // 3. INTERCEPTA IFRAMES EXISTENTES E DINÂMICOS (SAME-ORIGIN)
+  // 5. IFRAMES + PERFORMANCE OBSERVER FALLBACK
   // ============================================================================
   function patchAllIframes() {
     document.querySelectorAll('iframe').forEach((iframe, idx) => {
       try {
-        if (iframe.contentWindow) {
-          installHooksOnWindow(iframe.contentWindow, `iframe#${idx}`);
-        }
+        if (iframe.contentWindow) installHooksOnWindow(iframe.contentWindow, `iframe#${idx}`);
       } catch (e) {}
     });
   }
@@ -417,13 +551,9 @@
     for (const m of mutations) {
       for (const node of m.addedNodes) {
         if (node.nodeName === 'IFRAME') {
-          try {
-            if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe');
-          } catch (e) {}
+          try { if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe'); } catch (e) {}
           node.addEventListener('load', () => {
-            try {
-              if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe');
-            } catch (e) {}
+            try { if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe'); } catch (e) {}
           });
         }
       }
@@ -431,9 +561,6 @@
   });
   iframeObserver.observe(document.documentElement, { childList: true, subtree: true });
 
-  // ============================================================================
-  // 4. PERFORMANCE OBSERVER (APENAS PARA DETECTAR O QUE ESCAPOU)
-  // ============================================================================
   if (typeof PerformanceObserver !== 'undefined') {
     try {
       const seenUrls = new Set();
@@ -452,14 +579,14 @@
                 addLog({
                   id: genId(),
                   kind: 'PERF',
-                  frame: 'sw/worker',
+                  frame: 'sw/cache',
                   method: entry.initiatorType.toUpperCase(),
                   url: entry.name,
                   reqHeaders: {},
-                  reqBody: '[Não capturado pelos hooks JS — requisição feita por Web Worker, iframe cross-origin ou antes do script carregar]',
+                  reqBody: null, // addLog preencherá automaticamente via extractGraphQLParamsFromUrl!
                   resHeaders: {},
-                  resBody: '[Sem acesso ao body neste contexto]',
-                  status: entry.responseStatus || 'SW/WORKER',
+                  resBody: '[Sem acesso ao Response Body neste contexto (Service Worker / Cache)]',
+                  status: entry.responseStatus || 'SW/CACHE',
                   statusText: 'Performance Timing',
                   duration: Math.round(entry.duration),
                   timestamp: Date.now(),
@@ -474,7 +601,7 @@
   }
 
   // ============================================================================
-  // 5. INTERFACE FLUTUANTE (SHADOW DOM + DRAG LATERAL)
+  // 6. INTERFACE FLUTUANTE COM SCROLL CORRIGIDO PARA QUERIES GIGANTES
   // ============================================================================
   let shadowRoot = null;
   let badgeEl = null;
@@ -533,22 +660,8 @@
     ta.remove();
   }
 
-  function updateBadge() {
-    if (!badgeEl) return;
-    const countSpan = badgeEl.querySelector('.ni-count');
-    if (countSpan) countSpan.textContent = logs.length;
-  }
-
-  function getStatusClass(status) {
-    if (status === '...' || status === 'OUT' || status === 'IN' || status === 'SENT') return 'st-info';
-    if (status === 'ERR' || Number(status) >= 400) return 'st-err';
-    if (Number(status) >= 200 && Number(status) < 300) return 'st-ok';
-    return 'st-warn';
-  }
-
-  function renderList() {
-    if (!listContainer) return;
-    const filtered = logs.filter((item) => {
+  function getFilteredLogs() {
+    return logs.filter((item) => {
       if (filterType !== 'ALL' && item.kind !== filterType) return false;
       if (filterText) {
         const q = filterText.toLowerCase();
@@ -560,9 +673,28 @@
       }
       return true;
     });
+  }
+
+  function updateBadge() {
+    if (!badgeEl) return;
+    const countSpan = badgeEl.querySelector('.ni-count');
+    if (countSpan) countSpan.textContent = getFilteredLogs().length;
+  }
+
+  function getStatusClass(status) {
+    if (status === '...' || status === 'OUT' || status === 'IN' || status === 'SENT') return 'st-info';
+    if (status === 'ERR' || Number(status) >= 400) return 'st-err';
+    if (Number(status) >= 200 && Number(status) < 300) return 'st-ok';
+    return 'st-warn';
+  }
+
+  function renderList() {
+    if (!listContainer) return;
+    const filtered = getFilteredLogs();
+    updateBadge();
 
     if (filtered.length === 0) {
-      listContainer.innerHTML = `<div class="ni-empty">Nenhuma requisição capturada ainda.</div>`;
+      listContainer.innerHTML = `<div class="ni-empty">Nenhuma requisição para "${escapeHtml(filterText || 'ALL')}".</div>`;
       return;
     }
 
@@ -571,7 +703,8 @@
         let shortUrl = item.url;
         try {
           const u = new URL(item.url, location.origin);
-          shortUrl = u.pathname + u.search;
+          // Mostra o caminho limpo (ex: /i/api/graphql/Hash/OperationName) sem a query gigante na lista
+          shortUrl = u.pathname;
         } catch (e) {}
 
         const active = item.id === selectedLogId ? 'active' : '';
@@ -580,7 +713,7 @@
             <span class="ni-badge-kind kind-${item.kind}">${item.kind}</span>
             <span class="ni-method">${escapeHtml(item.method)}</span>
             <span class="ni-status ${getStatusClass(item.status)}">${escapeHtml(item.status)}</span>
-            <span class="ni-url" title="${escapeHtml(item.url)}">${escapeHtml(shortUrl)}</span>
+            <span class="ni-url" title="${escapeHtml(shortUrl)}">${escapeHtml(shortUrl)}</span>
             <span class="ni-time">${item.duration !== null ? item.duration + 'ms' : '...'}</span>
           </div>
         `;
@@ -608,21 +741,24 @@
 
     detailContainer.innerHTML = `
       <div class="ni-detail-header">
-        <div class="ni-detail-url">[${escapeHtml(item.frame)}] ${escapeHtml(item.method)} ${escapeHtml(item.url)}</div>
+        <div class="ni-detail-url-box">
+          <strong>[${escapeHtml(item.frame)}] ${escapeHtml(item.method)}</strong> ${escapeHtml(item.url)}
+        </div>
         <div class="ni-detail-actions">
+          <button class="ni-btn" id="ni-copy-url">Copiar URL</button>
           <button class="ni-btn" id="ni-copy-curl">Copiar cURL</button>
-          <button class="ni-btn" id="ni-copy-req">Copiar Req</button>
+          <button class="ni-btn" id="ni-copy-req">Copiar Req/Query</button>
           <button class="ni-btn" id="ni-copy-res">Copiar Res</button>
         </div>
       </div>
       <div class="ni-detail-body">
         <details open>
-          <summary>Response Body (${escapeHtml(item.status)} ${escapeHtml(item.statusText)})</summary>
-          <pre>${escapeHtml(formatPretty(item.resBody))}</pre>
+          <summary>Request Body / Query Params Decodificados</summary>
+          <pre>${escapeHtml(formatPretty(item.reqBody) || '(Vazio)')}</pre>
         </details>
         <details open>
-          <summary>Request Body</summary>
-          <pre>${escapeHtml(formatPretty(item.reqBody) || '(Vazio)')}</pre>
+          <summary>Response Body (${escapeHtml(item.status)} ${escapeHtml(item.statusText)})</summary>
+          <pre>${escapeHtml(formatPretty(item.resBody))}</pre>
         </details>
         <details>
           <summary>Request Headers</summary>
@@ -635,6 +771,7 @@
       </div>
     `;
 
+    detailContainer.querySelector('#ni-copy-url').onclick = (e) => copyText(item.url, e.target);
     detailContainer.querySelector('#ni-copy-curl').onclick = (e) => copyText(buildCurl(item), e.target);
     detailContainer.querySelector('#ni-copy-req').onclick = (e) => copyText(formatPretty(item.reqBody) || '', e.target);
     detailContainer.querySelector('#ni-copy-res').onclick = (e) => copyText(formatPretty(item.resBody) || '', e.target);
@@ -690,8 +827,8 @@
           position: fixed;
           bottom: 12px;
           right: 12px;
-          width: min(920px, calc(100vw - 24px));
-          height: min(560px, calc(100vh - 40px));
+          width: min(960px, calc(100vw - 24px));
+          height: min(600px, calc(100vh - 36px));
           background: #0f172a;
           color: #e2e8f0;
           border: 1px solid #334155;
@@ -704,6 +841,7 @@
         }
         .ni-panel.open { display: flex; }
         .ni-toolbar {
+          flex-shrink: 0;
           display: flex;
           flex-wrap: wrap;
           align-items: center;
@@ -742,14 +880,36 @@
           cursor: pointer;
         }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
-        .ni-body { display: flex; flex: 1; overflow: auto; }
-        .ni-list { width: 45%; border-right: 1px solid #334155; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        .ni-detail { width: 55%; display: flex; flex-direction: column; overflow: hidden; background: #0b1120; }
+
+        /* Split Body com min-height: 0 para garantir scroll interno no Safari/Flexbox */
+        .ni-body {
+          display: flex;
+          flex: 1;
+          min-height: 0;
+          overflow: hidden;
+        }
+        .ni-list {
+          width: 44%;
+          min-height: 0;
+          border-right: 1px solid #334155;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+        }
+        .ni-detail {
+          width: 56%;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          background: #0b1120;
+        }
         @media (max-width: 680px) {
           .ni-body { flex-direction: column; }
-          .ni-list { width: 100%; height: 45%; border-right: none; border-bottom: 1px solid #334155; }
-          .ni-detail { width: 100%; height: 55%; }
+          .ni-list { width: 100%; height: 42%; border-right: none; border-bottom: 1px solid #334155; }
+          .ni-detail { width: 100%; height: 58%; }
         }
+
         .ni-row {
           display: flex;
           align-items: center;
@@ -760,28 +920,83 @@
         }
         .ni-row:hover { background: #1e293b; }
         .ni-row.active { background: #1d4ed833; border-left: 3px solid #3b82f6; }
-        .ni-badge-kind { font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: 700; background: #334155; }
+        .ni-badge-kind { font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: 700; background: #334155; flex-shrink: 0; }
         .kind-FETCH { background: #0369a1; color: #e0f2fe; }
         .kind-XHR { background: #6d28d9; color: #ede9fe; }
         .kind-WS { background: #047857; color: #d1fae5; }
         .kind-BEACON { background: #b45309; color: #fef3c7; }
         .kind-PERF { background: #475569; color: #f1f5f9; }
-        .ni-method { font-weight: 700; min-width: 38px; color: #cbd5e1; }
-        .ni-status { font-weight: 700; min-width: 32px; }
+        .ni-method { font-weight: 700; min-width: 38px; color: #cbd5e1; flex-shrink: 0; }
+        .ni-status { font-weight: 700; min-width: 32px; flex-shrink: 0; }
         .st-ok { color: #4ade80; }
         .st-err { color: #f87171; }
         .st-warn { color: #facc15; }
         .st-info { color: #38bdf8; }
         .ni-url { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; }
-        .ni-time { color: #94a3b8; font-size: 10px; }
+        .ni-time { color: #94a3b8; font-size: 10px; flex-shrink: 0; }
         .ni-empty { padding: 20px; text-align: center; color: #64748b; }
-        .ni-detail-header { padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; flex-direction: column; gap: 6px; }
-        .ni-detail-url { word-break: break-all; font-weight: 600; color: #93c5fd; font-size: 11px; }
+
+        /* Header de Detalhes com altura máxima e scroll próprio para URLs GraphQL gigantes */
+        .ni-detail-header {
+          flex-shrink: 0;
+          padding: 8px 10px;
+          background: #1e293b;
+          border-bottom: 1px solid #334155;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .ni-detail-url-box {
+          max-height: 76px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+          background: #0f172a;
+          border: 1px solid #334155;
+          border-radius: 6px;
+          padding: 5px 7px;
+          word-break: break-all;
+          font-size: 11px;
+          line-height: 1.35;
+          color: #93c5fd;
+        }
         .ni-detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .ni-detail-body { flex: 1; overflow-y: scroll; -webkit-overflow-scrolling: touch; padding: 8px 10px; }
-        details { margin-bottom: 8px; border: 1px solid #1e293b; border-radius: 6px; background: #0f172a; }
-        summary { padding: 6px 8px; cursor: pointer; font-weight: 600; color: #cbd5e1; background: #1e293b88; overflow: auto; }
-        pre { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font-size: 11px; color: #a7f3d0; max-height: 240px; overflow-y: scroll; }
+
+        /* Corpo rolável livremente para JSONs e queries grandes */
+        .ni-detail-body {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+          padding: 8px 10px;
+        }
+        details {
+          margin-bottom: 8px;
+          border: 1px solid #1e293b;
+          border-radius: 6px;
+          background: #0f172a;
+        }
+        summary {
+          padding: 6px 8px;
+          cursor: pointer;
+          font-weight: 600;
+          color: #cbd5e1;
+          background: #1e293b88;
+        }
+        pre {
+          margin: 0;
+          padding: 8px;
+          white-space: pre-wrap;
+          word-break: break-word;
+          font-size: 11px;
+          line-height: 1.4;
+          color: #a7f3d0;
+          max-height: 360px;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+        }
       </style>
 
       <div class="ni-fab" id="ni-fab">
@@ -794,7 +1009,7 @@
         <div class="ni-toolbar">
           <span class="ni-title">📡 NetInspector</span>
           <span class="ni-hook-status" id="ni-hook-status">${escapeHtml(hookStatus)}</span>
-          <input type="text" class="ni-input" id="ni-search" placeholder="Filtrar URL, request ou response..." />
+          <input type="text" class="ni-input" id="ni-search" value="graphql" placeholder="Filtrar URL, request ou response..." />
           <select class="ni-select" id="ni-type">
             <option value="ALL">Todos</option>
             <option value="FETCH">Fetch</option>
@@ -809,7 +1024,7 @@
         <div class="ni-body">
           <div class="ni-list" id="ni-list"></div>
           <div class="ni-detail" id="ni-detail">
-            <div class="ni-empty">Selecione uma requisição à esquerda para ver headers, request e response.</div>
+            <div class="ni-empty">Selecione uma requisição à esquerda para ver headers, query/request e response.</div>
           </div>
         </div>
       </div>
