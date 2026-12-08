@@ -207,19 +207,31 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: 🧪 Typecheck & architecture guards
-        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_tests) }}
         uses: rodkisten/github/console-run@main
         with:
           command: node build/typecheck.mjs
 
+      - name: ♻️ Restore exact versioned bundles
+        id: release-bundles
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            dist/*.user.js
+            dist/*.meta.js
+            dist/manifest.json
+            dist/SHA256SUMS
+            dist/icons/*.svg
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
+
       - name: 🏗️ Build versioned bundles
-        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        if: steps.release-bundles.outputs.cache-hit != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
         uses: rodkisten/github/console-run@main
         with:
           command: node build/build.mjs
 
       - name: 🧪 Runtime & lab tests
-        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_tests) }}
         uses: rodkisten/github/console-run@main
         with:
           command: pnpm run test:checks
@@ -268,7 +280,8 @@ jobs:
           SHA=$(git rev-parse HEAD)
           echo "commit_sha=$SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Save release bundles for Pages
+      - name: 💾 Save release bundles for Pages
+        if: steps.release-bundles.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
