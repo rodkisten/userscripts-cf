@@ -16,6 +16,8 @@ export function diagnosticPrelude(target, version, scripts) {
   const changeEvent = "rod-diagnostics:change";
   const diagnosticEvent = "rod-diagnostics:event";
   const MAX_HISTORY = 250;
+  const MAX_PENDING_EVENTS = 512;
+  const MAX_HYDRATED_EVENTS = 1024;
   const MAX_SEEN_IDS = 1000;
   const REMOTE_ENDPOINT = "https://manage.migos.club/error/capture";
   const REMOTE_MIN_INTERVAL_MS = 15000;
@@ -45,15 +47,13 @@ export function diagnosticPrelude(target, version, scripts) {
       }
     })();
 
-    const rawHistory = readJSON(storageKey, []);
-    const initialHistory = Array.isArray(rawHistory)
-      ? rawHistory.filter((item) => item && Date.parse(item.lastSeen) > clearedAt)
-      : [];
-
-    state = { scripts: {}, history: initialHistory, capture: null };
+    state = { scripts: {}, history: [], capture: null };
+    let hydrated = false;
 
     // Keep a bounded, document-lifetime journal for inspectors that mount later.
-    const runtimeJournal = [];
+    const runtimeJournal = new Array(400);
+    let journalCursor = 0;
+    let journalSize = 0;
     root.document.addEventListener(diagnosticEvent, (event) => {
       try {
         const detail = event.detail;
@@ -65,15 +65,19 @@ export function diagnosticPrelude(target, version, scripts) {
           return;
         const serialized = JSON.stringify(detail);
         if (serialized.length > 24000) return;
-        runtimeJournal.push(serialized);
-        if (runtimeJournal.length > 400) runtimeJournal.shift();
+        runtimeJournal[journalCursor] = serialized;
+        journalCursor = (journalCursor + 1) % runtimeJournal.length;
+        journalSize = Math.min(journalSize + 1, runtimeJournal.length);
       } catch {}
     });
     root.document.addEventListener("rod-diagnostics:replay-request", () => {
       try {
+        const records = new Array(journalSize);
+        const start = (journalCursor - journalSize + runtimeJournal.length) % runtimeJournal.length;
+        for (let i = 0; i < journalSize; i++) records[i] = runtimeJournal[(start + i) % runtimeJournal.length];
         root.document.dispatchEvent(
           new CustomEvent("rod-diagnostics:replay", {
-            detail: JSON.stringify(runtimeJournal),
+            detail: JSON.stringify(records),
           }),
         );
       } catch {}
@@ -81,10 +85,6 @@ export function diagnosticPrelude(target, version, scripts) {
 
     // Índice O(1) sincronizado com state.history para evitar .find() lineares
     const historyIndex = new Map();
-    for (let i = 0; i < state.history.length; i++) {
-      const rec = state.history[i];
-      if (rec?.fingerprint) historyIndex.set(rec.fingerprint, rec);
-    }
 
     const trimAndSortHistory = () => {
       state.history.sort((a, b) => (a.lastSeen < b.lastSeen ? 1 : a.lastSeen > b.lastSeen ? -1 : 0));
@@ -259,51 +259,138 @@ export function diagnosticPrelude(target, version, scripts) {
     let revision = 0;
     let pendingIdbSnapshot = false;
     let pendingLocalSave = false;
+    let localSaveTimer;
+    let snapshotTimer;
     const durableQueue = [];
 
+    // Coalesce persistence across tasks, not just within a microtask checkpoint.
+    const PERSIST_DELAY_MS = 250;
+    const flushLocalSave = () => {
+      if (!pendingLocalSave) return;
+      hydrateHistory();
+      root.clearTimeout(localSaveTimer);
+      pendingLocalSave = false;
+      try {
+        root.localStorage.setItem(storageKey, JSON.stringify(state.history));
+      } catch {}
+    };
     const scheduleLocalSave = () => {
       if (pendingLocalSave) return;
       pendingLocalSave = true;
-      queueMicrotask(() => {
-        pendingLocalSave = false;
-        try {
-          root.localStorage.setItem(storageKey, JSON.stringify(state.history));
-        } catch {}
-      });
+      localSaveTimer = root.setTimeout(flushLocalSave, PERSIST_DELAY_MS);
     };
 
+    // Retain seven days of durable events; prune in small background transactions.
+    const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+    let pruneTimer;
+    const schedulePrune = (delay = 60000) => {
+      if (!database || pruneTimer !== undefined) return;
+      pruneTimer = root.setTimeout(() => {
+        pruneTimer = undefined;
+        if (!database) return;
+        try {
+          const tx = database.transaction("events", "readwrite");
+          const store = tx.objectStore("events");
+          const cutoff = Date.now() - RETENTION_MS;
+          let removed = 0;
+          const count = store.count();
+          count.onsuccess = () => {
+            const excess = Math.max(0, count.result - 4096);
+            const request = store.index("timestamp").openCursor();
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (!cursor || removed >= 128 || (cursor.key >= cutoff && removed >= excess)) return;
+              cursor.delete();
+              removed++;
+              cursor.continue();
+            };
+          };
+          tx.oncomplete = () => schedulePrune(removed >= 128 ? 1000 : 60000);
+          tx.onabort = () => schedulePrune();
+        } catch {
+          schedulePrune();
+        }
+      }, delay);
+    };
+
+    let durableTimer;
+    let durableActive = false;
+    const scheduleDurable = () => {
+      if (!database || durableActive || durableTimer !== undefined || !durableQueue.length) return;
+      durableTimer = root.setTimeout(flushDurable, PERSIST_DELAY_MS);
+    };
     const flushDurable = () => {
-      if (!database || !durableQueue.length) return;
+      if (durableTimer !== undefined) root.clearTimeout(durableTimer);
+      durableTimer = undefined;
+      if (!database || durableActive || !durableQueue.length) return;
+      const batch = durableQueue.splice(0, 128);
       try {
         const tx = database.transaction("events", "readwrite");
-        const store = tx.objectStore("events");
-        const batch = durableQueue.splice(0);
-        for (let i = 0; i < batch.length; i++) store.put(batch[i]);
-        tx.onabort = () => durableQueue.unshift(...batch);
-        tx.onerror = () => {};
-        tx.oncomplete = () => {
-          if (durableQueue.length) flushDurable();
+        durableActive = true;
+        tx.onabort = () => {
+          durableActive = false;
+          durableQueue.unshift(...batch.filter(item => item.timestamp > clearedAt));
+          if (durableQueue.length > MAX_PENDING_EVENTS) durableQueue.splice(0, durableQueue.length - MAX_PENDING_EVENTS);
+          scheduleDurable();
         };
-      } catch {}
+        tx.oncomplete = () => {
+          durableActive = false;
+          scheduleDurable();
+        };
+        const store = tx.objectStore("events");
+        try {
+          for (const item of batch) store.put(item);
+        } catch {
+          tx.abort();
+        }
+      } catch {
+        durableActive = false;
+        durableQueue.unshift(...batch);
+        if (durableQueue.length > MAX_PENDING_EVENTS) durableQueue.splice(0, durableQueue.length - MAX_PENDING_EVENTS);
+      }
     };
 
     const persist = () => {
       if (!database || pendingIdbSnapshot) return;
       pendingIdbSnapshot = true;
-      queueMicrotask(() => {
+      snapshotTimer = root.setTimeout(flushSnapshot, PERSIST_DELAY_MS);
+    };
+
+    const flushSnapshot = () => {
+        if (!pendingIdbSnapshot) return;
+        root.clearTimeout(snapshotTimer);
         pendingIdbSnapshot = false;
         if (!database) return;
         try {
           const tx = database.transaction("snapshots", "readwrite");
           tx.objectStore("snapshots").put({ id: "history", records: state.history, revision });
         } catch {}
-      });
     };
 
+    // Best-effort durability when the page becomes hidden or enters BFCache.
+    const flushPending = () => { flushLocalSave(); flushSnapshot(); flushDurable(); };
+    root.addEventListener("pagehide", flushPending);
+    root.document.addEventListener("visibilitychange", () => {
+      if (root.document.visibilityState === "hidden") flushPending();
+    });
+
+    const hydrateHistory = () => {
+      if (hydrated) return;
+      hydrated = true;
+      if (merge(readJSON(storageKey, []))) notify();
+    };
+
+    // UI invalidation is coalesced; individual diagnostic events remain immediate.
+    let notificationPending = false;
     const notify = () => {
-      try {
-        root.document.dispatchEvent(new CustomEvent(changeEvent));
-      } catch {}
+      if (notificationPending) return;
+      notificationPending = true;
+      root.setTimeout(() => {
+        notificationPending = false;
+        try {
+          root.document.dispatchEvent(new CustomEvent(changeEvent));
+        } catch {}
+      }, 16);
     };
 
     // ========================================================================
@@ -322,6 +409,14 @@ export function diagnosticPrelude(target, version, scripts) {
       const counts = { ...(targetRecord.writerCounts || {}) };
       let hasKeys = Object.keys(counts).length > 0;
 
+      if (!targetRecord.writerCounts && targetRecord.count) {
+        counts.legacy = targetRecord.count;
+        hasKeys = true;
+      }
+      if (!incomingCounts && fallbackCount) {
+        counts.legacy = Math.max(counts.legacy || 0, fallbackCount);
+        hasKeys = true;
+      }
       if (incomingCounts) {
         const incomingKeys = Object.keys(incomingCounts);
         for (let i = 0; i < incomingKeys.length; i++) {
@@ -391,18 +486,28 @@ export function diagnosticPrelude(target, version, scripts) {
     const send = (payload) => {
       const message = { ...payload, sender: tabId, id: tabId + ":" + ++sequence };
       const serialized = JSON.stringify(message);
+      let broadcast = false;
       try {
-        channel?.postMessage(message);
+        if (channel) {
+          channel.postMessage(message);
+          broadcast = true;
+        }
       } catch {}
+      // Keep the DOM bridge for isolated userscript worlds.
       try {
         root.document.dispatchEvent(new CustomEvent(bridgeEvent, { detail: serialized }));
       } catch {}
-      try {
-        root.localStorage.setItem(signalKey, serialized);
-      } catch {}
+      // History snapshots still synchronize through storage events. Keep control
+      // messages on the legacy bus for peers without BroadcastChannel.
+      if (!broadcast || message.type !== "capture") {
+        try {
+          root.localStorage.setItem(signalKey, serialized);
+        } catch {}
+      }
     };
 
     const clearLocalState = (atTimestamp) => {
+      hydrated = true;
       clearedAt = atTimestamp;
       try {
         root.localStorage.setItem(clearedAtKey, String(clearedAt));
@@ -464,7 +569,7 @@ export function diagnosticPrelude(target, version, scripts) {
     {
       try {
         if (!root.indexedDB) throw new Error("IndexedDB unavailable");
-        const request = root.indexedDB.open("rod-script-diagnostics", 2);
+        const request = root.indexedDB.open("rod-script-diagnostics", 3);
         request.onupgradeneeded = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains("snapshots")) {
@@ -473,6 +578,8 @@ export function diagnosticPrelude(target, version, scripts) {
           if (!db.objectStoreNames.contains("events")) {
             db.createObjectStore("events", { keyPath: "id" });
           }
+          const events = request.transaction.objectStore("events");
+          if (!events.indexNames.contains("timestamp")) events.createIndex("timestamp", "timestamp");
         };
         request.onsuccess = () => {
           database = request.result;
@@ -481,12 +588,19 @@ export function diagnosticPrelude(target, version, scripts) {
             database = null;
           };
           flushDurable();
+          schedulePrune();
 
           try {
             const tx = database.transaction("events", "readonly");
-            const read = tx.objectStore("events").getAll();
+            const items = [];
+            const read = tx.objectStore("events").index("timestamp").openCursor(null, "prev");
             read.onsuccess = () => {
-              const items = read.result || [];
+              const cursor = read.result;
+              if (cursor && items.length < MAX_HYDRATED_EVENTS && cursor.value.timestamp > clearedAt) {
+                items.push(cursor.value);
+                cursor.continue();
+                return;
+              }
               if (!items.length) return;
               let mutated = false;
 
@@ -525,7 +639,7 @@ export function diagnosticPrelude(target, version, scripts) {
             const tx = database.transaction("snapshots", "readonly");
             const read = tx.objectStore("snapshots").get("history");
             read.onsuccess = () => {
-              if (revision === 0 && Array.isArray(read.result?.records)) {
+              if (Array.isArray(read.result?.records)) {
                 merge(read.result.records);
                 scheduleLocalSave();
                 notify();
@@ -571,7 +685,7 @@ export function diagnosticPrelude(target, version, scripts) {
       }
     });
 
-    send({ type: "hello" });
+    root.setTimeout(() => { hydrateHistory(); send({ type: "hello" }); }, 0);
 
     // ========================================================================
     // API Pública de Captura & Controle
@@ -641,6 +755,7 @@ export function diagnosticPrelude(target, version, scripts) {
           );
         } catch {}
         sendRemote(snapshotRecord);
+        if (durableQueue.length >= MAX_PENDING_EVENTS) durableQueue.shift();
         durableQueue.push({
           id: `${tabId}:${++sequence}:${nowMs}`,
           fingerprint,
@@ -649,7 +764,7 @@ export function diagnosticPrelude(target, version, scripts) {
           timestamp: nowMs,
           record: snapshotRecord,
         });
-        flushDurable();
+        scheduleDurable();
         send({ type: "capture", record: snapshotRecord });
         notify();
       } catch {}
@@ -694,8 +809,10 @@ export function diagnosticPrelude(target, version, scripts) {
       state.capture(event.reason, "unhandledrejection");
     });
 
-    state.export = () =>
-      JSON.stringify({ schema: 1, scripts: state.scripts, errors: state.history }, null, 2);
+    state.export = () => {
+      hydrateHistory();
+      return JSON.stringify({ schema: 1, scripts: state.scripts, errors: state.history }, null, 2);
+    };
 
     state.clear = () => {
       const nowMs = Date.now();

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CodeEditor } from "./uai/code-editor.js";
 import { Button } from "./uai/button.js";
 
 export function parseSourceLocation(scope: string) {
@@ -24,7 +23,7 @@ export function SourceInspector({ scope, revision, snippet }: { scope: string; r
       <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(scope).then(()=>setStatus("Copiado"),()=>setStatus("Falha ao copiar")); }}>Copiar localização</Button>
       {href && <a href={href} target="_blank" rel="noopener noreferrer">Abrir no GitHub ({revision?.slice(0,7) ?? "main"})</a>}
     </div>
-    {snippet && <CodeEditor value={snippet} onChange={() => {}} disabled theme="material-darker" toolbar={false} lineWrapping language="javascript" ariaLabel="Trecho original da consulta" />}
+    {snippet && <pre aria-label="Trecho original da consulta" style={{ margin: 0, padding: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 240, overflow: "auto" }}><code>{snippet}</code></pre>}
     <small role="status">{status}</small>
     <small className="devtools-muted">{fixture ? "Localização simulada pelo Studio." : "A linha é registrada na compilação; sem SHA, a branch main pode ter mudado."}</small>
   </section>;

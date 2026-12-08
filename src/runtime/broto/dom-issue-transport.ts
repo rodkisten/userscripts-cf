@@ -52,10 +52,9 @@ function dispatch(issue: DomQueryDiagnostic): void {
   document.dispatchEvent(new CustomEvent(DOM_ISSUE_EVENT, { detail: JSON.stringify(issue) }));
 }
 
-export function publishDomIssue(issue: DomQueryDiagnostic, emit = true): void {
+export function publishDomIssue(issue: DomQueryDiagnostic, emit = true, key = domIssueKey(issue)): void {
   if (typeof document === "undefined") return;
   try {
-    const key = domIssueKey(issue);
     history.delete(key);
     history.set(key, issue);
     if (history.size > 256) {

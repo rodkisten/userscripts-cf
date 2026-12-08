@@ -57,9 +57,14 @@ export function createDomEngine({
   host,
 }: DomEngineOptions = {}): DomEngine {
   const cache = new Map<string, Element | Element[]>();
-  let generation = 0;
+  let disposed = false;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
-  const observer = typeof MutationObserver === "function" ? new MutationObserver(() => invalidate()) : null;
+  let observer: MutationObserver | null = null;
+  function ensureObserver(): void {
+    if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
+    observer = new MutationObserver(() => invalidate());
+    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
 
@@ -118,10 +123,7 @@ export function createDomEngine({
     }
   }
 
-  observer?.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
-
   function invalidate(): void {
-    generation++;
     stats.invalidations++;
     cache.clear();
   }
@@ -133,8 +135,8 @@ export function createDomEngine({
   function lookup(selector: string, scopeNode: ParentNode, many: false): Element | null;
   function lookup(selector: string, scopeNode: ParentNode, many: true): Element[];
   function lookup(selector: string, scopeNode: ParentNode, many: boolean): Element | Element[] | null {
-    synchronize();
-    if (scopeNode !== root || !observer) {
+    if (scopeNode === root) ensureObserver();
+    if (scopeNode !== root || !observer || disposed) {
       const value = many
         ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
         : checked("querySelector", selector, () => scopeNode.querySelector(selector));
@@ -142,6 +144,7 @@ export function createDomEngine({
         reportMiss(many ? "querySelectorAll" : "querySelector", selector);
       return value;
     }
+    synchronize();
     const key = (many ? "all:" : "one:") + selector;
     if (cache.has(key)) {
       stats.hits++;
@@ -178,49 +181,75 @@ export function createDomEngine({
     return lookup(selector, scopeNode, true);
   }
 
+  type Waiter = { check: () => void; cancel: () => void };
+  const waitGroups = new Map<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>();
+
   function waitFor(
     selector: string,
     { scope: scopeNode = root, signal: ownSignal = signal, timeoutMs = 0 }: WaitForOptions = {},
   ): Promise<Element> {
+    if (disposed || ownSignal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
     const found = one(selector, scopeNode);
     if (found) return Promise.resolve(found);
 
     return new Promise((resolve, reject) => {
       let done = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
-
-      const watcher = new MutationObserver(() => {
-        const value = checked("querySelector", selector, () => scopeNode.querySelector(selector));
-        if (value) finish(value);
-      });
-
+      let group = waitGroups.get(scopeNode);
+      if (!group) {
+        const waiters = new Set<Waiter>();
+        const watcher = new MutationObserver(() => {
+          for (const waiter of [...waiters]) waiter.check();
+        });
+        watcher.observe(scopeNode as Node, { childList: true, subtree: true, attributes: true });
+        group = { observer: watcher, waiters };
+        waitGroups.set(scopeNode, group);
+      }
+      const activeGroup = group;
       const abort = () => finish(new DOMException("Aborted", "AbortError"));
-
+      const waiter: Waiter = {
+        cancel: abort,
+        check() {
+          try {
+            const value = checked("querySelector", selector, () => scopeNode.querySelector(selector));
+            if (value) finish(value);
+          } catch (error) {
+            finish(error instanceof Error ? error : new Error(String(error)));
+          }
+        },
+      };
       function finish(value: Element | Error): void {
         if (done) return;
         done = true;
-        watcher.disconnect();
+        activeGroup.waiters.delete(waiter);
+        if (!activeGroup.waiters.size) {
+          activeGroup.observer.disconnect();
+          waitGroups.delete(scopeNode);
+        }
         if (timer !== undefined) clearTimeout(timer);
         ownSignal?.removeEventListener("abort", abort);
         if (value instanceof Error) reject(value);
         else resolve(value);
       }
-
-      if (ownSignal?.aborted) return abort();
+      activeGroup.waiters.add(waiter);
       ownSignal?.addEventListener("abort", abort, { once: true });
-      watcher.observe(scopeNode as Node, { childList: true, subtree: true, attributes: true });
-
-      if (timeoutMs > 0) {
-        timer = setTimeout(() => finish(new Error("DOM query timeout")), timeoutMs);
-      }
-
-      // Close the gap between the first query and observer registration.
-      const immediate = checked("querySelector", selector, () => scopeNode.querySelector(selector));
-      if (immediate) finish(immediate);
+      if (ownSignal?.aborted) return abort();
+      if (timeoutMs > 0) timer = setTimeout(() => finish(new Error("DOM query timeout")), timeoutMs);
+      waiter.check();
     });
   }
 
-  signal?.addEventListener("abort", () => observer?.disconnect(), { once: true });
+  function dispose(): void {
+    disposed = true;
+    for (const group of waitGroups.values()) {
+      for (const waiter of [...group.waiters]) waiter.cancel();
+    }
+    observer?.disconnect();
+    observer = null;
+    cache.clear();
+    signal?.removeEventListener("abort", dispose);
+  }
+  signal?.addEventListener("abort", dispose, { once: true });
 
   // Native aliases preserve DOM return types, including NodeListOf and .item().
   // The array-returning all() helper remains available for cached snapshots.
@@ -308,9 +337,6 @@ export function createDomEngine({
     waitFor,
     invalidate,
     stats,
-    dispose() {
-      observer?.disconnect();
-      cache.clear();
-    },
+    dispose,
   });
 }
