@@ -21,7 +21,25 @@ function* visitObjects(root: unknown, max = 30000): Generator<Record<string, unk
   }
 }
 
+function listTweetInstructions(response: unknown): unknown[] | null {
+  if (!isObject(response) || !isObject(response.data)) return null;
+  const list = response.data.list;
+  if (!isObject(list) || !isObject(list.tweets_timeline)) return null;
+  const timeline = list.tweets_timeline.timeline;
+  return isObject(timeline) && Array.isArray(timeline.instructions) ? timeline.instructions : null;
+}
+
 export function extractEntries(response: unknown): unknown[] {
+  const instructions = listTweetInstructions(response);
+  if (instructions) {
+    return instructions.flatMap((instruction) => {
+      if (!isObject(instruction) || !Array.isArray(instruction.entries)) return [];
+      return instruction.entries.filter((entry) => {
+        if (!isObject(entry) || !isObject(entry.content) || !isObject(entry.content.itemContent)) return false;
+        return entry.content.itemContent.itemType === "TimelineTweet";
+      });
+    });
+  }
   for (const node of visitObjects(response)) {
     for (const field of ["entries", "items_results"]) {
       if (!Array.isArray(node[field])) {
@@ -42,6 +60,18 @@ export function extractEntries(response: unknown): unknown[] {
 }
 
 export function findCursor(response: unknown, cursorType = "Bottom"): string | null {
+  const instructions = listTweetInstructions(response);
+  if (instructions) {
+    for (const instruction of instructions) {
+      if (!isObject(instruction) || !Array.isArray(instruction.entries)) continue;
+      for (const entry of instruction.entries) {
+        if (!isObject(entry) || !isObject(entry.content)) continue;
+        const content = entry.content;
+        if (content.cursorType === cursorType && typeof content.value === "string") return content.value;
+      }
+    }
+    return null;
+  }
   for (const node of visitObjects(response)) {
     if (node.cursorType === cursorType && typeof node.value === "string") {
       return node.value;
