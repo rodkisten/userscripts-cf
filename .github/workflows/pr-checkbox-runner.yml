@@ -183,7 +183,7 @@ jobs:
           cache: "false"
           script: ":"
 
-      - name: 🎨 Formatar somente linhas alteradas com Rod
+      - name: 🎨 Oxfmt & Oxlint Safe Fix (diff)
         id: format
         if: steps.parse.outputs.prettier == 'true' && steps.parse.outputs.head_repo == github.repository
         uses: rodkisten/github/format@main
@@ -191,7 +191,7 @@ jobs:
           mode: fix
           scope: diff
           base: origin/${{ steps.parse.outputs.base_branch }}
-          lint: 'false'
+          lint: 'true'
           results-file: ${{ runner.temp }}/rod-checkbox-format-results.json
           commit-files-path: ${{ runner.temp }}/rod-checkbox-format-commit.json
 
