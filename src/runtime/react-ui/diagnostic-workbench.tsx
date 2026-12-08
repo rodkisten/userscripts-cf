@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { ObjectInspector } from "./src/ObjectInspector";
+import { NetworkInspector } from "./network-inspector.js";
 import { DomInspector } from "./dom-inspector.js";
 import { useMemo, useState, useRef } from "react";
 import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
@@ -37,6 +38,7 @@ export function DiagnosticWorkbench({
   records: DiagnosticRecord[];
   live: readonly RuntimeDiagnosticDetail[];
 }) {
+  const [panel, setPanel] = useState<"diagnostics" | "network">("diagnostics");
   const [filter, setFilter] = useState("all");
   const [scope, setScope] = useState<"session" | "history">("session");
   const [search, setSearch] = useState("");
@@ -85,6 +87,11 @@ export function DiagnosticWorkbench({
   }, [code]);
   return (
     <section className="devtools" aria-label="Central de erros">
+      <div className="devtools-filters">
+        <Button size="sm" variant={panel === "diagnostics" ? "default" : "outline"} onClick={() => setPanel("diagnostics")}>Diagnósticos</Button>
+        <Button size="sm" variant={panel === "network" ? "default" : "outline"} onClick={() => setPanel("network")}>Network</Button>
+      </div>
+      {panel === "network" ? <NetworkInspector entries={entries} sanitize={safeDiagnosticText} /> : <>
       <DomInspector />
       <div className="devtools-title">
         <strong>DevTools</strong>
@@ -302,6 +309,7 @@ export function DiagnosticWorkbench({
           Limpar histórico
         </Button>
       </div>
+      </>}
     </section>
   );
 }
