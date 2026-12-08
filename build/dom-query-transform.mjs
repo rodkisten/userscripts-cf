@@ -21,10 +21,10 @@ export function transformDomQueries(code, filename, metadata = {}) {
         const pos = source.getLineAndCharacterOfPosition(start);
         const scope = filename + ":" + (pos.line + 1) + ":" + (pos.character + 1);
         changed = true;
-        const source = JSON.stringify({ revision: metadata.revision, snippet: metadata.includeSource ? code.slice(start, node.end).slice(0, 1000) : undefined });
+        const sourceMetadata = JSON.stringify({ revision: metadata.revision, snippet: metadata.includeSource ? code.slice(start, node.end).slice(0, 1000) : undefined });
         const typeArgs = node.typeArguments?.length ? "<" + node.typeArguments.map((type) => type.getText(source)).join(", ") + ">" : "";
         const bind = "__rodInvokeDomQuery.bind(null, " + JSON.stringify(scope) + ", " + JSON.stringify(access.name.text) + ", __rodReceiver, __rodReceiver." + access.name.text + typeArgs + ")";
-        return "((__rodReceiver) => " + (optionalReceiver ? "__rodReceiver == null ? undefined : " : "") + bind + ")(" + render(access.expression) + ")" + (optionalReceiver ? "?.(" : "(") + render(arg) + (source === "{}" ? "" : ", " + source) + ")";
+        return "((__rodReceiver) => " + (optionalReceiver ? "__rodReceiver == null ? undefined : " : "") + bind + ")(" + render(access.expression) + ")" + (optionalReceiver ? "?.(" : "(") + render(arg) + (sourceMetadata === "{}" ? "" : ", " + sourceMetadata) + ")";
       }
     }
     let cursor = start;
