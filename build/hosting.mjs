@@ -2,7 +2,6 @@ import { AgentReporter } from "@rodkisten/uai/logger";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { format } from "prettier";
 import { execFileSync } from "node:child_process";
 import { build as viteBuild } from "vite";
 import { materializeVersionedArtifacts } from "./versioned-artifacts.mjs";
@@ -113,6 +112,7 @@ for (const file of await fs.readdir(dist)) {
     )
   )
     continue;
+  if (!isPreview && file.includes(".preview.")) continue;
   if (isPreview && file === "manifest.json") continue; // Keep the preview catalog, not the production manifest.
   if (isPreview && /\.(?:user|meta)\.js$/.test(file) && !file.includes(".preview.")) continue;
   assets[file] = await fs.readFile(path.join(dist, file), "utf8");
@@ -149,13 +149,25 @@ if (isPreview) {
   log.pass("Prepared static GitHub Pages preview at dist/pages.");
 }
 if (!isPreview) {
+  // Store identical payloads once while retaining every public URL.
+  const payloads = [];
+  const payloadIds = new Map();
+  const routes = Object.create(null);
+  for (const [name, content] of Object.entries(assets)) {
+    if (!payloadIds.has(content)) {
+      payloadIds.set(content, payloads.length);
+      payloads.push(content);
+    }
+    routes[name] = payloadIds.get(content);
+  }
   const code = `import {createHandler} from './handler.js';
-const assets=${JSON.stringify(assets)};
+const payloads=${JSON.stringify(payloads)};
+const assets=Object.fromEntries(Object.entries(${JSON.stringify(routes)}).map(([name,id])=>[name,payloads[id]]));
 const info=${JSON.stringify({ name: "Userscripts CF", version: manifest.version, baseURL: manifest.baseURL, downloads: manifest.scripts.map((s) => ({ id: s.id, install: manifest.baseURL + "/" + s.file, update: manifest.baseURL + "/" + s.metaFile })) })};
 export default createHandler(assets,info);`;
   await fs.writeFile(
     path.join(root, "hosting/worker.mjs"),
-    await format(code, { parser: "babel", printWidth: 110 }),
+    code,
   );
-  log.pass("Prepared Cloudflare Worker with installable bundles.");
+  log.pass("Prepared Cloudflare Worker with installable bundles.", `${Object.keys(routes).length} routes, ${payloads.length} unique payloads, ${(Buffer.byteLength(code) / 1024 ** 2).toFixed(2)} MiB`);
 }
