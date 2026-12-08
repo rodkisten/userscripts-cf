@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useEffect, useMemo, useState } from "react";
+import { SelectorPlayground } from "./selector-playground.js";
 import { Button } from "./uai/button.js";
 import { DOM_ISSUE_EVENT, DOM_ISSUE_REPLAY, domIssueKey, readDomIssue } from "../broto/dom-issue-transport.js";
 import type { DomQueryDiagnostic } from "../broto/monkey.js";
@@ -86,6 +87,7 @@ export function DomInspector() {
           <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(active.selector).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar seletor</Button>
           <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(JSON.stringify(active, null, 2)).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar JSON</Button>
         </div><small role="status">{copyStatus}</small>
+        <SelectorPlayground key={domIssueKey(active)} selector={active.method === "getElementById" ? "#" + CSS.escape(active.selector) : active.selector} />
       </div>}
     </section>
   );
