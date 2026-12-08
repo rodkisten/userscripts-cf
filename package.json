@@ -16,7 +16,7 @@
     "test": "node build/typecheck.mjs && node build/build.mjs && node build/run-runtime-utility-tests.mjs && node labs/remote-release/build-worker.mjs A && node labs/remote-release/test.mjs",
     "test:checks": "node build/run-runtime-utility-tests.mjs && node labs/remote-release/build-worker.mjs A && node labs/remote-release/test.mjs",
     "typecheck:ts": "tsc --noEmit --pretty false -p tsconfig.json",
-    "check:guards": "pnpm run check:rodx-style && pnpm run check:react-only && pnpm run check:react-roots",
+    "check:guards": "node build/check-rodx-style.mjs && node build/check-react-only.mjs && node build/check-react-root-ownership.mjs",
     "format": "prettier --write .",
     "build:lab": "node labs/remote-release/build-worker.mjs A",
     "build:lab:b": "node labs/remote-release/build-worker.mjs B",
