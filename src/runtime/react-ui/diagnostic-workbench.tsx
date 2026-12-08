@@ -4,7 +4,6 @@ import { StackFrameInspector } from "./stack-frame-inspector.js";
 import { NetworkInspector } from "./network-inspector.js";
 import { DomInspector } from "./dom-inspector.js";
 import { useMemo, useState, useRef } from "react";
-import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
 import { getDiagnostics } from "@/runtime/diagnostics.js";
@@ -272,17 +271,7 @@ export function DiagnosticWorkbench({
             </div>
           ) : code ? (
             <div className="devtools-code">
-              <CodeEditor
-                key={active.id + tab}
-                value={code}
-                onChange={() => {}}
-                disabled
-                theme="material-darker"
-                toolbar={false}
-                lineWrapping
-                language={tab === "stack" ? "text" : "json"}
-                ariaLabel={"Diagnóstico " + tab}
-              />
+              <pre key={active.id + tab} aria-label={"Diagnóstico " + tab} style={{ margin: 0, padding: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 360, overflow: "auto" }}><code>{code}</code></pre>
             </div>
           ) : (
             <p className="devtools-muted">Sem dados nesta aba.</p>
