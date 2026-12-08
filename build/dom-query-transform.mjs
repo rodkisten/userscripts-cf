@@ -1,45 +1,41 @@
 import ts from "typescript";
 
-const methods = new Set(["querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"]);
+const methods = new Set(["closest", "querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"]);
 
 /** Instrument global document calls without modifying DOM prototypes. */
 export function transformDomQueries(code, filename) {
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true);
-  // Conservative: skip modules with any local document binding or helper collision.
-  if (/\b(?:document|__rodObserveDomQuery)\b/.test(code) === false) return null;
-  if (/\b__rodObserveDomQuery\b/.test(code)) return null;
-  let shadowed = false;
-  function check(node) {
-    if (ts.isIdentifier(node) && node.text === "document") {
-      const parent = node.parent;
-      if (!(ts.isPropertyAccessExpression(parent) && parent.expression === node)) shadowed = true;
-    }
-    ts.forEachChild(node, check);
-  }
-  check(source);
-  if (shadowed) return null;
-  const edits = [];
-  function visit(node) {
-    if (ts.isCallExpression(node) && !node.questionDotToken && ts.isPropertyAccessExpression(node.expression)) {
-      const { expression, name, questionDotToken } = node.expression;
+  if (!/\b(?:querySelector|querySelectorAll|closest|getElementById|getElementsByClassName|getElementsByTagName|getElementsByName)\b/.test(code)) return null;
+  if (/\b(?:__rodInvokeDomQuery|__rodReceiver)\b/.test(code)) return null;
+  let changed = false;
+  function render(node) {
+    const start = node.getStart(source);
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const access = node.expression;
       const arg = node.arguments[0];
-      if (!questionDotToken && ts.isIdentifier(expression) && expression.text === "document" && methods.has(name.text) && node.arguments.length === 1 && arg && !ts.isSpreadElement(arg)) {
-        const start = node.getStart(source);
+      if (!(node.flags & ts.NodeFlags.OptionalChain) && !node.questionDotToken && !access.questionDotToken &&
+          methods.has(access.name.text) && node.arguments.length === 1 && arg && !ts.isSpreadElement(arg) &&
+          !node.typeArguments?.length && access.expression.kind !== ts.SyntaxKind.Super) {
         const pos = source.getLineAndCharacterOfPosition(start);
         const scope = filename + ":" + (pos.line + 1) + ":" + (pos.character + 1);
-        const prefix = code.slice(start, arg.getStart(source));
-        const suffix = code.slice(arg.end, node.end);
-        const call = prefix + "__rodSelector" + suffix;
-        edits.push({ start, end: node.end, text: "((__rodSelector) => __rodObserveDomQuery(" + JSON.stringify(scope) + ", " + JSON.stringify(name.text) + ", __rodSelector, () => " + call + "))(" + arg.getText(source) + ")" });
-        return;
+        changed = true;
+        return "((__rodReceiver) => __rodInvokeDomQuery.bind(null, " + JSON.stringify(scope) + ", " +
+          JSON.stringify(access.name.text) + ", __rodReceiver, __rodReceiver." + access.name.text +
+          "))(" + render(access.expression) + ")(" + render(arg) + ")";
       }
     }
-    ts.forEachChild(node, visit);
+    let cursor = start;
+    let result = "";
+    ts.forEachChild(node, (child) => {
+      const childStart = child.getStart(source);
+      result += code.slice(cursor, childStart) + render(child);
+      cursor = child.end;
+    });
+    return result + code.slice(cursor, node.end);
   }
-  visit(source);
-  if (!edits.length) return null;
-  for (const edit of edits.reverse()) code = code.slice(0, edit.start) + edit.text + code.slice(edit.end);
-  return 'import { observeDomQuery as __rodObserveDomQuery } from "@/runtime/broto/monkey.js";\n' + code;
+  const result = code.slice(0, source.getStart(source)) + render(source);
+  if (!changed) return null;
+  return 'import { invokeDomQuery as __rodInvokeDomQuery } from "@/runtime/broto/monkey.js";\n' + result;
 }
 
 export function domQueryDiagnosticsPlugin() {
