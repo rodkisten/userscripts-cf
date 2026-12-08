@@ -1,5 +1,5 @@
 name: 🧩 US · Maintenance
-run-name: "🛠️ Maintenance · ${{ inputs.block }} · ${{ inputs.target_branch || github.ref_name }}"
+run-name: "🛠️ US · Maintenance · ${{ inputs.block || 'safe-fix' }} · ${{ inputs.target_branch || github.ref_name }}"
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -43,14 +43,14 @@ concurrency:
 jobs:
   format:
     if: github.event_name == 'pull_request' || inputs.block == 'format' || inputs.block == 'style'
-    name: 🎨 Universal Rod Format
+    name: 🎨 Oxfmt & Oxlint Safe Fix
     uses: rodkisten/github/.github/workflows/format.yml@main
     with:
       scope: ${{ inputs.format-scope || 'diff' }}
       mode: ${{ inputs.format-mode || 'fix' }}
       target-ref: ${{ inputs.target_branch || '' }}
       publish: ${{ inputs.create_pr && 'pr' || 'commit' }}
-      lint: ${{ inputs.block == 'style' }}
+      lint: true
     secrets: inherit
 
   lockfile:
