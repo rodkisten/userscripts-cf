@@ -45,7 +45,7 @@ export type EditorDiagnostic = {
 
 /**
  * Decoration interativa (ex: referências de docs, imports clicáveis, definições de símbolos).
- * Pintada via `CSS.highlights` em zero-DOM-mutation e resolvida no clique via `caretRangeFromPoint`.
+ * Pintada via `CSS.highlights` em zero-DOM-mutation e resolvida no clique via hit-testing.
  */
 export type EditorLinkDecoration = {
   id?: string
@@ -91,7 +91,7 @@ export type Options = {
   extensions: LanguageExtension[]
   /**
    * Usa `CSS.highlights` (CSS Custom Highlight API) quando suportado pelo browser.
-   * Mantém um único `Text` node intacto no DOM: zero recriação de `<span>`, zero perda de cursor.
+   * Mantém o DOM intacto durante a digitação: zero recriação de `<span>`, zero perda de cursor.
    */
   useCustomHighlights: boolean
 }
@@ -202,7 +202,11 @@ function createCStyleScanner(cfg: CStyleScannerConfig): LanguageLexer {
         i++
         while (i < len) {
           const cur = code.charCodeAt(i)
-          if (cur === 92 /* \ */ && quote !== 96 && !(cfg.hashComments && quote === 39)) {
+          if (
+            cur === 92 /* \ */ &&
+            quote !== 96 &&
+            !(cfg.hashComments && quote === 39)
+          ) {
             i += 2
             continue
           }
@@ -241,7 +245,14 @@ function createCStyleScanner(cfg: CStyleScannerConfig): LanguageLexer {
           tokens.push({ kind: 'variable', start, end: i })
           continue
         }
-        if (isAlpha(next) || isDigit(next) || next === 64 || next === 63 || next === 35 || next === 42) {
+        if (
+          isAlpha(next) ||
+          isDigit(next) ||
+          next === 64 ||
+          next === 63 ||
+          next === 35 ||
+          next === 42
+        ) {
           i++
           while (i < len && isAlphaNum(code.charCodeAt(i))) i++
           tokens.push({ kind: 'variable', start, end: i })
@@ -534,8 +545,67 @@ export const ALL_BUILTIN_EXTENSIONS: LanguageExtension[] = [
 ]
 
 // ============================================================================
-// 4. RENDERER: CSS CUSTOM HIGHLIGHT API (`CSS.highlights`) + FALLBACK `<span>`
+// 4. RASTREAMENTO DE OFFSETS DE DECORATIONS + RENDERER `CSS.highlights`
 // ============================================================================
+
+/**
+ * Desloca automaticamente os offsets `[start, end]` de diagnostics e links
+ * calculando o prefixo e sufixo comum entre `prevCode` e `nextCode`.
+ * Mantém sublinhados e links ancorados aos seus tokens durante a digitação.
+ */
+export function shiftRangesOnEdit<T extends { start: number; end: number }>(
+  items: T[],
+  prevCode: string,
+  nextCode: string,
+): T[] {
+  if (items.length === 0 || prevCode === nextCode) return items
+
+  let prefix = 0
+  const minLen = Math.min(prevCode.length, nextCode.length)
+  while (
+    prefix < minLen &&
+    prevCode.charCodeAt(prefix) === nextCode.charCodeAt(prefix)
+  ) {
+    prefix++
+  }
+
+  let prevSuffix = prevCode.length
+  let nextSuffix = nextCode.length
+  while (
+    prevSuffix > prefix &&
+    nextSuffix > prefix &&
+    prevCode.charCodeAt(prevSuffix - 1) === nextCode.charCodeAt(nextSuffix - 1)
+  ) {
+    prevSuffix--
+    nextSuffix--
+  }
+
+  const editStart = prefix
+  const editOldEnd = prevSuffix
+  const delta = nextCode.length - prevCode.length
+
+  return items.map((item) => {
+    // Totalmente antes da edição -> intacto
+    if (item.end <= editStart) return item
+
+    // Totalmente depois da edição -> desloca pelo delta
+    if (item.start >= editOldEnd) {
+      return {
+        ...item,
+        start: Math.max(0, item.start + delta),
+        end: Math.max(0, item.end + delta),
+      }
+    }
+
+    // Edição aconteceu dentro ou atravessando a decoration
+    const nextStart =
+      item.start <= editStart
+        ? item.start
+        : Math.max(editStart, item.start + delta)
+    const nextEnd = Math.max(nextStart, item.end + delta)
+    return { ...item, start: nextStart, end: nextEnd }
+  })
+}
 
 const TOKEN_CSS_STYLES: Record<TokenKind, string> = {
   comment: 'color:#6b7280;font-style:italic',
@@ -551,10 +621,6 @@ const TOKEN_CSS_STYLES: Record<TokenKind, string> = {
 
 let customHighlightStylesInjected = false
 
-/**
- * Injeta uma única folha `::highlight(...)` no documento para pintar tokens,
- * diagnósticos de erro/warning e decorations de links sem nenhum `<span>` no DOM.
- */
 function ensureCustomHighlightStyles(doc: Document) {
   if (customHighlightStylesInjected || !doc?.head) return
   customHighlightStylesInjected = true
@@ -573,15 +639,15 @@ function ensureCustomHighlightStyles(doc: Document) {
     ::highlight(hce-property) { color: #38bdf8; }
 
     /* Diagnostics (Erros, Warnings, Info) */
-    ::highlight(hce-diag-error)   { text-decoration: wavy underline #ef4444 1.5px; background-color: rgba(239, 68, 68, 0.12); }
-    ::highlight(hce-diag-warning) { text-decoration: wavy underline #f59e0b 1.5px; background-color: rgba(245, 158, 11, 0.10); }
+    ::highlight(hce-diag-error)   { text-decoration: wavy underline #ef4444 1.5px; background-color: rgba(239, 68, 68, 0.14); }
+    ::highlight(hce-diag-warning) { text-decoration: wavy underline #f59e0b 1.5px; background-color: rgba(245, 158, 11, 0.12); }
     ::highlight(hce-diag-info)    { text-decoration: dotted underline #38bdf8 1.5px; }
 
     /* Link Decorations (Docs / Referências Clicáveis) */
     ::highlight(hce-link) {
       color: #60a5fa;
-      text-decoration: underline solid rgba(96, 165, 250, 0.65) 1px;
-      background-color: rgba(56, 189, 248, 0.08);
+      text-decoration: underline solid rgba(96, 165, 250, 0.75) 1px;
+      background-color: rgba(56, 189, 248, 0.10);
     }
   `
   doc.head.appendChild(style)
@@ -596,10 +662,6 @@ function supportsCustomHighlightAPI(win: typeof window): boolean {
   )
 }
 
-/**
- * Fallback DOM para ambientes sem `CSS.highlights` ou quando o consumidor passa uma
- * `HighlightFn` customizada. Escapa HTML com segurança e mescla tokens + diagnostics + links.
- */
 function renderTokensWithSpans(
   el: HTMLElement,
   code: string,
@@ -610,7 +672,6 @@ function renderTokensWithSpans(
   const escapeHtml = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-  // Constrói pontos de corte para sobrepor tokens + diagnostics + links em O(n)
   const boundaries = new Set<number>([0, code.length])
   for (const t of tokens) {
     boundaries.add(Math.max(0, Math.min(code.length, t.start)))
@@ -647,7 +708,7 @@ function renderTokensWithSpans(
     if (tok) styles.push(TOKEN_CSS_STYLES[tok.kind])
     if (link) {
       styles.push(
-        'text-decoration:underline;text-decoration-color:rgba(96,165,250,0.7);background:rgba(56,189,248,0.08);cursor:pointer',
+        'text-decoration:underline;text-decoration-color:rgba(96,165,250,0.75);background:rgba(56,189,248,0.10);cursor:pointer',
       )
     }
     if (diag) {
@@ -677,30 +738,6 @@ function renderTokensWithSpans(
 // 5. VERSÃO HEADLESS (CORE ENGINE COM CSS.HIGHLIGHTS + DIAGNOSTICS + LINKS)
 // ============================================================================
 
-/**
- * Cria uma instância Headless do editor de código com:
- * - **Scanner `charCodeAt` O(n)** (zero regex backtracking)
- * - **CSS Custom Highlight API (`CSS.highlights`)**: Pinta tokens, erros e links sem
- *   mutar `innerHTML`, mantendo 1 único `Text` node e preservando o cursor nativo.
- * - **Diagnostics & Link Decorations**: Suporte nativo a marcadores de erro/warning e
- *   trechos clicáveis com hover/click handlers para documentações interativas.
- *
- * @example Uso Headless com Diagnostics e Link Decorations
- * ```ts
- * const editor = createHeadlessCodeEditor({
- *   language: 'rust',
- *   extensions: ALL_BUILTIN_EXTENSIONS,
- * })
- *
- * editor.mount(document.getElementById('editor')!, 'fn main() { let x: i32 = "err"; }')
- * editor.setDiagnostics([
- *   { start: 25, end: 30, severity: 'error', code: 'E0308', message: 'expected `i32`, found `&str`' },
- * ])
- * editor.setLinks([
- *   { start: 19, end: 22, href: '[https://doc.rust-lang.org/std/primitive.i32.html](https://doc.rust-lang.org/std/primitive.i32.html)', title: 'Primitive i32' },
- * ])
- * ```
- */
 export function createHeadlessCodeEditor(
   optOrHighlight: Partial<Options> | HighlightFn = {},
   maybeOpt: Partial<Options> = {},
@@ -737,7 +774,7 @@ export function createHeadlessCodeEditor(
   }
 
   // FIXME extract CustomHighlightPainter — isolar registro e limpeza de `CSS.highlights` em um módulo separado
-  // FIXME extract HitTestDecorationResolver — extrair `getOffsetAtPoint` e resolução de hover/click de links e diagnostics
+  // FIXME extract HitTestDecorationResolver — extrair `getOffsetFromPoint` e resolução de hover/click de links e diagnostics
   // FIXME extract DOMSelectionManager — extrair `save`, `restore`, `textOffset`, `beforeCursor`, `afterCursor` e `visit`
   // FIXME extract HistoryStack — isolar `history`, `at`, `recordHistory` e `handleUndoRedo`
 
@@ -774,7 +811,6 @@ export function createHeadlessCodeEditor(
     | ((diag: EditorDiagnostic | null, rect: DOMRect | null) => void)
     | null = null
 
-  // Ranges ativos desta instância no `CSS.highlights` (suporta múltiplas instâncias na mesma página)
   const ownedRanges: { name: string; range: AbstractRange }[] = []
 
   const listeners: [string, EventListener][] = []
@@ -818,23 +854,71 @@ export function createHeadlessCodeEditor(
     ownedRanges.length = 0
   }
 
+  /**
+   * Mapeia offsets globais `[start, end]` através de múltiplos `Text` nodes e `<br>`
+   * que o Safari/WebKit cria em `contenteditable="plaintext-only"` após quebras de linha.
+   */
+  const createRangeFromOffsets = (
+    root: HTMLElement,
+    start: number,
+    end: number,
+  ): Range | null => {
+    const doc = getDoc()
+    let current = 0
+    let startNode: Node | null = null
+    let startOffset = 0
+    let endNode: Node | null = null
+    let endOffset = 0
+
+    visit(root, (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const len = (node.nodeValue || '').length
+        if (!startNode && current + len >= start) {
+          startNode = node
+          startOffset = Math.max(0, start - current)
+        }
+        if (!endNode && current + len >= end) {
+          endNode = node
+          endOffset = Math.max(0, end - current)
+          return 'stop'
+        }
+        current += len
+      } else if (node.nodeName === 'BR') {
+        if (!startNode && current + 1 >= start) {
+          startNode = node.parentNode
+          startOffset = Array.prototype.indexOf.call(
+            node.parentNode!.childNodes,
+            node,
+          )
+        }
+        if (!endNode && current + 1 >= end) {
+          endNode = node.parentNode
+          endOffset =
+            Array.prototype.indexOf.call(node.parentNode!.childNodes, node) + 1
+          return 'stop'
+        }
+        current += 1
+      }
+    })
+
+    if (!startNode || !endNode) return null
+    const range = doc.createRange()
+    range.setStart(startNode, startOffset)
+    range.setEnd(endNode, endOffset)
+    return range
+  }
+
   const pushCustomRange = (
     name: string,
-    textNode: Text,
+    root: HTMLElement,
     start: number,
     end: number,
   ) => {
+    if (start >= end) return
+    const range = createRangeFromOffsets(root, start, end)
+    if (!range) return
+
     const win = getWin() as any
-    const doc = getDoc()
-    const max = textNode.length
-    const safeStart = Math.max(0, Math.min(max, start))
-    const safeEnd = Math.max(safeStart, Math.min(max, end))
-    if (safeStart === safeEnd) return
-
-    const range = doc.createRange()
-    range.setStart(textNode, safeStart)
-    range.setEnd(textNode, safeEnd)
-
     let highlightObj = win.CSS.highlights.get(name)
     if (!highlightObj) {
       highlightObj = new win.Highlight()
@@ -846,7 +930,8 @@ export function createHeadlessCodeEditor(
 
   /**
    * Pinta tokens léxicos + diagnostics + links.
-   * Quando `CSS.highlights` está ativo, NÃO muta `innerHTML` e NÃO toca no cursor!
+   * Quando `CSS.highlights` está ativo, NÃO muta `innerHTML` nem `textContent` durante a digitação,
+   * preservando o cursor nativo do browser (inclusive Safari iOS) intacto.
    */
   const paint = (el: HTMLElement, pos?: Position) => {
     if (customHighlight) {
@@ -854,7 +939,7 @@ export function createHeadlessCodeEditor(
       return
     }
 
-    const code = el.textContent || ''
+    const code = toString()
     const ext = resolveExtension(options.language)
     const tokens = ext ? ext.tokenize(code) : []
 
@@ -862,35 +947,18 @@ export function createHeadlessCodeEditor(
       ensureCustomHighlightStyles(getDoc())
       clearOwnedCustomHighlights()
 
-      // Garante um único Text node limpo sem destruir a seleção se já estiver normalizado
-      let textNode: Text | null = null
-      if (el.childNodes.length === 1 && el.firstChild?.nodeType === Node.TEXT_NODE) {
-        textNode = el.firstChild as Text
-      } else {
-        const saved = focus ? save() : undefined
-        el.textContent = code
-        if (saved) restore(saved)
-        textNode =
-          el.firstChild?.nodeType === Node.TEXT_NODE
-            ? (el.firstChild as Text)
-            : null
-      }
-
-      if (!textNode) return
-
       for (const tok of tokens) {
-        pushCustomRange(`hce-${tok.kind}`, textNode, tok.start, tok.end)
+        pushCustomRange(`hce-${tok.kind}`, el, tok.start, tok.end)
       }
       for (const diag of diagnostics) {
-        pushCustomRange(`hce-diag-${diag.severity}`, textNode, diag.start, diag.end)
+        pushCustomRange(`hce-diag-${diag.severity}`, el, diag.start, diag.end)
       }
       for (const link of links) {
-        pushCustomRange('hce-link', textNode, link.start, link.end)
+        pushCustomRange('hce-link', el, link.start, link.end)
       }
       return
     }
 
-    // Fallback para browsers legados sem `CSS.highlights`
     const saved = pos ?? (focus ? save() : undefined)
     renderTokensWithSpans(el, code, tokens, diagnostics, links)
     if (saved) restore(saved)
@@ -911,14 +979,13 @@ export function createHeadlessCodeEditor(
 
   const debounceHighlight = debounce(() => {
     if (!editor) return
-    // Com CSS.highlights, `paint` não destrói o DOM, logo não precisa nem de save/restore!
     if (canUseCustomHighlights()) {
       paint(editor)
     } else {
       const pos = save()
       paint(editor, pos)
     }
-  }, 16) // 1 frame (~60fps) graças ao scanner O(n) + CSS.highlights
+  }, 16)
 
   const shouldRecord = (event: KeyboardEvent): boolean => {
     return (
@@ -1046,21 +1113,23 @@ export function createHeadlessCodeEditor(
     let current = 0
 
     visit(editor, (el) => {
-      if (el.nodeType !== Node.TEXT_NODE) return
-
-      const len = (el.nodeValue || '').length
-      if (current + len >= pos.start) {
-        if (!startNode) {
-          startNode = el
-          startOffset = pos.start - current
+      if (el.nodeType === Node.TEXT_NODE) {
+        const len = (el.nodeValue || '').length
+        if (current + len >= pos.start) {
+          if (!startNode) {
+            startNode = el
+            startOffset = pos.start - current
+          }
+          if (current + len >= pos.end) {
+            endNode = el
+            endOffset = pos.end - current
+            return 'stop'
+          }
         }
-        if (current + len >= pos.end) {
-          endNode = el
-          endOffset = pos.end - current
-          return 'stop'
-        }
+        current += len
+      } else if (el.nodeName === 'BR') {
+        current += 1
       }
-      current += len
     })
 
     if (!startNode) {
@@ -1309,9 +1378,9 @@ export function createHeadlessCodeEditor(
       const record = history[at]
       if (record) {
         editor.textContent = record.code
+        syncCodeAndNotify()
         paint(editor, record.pos)
         restore(record.pos)
-        syncCodeAndNotify()
       }
       if (at < 0) at = 0
     }
@@ -1321,9 +1390,9 @@ export function createHeadlessCodeEditor(
       const record = history[at]
       if (record) {
         editor.textContent = record.code
+        syncCodeAndNotify()
         paint(editor, record.pos)
         restore(record.pos)
-        syncCodeAndNotify()
       }
       if (at >= history.length) at--
     }
@@ -1370,6 +1439,7 @@ export function createHeadlessCodeEditor(
       end: Math.min(pos.start, pos.end) + text.length,
       dir: '<-',
     }
+    syncCodeAndNotify()
     paint(editor, targetPos)
     restore(targetPos)
   }
@@ -1387,18 +1457,24 @@ export function createHeadlessCodeEditor(
       end: Math.min(pos.start, pos.end),
       dir: '<-',
     }
+    syncCodeAndNotify()
     paint(editor, targetPos)
     restore(targetPos)
     event.preventDefault()
   }
 
   function toString() {
-    return editor ? editor.textContent || '' : currentCode
+    if (!editor) return currentCode
+    // Normaliza eventuais `\r\n` ou quebras internas para manter offsets 1:1 com o scanner
+    return (editor.textContent || '').replace(/\r\n?/g, '\n')
   }
 
   function syncCodeAndNotify() {
     const nextCode = toString()
     if (nextCode !== currentCode) {
+      // Desloca automaticamente os ranges de diagnostics e links ao digitar/apagar
+      diagnostics = shiftRangesOnEdit(diagnostics, currentCode, nextCode)
+      links = shiftRangesOnEdit(links, currentCode, nextCode)
       currentCode = nextCode
       notify()
     }
@@ -1462,25 +1538,25 @@ export function createHeadlessCodeEditor(
       if ((event as InputEvent).isComposing) return
       if (sentinel) removeSentinel()
       if (prev !== toString()) {
+        syncCodeAndNotify()
         debounceHighlight()
         prev = toString()
       }
       debounceRecordHistory()
-      syncCodeAndNotify()
     })
 
     on('keyup', (event) => {
       if (event.defaultPrevented || event.isComposing) return
       if (sentinel) removeSentinel()
       if (prev !== toString()) {
+        syncCodeAndNotify()
         debounceHighlight()
         prev = toString()
       }
       debounceRecordHistory(event)
-      syncCodeAndNotify()
     })
 
-    // Interatividade de Links & Diagnostics (Hover + Click)
+    // Interatividade de Links & Diagnostics (Hover + Click usando createRangeFromOffsets)
     on('mousemove', (event) => {
       if (!editor) return
       const offset = getOffsetFromPoint(event.clientX, event.clientY)
@@ -1489,13 +1565,9 @@ export function createHeadlessCodeEditor(
 
       if (onDiagnosticHoverHandler) {
         const diag = offset !== null ? findDiagnosticAtOffset(offset) : undefined
-        if (diag && editor.firstChild) {
-          const r = getDoc().createRange()
-          const node = editor.firstChild
-          const max = (node.nodeValue || '').length
-          r.setStart(node, Math.min(max, diag.start))
-          r.setEnd(node, Math.min(max, diag.end))
-          onDiagnosticHoverHandler(diag, r.getBoundingClientRect())
+        if (diag) {
+          const r = createRangeFromOffsets(editor, diag.start, diag.end)
+          onDiagnosticHoverHandler(diag, r ? r.getBoundingClientRect() : null)
         } else {
           onDiagnosticHoverHandler(null, null)
         }
@@ -1528,14 +1600,12 @@ export function createHeadlessCodeEditor(
       recordHistory()
       handlePaste(event)
       recordHistory()
-      syncCodeAndNotify()
     })
 
     on('cut', (event) => {
       recordHistory()
       handleCut(event)
       recordHistory()
-      syncCodeAndNotify()
     })
 
     const codeToRender = initialCode !== undefined ? initialCode : currentCode
@@ -1590,12 +1660,12 @@ export function createHeadlessCodeEditor(
   }
 
   function setDiagnostics(nextDiagnostics: EditorDiagnostic[]) {
-    diagnostics = nextDiagnostics
+    diagnostics = nextDiagnostics.map((d) => ({ ...d }))
     if (editor) paint(editor)
   }
 
   function setLinks(nextLinks: EditorLinkDecoration[]) {
-    links = nextLinks
+    links = nextLinks.map((l) => ({ ...l }))
     if (editor) paint(editor)
   }
 
@@ -2296,7 +2366,7 @@ export default function App() {
           />
         </div>
 
-        {/* Lista de Diagnostics da linguagem atual (acessível também no mobile/touch) */}
+        {/* Lista de Diagnostics da linguagem atual */}
         {activeDiagnostics.length > 0 && (
           <div
             style={{
