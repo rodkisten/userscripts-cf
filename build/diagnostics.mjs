@@ -261,15 +261,17 @@ export function diagnosticPrelude(target, version, scripts) {
     let pendingLocalSave = false;
     const durableQueue = [];
 
+    // Coalesce persistence across tasks, not just within a microtask checkpoint.
+    const PERSIST_DELAY_MS = 250;
     const scheduleLocalSave = () => {
       if (pendingLocalSave) return;
       pendingLocalSave = true;
-      queueMicrotask(() => {
+      root.setTimeout(() => {
         pendingLocalSave = false;
         try {
           root.localStorage.setItem(storageKey, JSON.stringify(state.history));
         } catch {}
-      });
+      }, PERSIST_DELAY_MS);
     };
 
     const flushDurable = () => {
@@ -290,14 +292,14 @@ export function diagnosticPrelude(target, version, scripts) {
     const persist = () => {
       if (!database || pendingIdbSnapshot) return;
       pendingIdbSnapshot = true;
-      queueMicrotask(() => {
+      root.setTimeout(() => {
         pendingIdbSnapshot = false;
         if (!database) return;
         try {
           const tx = database.transaction("snapshots", "readwrite");
           tx.objectStore("snapshots").put({ id: "history", records: state.history, revision });
         } catch {}
-      });
+      }, PERSIST_DELAY_MS);
     };
 
     const notify = () => {
