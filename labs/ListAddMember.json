@@ -1,0 +1,215 @@
+{
+  "data": {
+    "list": {
+      "created_at": 1793656394000,
+      "custom_banner_media": {
+        "media_info": {
+          "original_img_height": 474,
+          "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374503873302528/BP4E-Dlv?format=jpg&name=orig",
+          "original_img_width": 1425,
+          "salient_rect": {
+            "height": 1,
+            "left": 712,
+            "top": 236,
+            "width": 1
+          }
+        }
+      },
+      "custom_banner_media_results": {
+        "result": {
+          "__typename": "ApiMedia",
+          "id": "QXBpTWVkaWE6DAAICgABHWJs5JfWUAAAAA==",
+          "media_id": "2117374503873302528",
+          "media_info": {
+            "__typename": "ApiImage",
+            "color_info": {
+              "palette": [
+                {
+                  "percentage": 87.77,
+                  "rgb": {
+                    "blue": 229,
+                    "green": 238,
+                    "red": 242
+                  }
+                },
+                {
+                  "percentage": 9.39,
+                  "rgb": {
+                    "blue": 40,
+                    "green": 41,
+                    "red": 42
+                  }
+                },
+                {
+                  "percentage": 3.34,
+                  "rgb": {
+                    "blue": 104,
+                    "green": 107,
+                    "red": 110
+                  }
+                },
+                {
+                  "percentage": 0.11,
+                  "rgb": {
+                    "blue": 108,
+                    "green": 110,
+                    "red": 114
+                  }
+                }
+              ]
+            },
+            "original_img_height": 474,
+            "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374503873302528/BP4E-Dlv?format=jpg&name=orig",
+            "original_img_width": 1425,
+            "salient_rect": {
+              "height": 1,
+              "left": 712,
+              "top": 236,
+              "width": 1
+            }
+          },
+          "media_key": "32_2117374503873302528"
+        }
+      },
+      "default_banner_media": {
+        "media_info": {
+          "original_img_height": 375,
+          "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+          "original_img_width": 1125,
+          "salient_rect": {
+            "height": 1,
+            "left": 562,
+            "top": 187,
+            "width": 1
+          }
+        }
+      },
+      "default_banner_media_results": {},
+      "description": "",
+      "facepile_urls": [],
+      "following": true,
+      "id": "TGlzdDoyMTE3Mzc0NTAyMzY3ODUwNTU1",
+      "id_str": "2117374502367850555",
+      "is_member": false,
+      "member_count": 23,
+      "members_context": "23 membros",
+      "mode": "Public",
+      "muting": false,
+      "name": "BRANQUELOS",
+      "pinning": false,
+      "subscriber_count": 1,
+      "user_results": {
+        "result": {
+          "__typename": "User",
+          "action_counts": {
+            "favorites_count": 12389
+          },
+          "affiliates_highlighted_label": {},
+          "avatar": {
+            "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+          },
+          "banner": {
+            "image_url": ""
+          },
+          "core": {
+            "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+            "name": "============ PUTARIA",
+            "screen_name": "aesthrtiks"
+          },
+          "follow_request_sent": false,
+          "has_graduated_access": true,
+          "id": "VXNlcjozNTg4OTcwNzYy",
+          "is_blue_verified": false,
+          "location": {
+            "location": "Minas Gerais, Brazil"
+          },
+          "media_permissions": {
+            "can_media_tag": false
+          },
+          "notifications_settings": {
+            "notifications_enabled": false
+          },
+          "parody_commentary_fan_label": "None",
+          "pinned_items": {},
+          "possibly_sensitive": true,
+          "privacy": {
+            "protected": false
+          },
+          "profile_bio": {
+            "description": "26, psv",
+            "entities": {
+              "description": {}
+            },
+            "withheld_in_countries": [
+              "ID"
+            ]
+          },
+          "profile_image_shape": "Circle",
+          "profile_metadata": {
+            "profile_interstitial_type": ""
+          },
+          "profile_translation": {
+            "translator_type": "none"
+          },
+          "relationship_counts": {
+            "followers": 247,
+            "following": 2686
+          },
+          "relationship_perspectives": {
+            "blocked_by": false,
+            "blocking": false,
+            "followed_by": false,
+            "following": false,
+            "live_following": false,
+            "muting": false
+          },
+          "rest_id": "3588970762",
+          "super_follow_eligible": false,
+          "super_followed_by": false,
+          "super_following": false,
+          "tweet_counts": {
+            "media_tweets": 31,
+            "tweets": 7080
+          },
+          "verification": {
+            "verified": false
+          },
+          "verified_user_profiles": {
+            "super_follows_user_profile": {
+              "is_active": false
+            }
+          },
+          "website": {
+            "url": ""
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 65
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    }
+  ]
+}
