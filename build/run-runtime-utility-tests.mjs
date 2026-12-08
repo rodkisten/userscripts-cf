@@ -2,6 +2,8 @@ import { AgentReporter } from "@rodkisten/uai/logger";
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
 
 const root = new URL("../tests/", import.meta.url);
 const allowed =
@@ -57,12 +59,13 @@ if (runnable.length !== selected.length) log.skip("AST unit suite", "Delegated t
 if (!runnable.length) process.exit(0);
 log.info("Runtime and utility suites", String(runnable.length));
 log.kvTable(runnable.map((suite, index) => [String(index + 1), suite]));
+const require = createRequire(import.meta.url);
+const vitest = join(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
 const startedAt = Date.now();
 const result = spawnSync(
-  "npx",
+  process.execPath,
   [
-    "--no-install",
-    "vitest",
+    vitest,
     "run",
     "--project",
     "runtime",
@@ -76,7 +79,6 @@ const result = spawnSync(
   ],
   {
     stdio: "inherit",
-    shell: process.platform === "win32",
   },
 );
 if (result.error) log.fail(result.error.message);
