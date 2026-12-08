@@ -33,7 +33,9 @@ export function vendorMinify() {
   return {
     name: "rod-vendor-minify",
     enforce: "post",
-    async transform(code, id) {
+    transform: {
+      filter: { id: /(?:^|[/\\])node_modules[/\\]/ },
+      async handler(code, id) {
       if (!isVendorModule(id)) return null;
       const key = createHash("sha256").update(id).update("\\0").update(code).digest("hex");
       const hit = cache.get(key);
@@ -72,6 +74,7 @@ export function vendorMinify() {
       cacheBytes += entry.bytes;
       trimCache();
       return entry.promise;
+      },
     },
   };
 }
