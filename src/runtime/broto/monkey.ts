@@ -107,10 +107,12 @@ export function invokeDomQuery<T>(
 }
 
 /** Use the native Node brand getter, which also accepts nodes from other realms. */
+let nativeNodeTypeGetter: (() => unknown) | undefined;
+
 function isNativeTarget(receiver: unknown): boolean {
   try {
     if (typeof Node === "undefined") return false;
-    const getter = Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get;
+    const getter = nativeNodeTypeGetter ??= Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get;
     if (!getter) return false;
     const kind: unknown = Reflect.apply(getter, receiver, []);
     return kind === 1 || kind === 9 || kind === 11;
