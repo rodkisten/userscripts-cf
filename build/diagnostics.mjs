@@ -259,19 +259,24 @@ export function diagnosticPrelude(target, version, scripts) {
     let revision = 0;
     let pendingIdbSnapshot = false;
     let pendingLocalSave = false;
+    let localSaveTimer;
+    let snapshotTimer;
     const durableQueue = [];
 
     // Coalesce persistence across tasks, not just within a microtask checkpoint.
     const PERSIST_DELAY_MS = 250;
+    const flushLocalSave = () => {
+      if (!pendingLocalSave) return;
+      root.clearTimeout(localSaveTimer);
+      pendingLocalSave = false;
+      try {
+        root.localStorage.setItem(storageKey, JSON.stringify(state.history));
+      } catch {}
+    };
     const scheduleLocalSave = () => {
       if (pendingLocalSave) return;
       pendingLocalSave = true;
-      root.setTimeout(() => {
-        pendingLocalSave = false;
-        try {
-          root.localStorage.setItem(storageKey, JSON.stringify(state.history));
-        } catch {}
-      }, PERSIST_DELAY_MS);
+      localSaveTimer = root.setTimeout(flushLocalSave, PERSIST_DELAY_MS);
     };
 
     const flushDurable = () => {
@@ -292,15 +297,26 @@ export function diagnosticPrelude(target, version, scripts) {
     const persist = () => {
       if (!database || pendingIdbSnapshot) return;
       pendingIdbSnapshot = true;
-      root.setTimeout(() => {
+      snapshotTimer = root.setTimeout(flushSnapshot, PERSIST_DELAY_MS);
+    };
+
+    const flushSnapshot = () => {
+        if (!pendingIdbSnapshot) return;
+        root.clearTimeout(snapshotTimer);
         pendingIdbSnapshot = false;
         if (!database) return;
         try {
           const tx = database.transaction("snapshots", "readwrite");
           tx.objectStore("snapshots").put({ id: "history", records: state.history, revision });
         } catch {}
-      }, PERSIST_DELAY_MS);
     };
+
+    // Best-effort durability when the page becomes hidden or enters BFCache.
+    const flushPending = () => { flushLocalSave(); flushSnapshot(); };
+    root.addEventListener("pagehide", flushPending);
+    root.document.addEventListener("visibilitychange", () => {
+      if (root.document.visibilityState === "hidden") flushPending();
+    });
 
     const notify = () => {
       try {
