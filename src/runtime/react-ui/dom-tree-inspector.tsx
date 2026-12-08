@@ -1,3 +1,4 @@
+import { ComputedStyles } from "./computed-styles.js";
 import { useState } from "react";
 import { Button } from "./uai/button.js";
 
@@ -36,5 +37,6 @@ export function DomTreeInspector({ root, highlight }: { root: Element; highlight
     <small>Attributes · {selected.attributes.length}</small>
     {attributes.map(attr => <div key={attr.name} style={{overflowWrap:"anywhere"}}><code>{attr.name}</code> = <code>{/password|token|secret|authorization|cookie|api.?key|^value$/i.test(attr.name) ? "[REDACTED]" : attr.value.slice(0,500)}</code></div>)}
     <small>Classes · {Array.from(selected.classList).slice(0,30).join(" ") || "—"}</small>
+    <ComputedStyles node={selected} />
   </section>;
 }
