@@ -964,7 +964,7 @@ export function installRodDock({
   let isOpen = false;
 
   const render = () => {
-    if (disposed) return;
+    if (disposed || !isOpen) return;
     const view = (
       <DockView
         controller={{
@@ -993,7 +993,11 @@ export function installRodDock({
       refreshErrorDot();
       launcher.classList.remove("launcher--scrolling");
     }
-    render();
+    if (next) render();
+    else if (sharedMount) {
+      sharedMount.dispose();
+      sharedMount = undefined;
+    }
   };
 
   const setModules = (next: DockModule[]) => {
@@ -1054,7 +1058,6 @@ export function installRodDock({
   host.addEventListener("rod-dock:ensure", onExternalEnsure);
 
   layer.ensure();
-  render();
 
   document.dispatchEvent(new CustomEvent("rod-dock:ready"));
 
