@@ -63,6 +63,8 @@ export function normalizeEntries(entries: readonly unknown[], kind: XEntity["kin
       seen.add(normalized.id);
       found.push(normalized);
     }
+    // A matched entity owns its nested payload; quoted tweets are not timeline entries.
+    if (normalized) continue;
     for (const nested of Object.values(node)
       .slice(0, Math.min(100, 30000 - stack.length))
       .reverse()) {
