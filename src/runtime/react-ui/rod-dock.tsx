@@ -466,7 +466,8 @@ function DockView({ controller }: { controller: DockController }) {
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
   const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
-  const [devtoolsOpen, setDevtoolsOpen] = useState(true);
+  const [view, setView] = useState<"diagnostics" | "scripts">("diagnostics");
+  useEffect(() => { if (open) setView("diagnostics"); }, [open]);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
@@ -562,58 +563,24 @@ function DockView({ controller }: { controller: DockController }) {
         portal={portal}
         title="Rod Dock"
         closeLabel="Fechar"
-        description="Gerencie scripts, ações e diagnósticos desta página."
+        description="Diagnósticos e atividade dos userscripts nesta página."
         onOpenChange={(next) => {
           if (!next) setSettingsOpen(false);
           setOpen(next);
         }}
       >
-        <details
-          className="module"
-          open={devtoolsOpen}
-          onToggle={(event) => setDevtoolsOpen(event.currentTarget.open)}
-        >
-          <summary>
-            Logs · DevTools · Erros (
-            {diagnostics.length +
-              liveDiagnostics.filter((item) => item.kind === "error" || item.kind === "warning").length}
-            )
-          </summary>
-          {devtoolsOpen && (
+        <div className="devtools-filters" role="group" aria-label="Área da Dock">
+          <Button size="sm" variant={view === "diagnostics" ? "default" : "outline"} aria-pressed={view === "diagnostics"} onClick={() => setView("diagnostics")}>Diagnósticos e logs</Button>
+          <Button size="sm" variant={view === "scripts" ? "default" : "outline"} aria-pressed={view === "scripts"} onClick={() => setView("scripts")}>Scripts e ações</Button>
+        </div>
+        <div hidden={view !== "diagnostics"}>
+          {open && (
             <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
               <DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} />
             </Suspense>
           )}
-          <div className="actions">
-            <Button
-              variant="outline"
-              type="button"
-              className="btn"
-              onClick={() => {
-                const blob = new Blob([getDiagnostics()?.export() ?? JSON.stringify(diagnostics, null, 2)], {
-                  type: "application/json",
-                });
-                const url = URL.createObjectURL(blob);
-                const anchor = document.createElement("a");
-                anchor.href = url;
-                anchor.download = "rod-script-diagnostics.json";
-                anchor.click();
-                queueMicrotask(() => URL.revokeObjectURL(url));
-              }}
-            >
-              Exportar JSON
-            </Button>
-          </div>
-
-          {!devtoolsOpen &&
-            diagnostics.slice(0, 0).map((item, index) => (
-              <details className="diagnostic-item" key={index}>
-                <summary>{item.message}</summary>
-                <pre className="diagnostic-stack">{item.stack ?? item.message}</pre>
-              </details>
-            ))}
-        </details>
-
+        </div>
+        <div hidden={view !== "scripts"}>
         <Button
           variant="outline"
           type="button"
@@ -756,8 +723,7 @@ function DockView({ controller }: { controller: DockController }) {
             </div>
           </details>
         ))}
-
-
+        </div>
       </DockPanel>
 
       <DockPanel
