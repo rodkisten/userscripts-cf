@@ -15,6 +15,13 @@ const listeners = new Set<Listener>();
 const journal = new Map<string, DomQueryDiagnostic>();
 const lastEmitted = new Map<string, number>();
 let recent: number[] = [];
+let reporting = false;
+
+function safeReport(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"]): void {
+  if (reporting) return;
+  reporting = true;
+  try { report(scope, method, selector, status); } catch { /* Observability must not affect execution. */ } finally { reporting = false; }
+}
 
 export function subscribeDomQueries(listener: Listener): () => void {
   listeners.add(listener);
@@ -57,13 +64,18 @@ export function observeDomQuery<T>(scope: string, method: DomQueryMethod, select
   try {
     result = query();
   } catch (error) {
-    if (error && typeof error === "object" && "name" in error && error.name === "SyntaxError") {
-      report(scope, method, selector, "invalid");
-    }
+    try {
+      if (error && typeof error === "object" && "name" in error && error.name === "SyntaxError") {
+        safeReport(scope, method, selector, "invalid");
+      }
+    } catch { /* Preserve the original exception. */ }
     throw error;
   }
-  const empty = result == null || (typeof result === "object" && "length" in result && result.length === 0);
-  report(scope, method, selector, empty ? "missing" : "recovered");
+  try {
+    const collection = method === "querySelectorAll" || method.startsWith("getElementsBy");
+    const empty = result == null || (collection && typeof result === "object" && "length" in result && result.length === 0);
+    safeReport(scope, method, selector, empty ? "missing" : "recovered");
+  } catch { /* Preserve the original result. */ }
   return result;
 }
 
@@ -76,9 +88,12 @@ export function invokeDomQuery<T>(
   selector: string,
 ): T {
   const query = () => Reflect.apply(original, receiver, [selector]) as T;
-  const nativeTarget =
+  let nativeTarget = false;
+  try {
+    nativeTarget =
     (typeof Document !== "undefined" && receiver instanceof Document) ||
     (typeof Element !== "undefined" && receiver instanceof Element) ||
     (typeof ShadowRoot !== "undefined" && receiver instanceof ShadowRoot);
+  } catch { /* Exotic receivers must retain their original behavior. */ }
   return nativeTarget ? observeDomQuery(scope, method, selector, query) : query();
 }
