@@ -266,6 +266,17 @@ jobs:
           SHA=$(git rev-parse HEAD)
           echo "commit_sha=$SHA" >> "$GITHUB_OUTPUT"
 
+      - name: Save release bundles for Pages
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            dist/*.user.js
+            dist/*.meta.js
+            dist/manifest.json
+            dist/SHA256SUMS
+            dist/icons/*.svg
+          key: pages-bundles-v3-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
+
       - name: ⚙️ Prepare Cloudflare Worker Assets
         run: node build/hosting.mjs
 
@@ -566,7 +577,7 @@ jobs:
             dist/manifest.json
             dist/SHA256SUMS
             dist/icons/*.svg
-          key: pages-bundles-v2-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'assets/**') }}
+          key: pages-bundles-v3-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: Build userscripts (cache miss)
         if: steps.bundles.outputs.cache-hit != 'true'
