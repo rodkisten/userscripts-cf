@@ -278,19 +278,39 @@ export function diagnosticPrelude(target, version, scripts) {
       localSaveTimer = root.setTimeout(flushLocalSave, PERSIST_DELAY_MS);
     };
 
+    let durableTimer;
+    let durableActive = false;
+    const scheduleDurable = () => {
+      if (!database || durableActive || durableTimer !== undefined || !durableQueue.length) return;
+      durableTimer = root.setTimeout(flushDurable, PERSIST_DELAY_MS);
+    };
     const flushDurable = () => {
-      if (!database || !durableQueue.length) return;
+      if (durableTimer !== undefined) root.clearTimeout(durableTimer);
+      durableTimer = undefined;
+      if (!database || durableActive || !durableQueue.length) return;
+      const batch = durableQueue.splice(0, 128);
       try {
         const tx = database.transaction("events", "readwrite");
-        const store = tx.objectStore("events");
-        const batch = durableQueue.splice(0);
-        for (let i = 0; i < batch.length; i++) store.put(batch[i]);
-        tx.onabort = () => durableQueue.unshift(...batch);
-        tx.onerror = () => {};
-        tx.oncomplete = () => {
-          if (durableQueue.length) flushDurable();
+        durableActive = true;
+        tx.onabort = () => {
+          durableActive = false;
+          durableQueue.unshift(...batch.filter(item => item.timestamp > clearedAt));
+          scheduleDurable();
         };
-      } catch {}
+        tx.oncomplete = () => {
+          durableActive = false;
+          scheduleDurable();
+        };
+        const store = tx.objectStore("events");
+        try {
+          for (const item of batch) store.put(item);
+        } catch {
+          tx.abort();
+        }
+      } catch {
+        durableActive = false;
+        durableQueue.unshift(...batch);
+      }
     };
 
     const persist = () => {
@@ -311,7 +331,7 @@ export function diagnosticPrelude(target, version, scripts) {
     };
 
     // Best-effort durability when the page becomes hidden or enters BFCache.
-    const flushPending = () => { flushLocalSave(); flushSnapshot(); };
+    const flushPending = () => { flushLocalSave(); flushSnapshot(); flushDurable(); };
     root.addEventListener("pagehide", flushPending);
     root.document.addEventListener("visibilitychange", () => {
       if (root.document.visibilityState === "hidden") flushPending();
@@ -697,7 +717,7 @@ export function diagnosticPrelude(target, version, scripts) {
           timestamp: nowMs,
           record: snapshotRecord,
         });
-        flushDurable();
+        scheduleDurable();
         send({ type: "capture", record: snapshotRecord });
         notify();
       } catch {}
