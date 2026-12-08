@@ -19,7 +19,9 @@ export function readDomIssue(raw: unknown): DomQueryDiagnostic | null {
         !["closest", "querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"].includes(item.method) ||
         !["missing", "invalid", "recovered"].includes(item.status) ||
         !Number.isSafeInteger(item.occurrences) || item.occurrences < 0 ||
-        !Number.isFinite(item.timestamp)) return null;
+        !Number.isFinite(item.timestamp) || !Number.isFinite(item.firstSeen) ||
+        !Array.isArray(item.buckets) || item.buckets.length > 30 ||
+        !item.buckets.every(bucket => bucket && Number.isSafeInteger(bucket.minute) && Number.isSafeInteger(bucket.count) && bucket.count > 0)) return null;
     return item;
   } catch { return null; }
 }
