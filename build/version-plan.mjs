@@ -30,7 +30,8 @@ export function createVersionPlan({
   const normalizedChanges = normalizeFiles(changedFiles);
   const sourceChanges = normalizedChanges.filter((file) => !/^(?:docs|dist|\.github)\//.test(file));
   const allForProjectChange = sourceChanges.some((file) =>
-    /^(?:userscripts\.config\.js|distribution\.config\.js|package\.json|package-lock\.json|pnpm-lock\.yaml)$/.test(file),
+    /^(?:userscripts\.config\.js|distribution\.config\.js|vite\.config\.js|package\.json|package-lock\.json|pnpm-lock\.yaml)$/.test(file) ||
+    /^build\/(?:build|bundle-runtime|bridge|contexts|dock-world|format|strip-comments|vendor|vendor-minify|diagnostics|runtime-helpers|css-modules|svg|styles|file-banner|rod-diagnostics|rod-ast|package-icons|userscript-manifests|sdk-manifest)\.[cm]?js$/.test(file),
   );
   const scripts = {};
   for (const definition of defs) {
