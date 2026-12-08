@@ -18,7 +18,11 @@ import { publishDomIssue } from "./dom-issue-transport.js";
 
 type Listener = (event: DomQueryDiagnostic) => void;
 const listeners = new Set<Listener>();
-const journal = new Map<string, DomQueryDiagnostic>();
+type MutableIssue = { -readonly [K in keyof DomQueryDiagnostic]: DomQueryDiagnostic[K] } & { buckets: { minute: number; count: number }[] };
+const journal = new Map<string, MutableIssue>();
+function snapshot(issue: MutableIssue): DomQueryDiagnostic {
+  return Object.freeze({ ...issue, buckets: Object.freeze(issue.buckets.map(bucket => Object.freeze({ ...bucket }))) });
+}
 const lastEmitted = new Map<string, number>();
 const recent: number[] = [];
 let reporting = false;
@@ -36,7 +40,7 @@ export function subscribeDomQueries(listener: Listener): () => void {
 }
 
 export function inspectDomQueries(): readonly DomQueryDiagnostic[] {
-  return [...journal.values()];
+  return Array.from(journal.values(), snapshot);
 }
 
 function report(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"], source?: { revision?: string; snippet?: string }): void {
@@ -46,15 +50,22 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
   if (status === "recovered" && (!previous || previous.status === "recovered")) return;
   const timestamp = Date.now();
   const minute = Math.floor(timestamp / 60000);
-  const buckets = (previous?.buckets ?? []).filter(bucket => bucket.minute >= minute - 29);
+  const previousStatus = previous?.status;
+  const event: MutableIssue = previous ?? { scope, method, selector, status, timestamp, firstSeen: timestamp, buckets: [], occurrences: 0 };
+  const buckets = event.buckets;
+  while (buckets.length && buckets[0]!.minute < minute - 29) buckets.shift();
   if (status !== "recovered") {
     const last = buckets[buckets.length - 1];
-    if (last?.minute === minute) buckets[buckets.length - 1] = { minute, count: last.count + 1 };
+    if (last?.minute === minute) last.count++;
     else buckets.push({ minute, count: 1 });
+    event.occurrences++;
   }
-  const event = Object.freeze({ ...source, scope, method, selector, status, timestamp, firstSeen: previous?.firstSeen ?? timestamp, buckets: Object.freeze(buckets), occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
+  event.status = status;
+  event.timestamp = timestamp;
+  event.revision = source?.revision;
+  event.snippet = source?.snippet;
   if (status === "recovered") unresolved--;
-  else if (!previous || previous.status === "recovered") unresolved++;
+  else if (!previous || previousStatus === "recovered") unresolved++;
   journal.delete(key);
   journal.set(key, event);
   if (journal.size > 256) {
@@ -66,12 +77,13 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
     }
   }
   while (recent.length && timestamp - recent[0]! >= 1000) recent.shift();
-  if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) { publishDomIssue(event, false, key); return; }
+  if (recent.length >= 15 || (previousStatus === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) { publishDomIssue(event, false, key); return; }
   lastEmitted.set(key, timestamp);
   publishDomIssue(event, true, key);
   recent.push(timestamp);
+  const publicEvent = listeners.size ? snapshot(event) : event;
   for (const listener of [...listeners]) {
-    try { listener(event); } catch { /* Diagnostics cannot change query behavior. */ }
+    try { listener(publicEvent); } catch { /* Diagnostics cannot change query behavior. */ }
   }
 }
 
