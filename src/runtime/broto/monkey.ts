@@ -8,6 +8,8 @@ export interface DomQueryDiagnostic {
   readonly status: "missing" | "invalid" | "recovered";
   readonly occurrences: number;
   readonly timestamp: number;
+  readonly firstSeen: number;
+  readonly buckets: readonly { minute: number; count: number }[];
 }
 
 import { publishDomIssue } from "./dom-issue-transport.js";
@@ -40,7 +42,14 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
   const previous = journal.get(key);
   if (status === "recovered" && (!previous || previous.status === "recovered")) return;
   const timestamp = Date.now();
-  const event = Object.freeze({ scope, method, selector, status, timestamp, occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
+  const minute = Math.floor(timestamp / 60000);
+  const buckets = (previous?.buckets ?? []).filter(bucket => bucket.minute >= minute - 29);
+  if (status !== "recovered") {
+    const last = buckets[buckets.length - 1];
+    if (last?.minute === minute) buckets[buckets.length - 1] = { minute, count: last.count + 1 };
+    else buckets.push({ minute, count: 1 });
+  }
+  const event = Object.freeze({ scope, method, selector, status, timestamp, firstSeen: previous?.firstSeen ?? timestamp, buckets: Object.freeze(buckets), occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
   journal.delete(key);
   journal.set(key, event);
   if (journal.size > 256) {
