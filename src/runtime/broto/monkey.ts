@@ -20,7 +20,7 @@ type Listener = (event: DomQueryDiagnostic) => void;
 const listeners = new Set<Listener>();
 const journal = new Map<string, DomQueryDiagnostic>();
 const lastEmitted = new Map<string, number>();
-let recent: number[] = [];
+const recent: number[] = [];
 let reporting = false;
 let unresolved = 0;
 
@@ -65,10 +65,10 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
       lastEmitted.delete(oldest);
     }
   }
-  recent = recent.filter((time) => timestamp - time < 1000);
-  if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) { publishDomIssue(event, false); return; }
+  while (recent.length && timestamp - recent[0]! >= 1000) recent.shift();
+  if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) { publishDomIssue(event, false, key); return; }
   lastEmitted.set(key, timestamp);
-  publishDomIssue(event);
+  publishDomIssue(event, true, key);
   recent.push(timestamp);
   for (const listener of [...listeners]) {
     try { listener(event); } catch { /* Diagnostics cannot change query behavior. */ }
