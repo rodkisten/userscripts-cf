@@ -45,12 +45,8 @@ export function diagnosticPrelude(target, version, scripts) {
       }
     })();
 
-    const rawHistory = readJSON(storageKey, []);
-    const initialHistory = Array.isArray(rawHistory)
-      ? rawHistory.filter((item) => item && Date.parse(item.lastSeen) > clearedAt)
-      : [];
-
-    state = { scripts: {}, history: initialHistory, capture: null };
+    state = { scripts: {}, history: [], capture: null };
+    let hydrated = false;
 
     // Keep a bounded, document-lifetime journal for inspectors that mount later.
     const runtimeJournal = [];
@@ -267,6 +263,7 @@ export function diagnosticPrelude(target, version, scripts) {
     const PERSIST_DELAY_MS = 250;
     const flushLocalSave = () => {
       if (!pendingLocalSave) return;
+      hydrateHistory();
       root.clearTimeout(localSaveTimer);
       pendingLocalSave = false;
       try {
@@ -318,6 +315,12 @@ export function diagnosticPrelude(target, version, scripts) {
       if (root.document.visibilityState === "hidden") flushPending();
     });
 
+    const hydrateHistory = () => {
+      if (hydrated) return;
+      hydrated = true;
+      if (merge(readJSON(storageKey, []))) notify();
+    };
+
     const notify = () => {
       try {
         root.document.dispatchEvent(new CustomEvent(changeEvent));
@@ -340,6 +343,14 @@ export function diagnosticPrelude(target, version, scripts) {
       const counts = { ...(targetRecord.writerCounts || {}) };
       let hasKeys = Object.keys(counts).length > 0;
 
+      if (!targetRecord.writerCounts && targetRecord.count) {
+        counts.legacy = targetRecord.count;
+        hasKeys = true;
+      }
+      if (!incomingCounts && fallbackCount) {
+        counts.legacy = Math.max(counts.legacy || 0, fallbackCount);
+        hasKeys = true;
+      }
       if (incomingCounts) {
         const incomingKeys = Object.keys(incomingCounts);
         for (let i = 0; i < incomingKeys.length; i++) {
@@ -421,6 +432,7 @@ export function diagnosticPrelude(target, version, scripts) {
     };
 
     const clearLocalState = (atTimestamp) => {
+      hydrated = true;
       clearedAt = atTimestamp;
       try {
         root.localStorage.setItem(clearedAtKey, String(clearedAt));
@@ -543,7 +555,7 @@ export function diagnosticPrelude(target, version, scripts) {
             const tx = database.transaction("snapshots", "readonly");
             const read = tx.objectStore("snapshots").get("history");
             read.onsuccess = () => {
-              if (revision === 0 && Array.isArray(read.result?.records)) {
+              if (Array.isArray(read.result?.records)) {
                 merge(read.result.records);
                 scheduleLocalSave();
                 notify();
@@ -589,7 +601,7 @@ export function diagnosticPrelude(target, version, scripts) {
       }
     });
 
-    send({ type: "hello" });
+    root.setTimeout(() => { hydrateHistory(); send({ type: "hello" }); }, 0);
 
     // ========================================================================
     // API Pública de Captura & Controle
@@ -712,8 +724,10 @@ export function diagnosticPrelude(target, version, scripts) {
       state.capture(event.reason, "unhandledrejection");
     });
 
-    state.export = () =>
-      JSON.stringify({ schema: 1, scripts: state.scripts, errors: state.history }, null, 2);
+    state.export = () => {
+      hydrateHistory();
+      return JSON.stringify({ schema: 1, scripts: state.scripts, errors: state.history }, null, 2);
+    };
 
     state.clear = () => {
       const nowMs = Date.now();
