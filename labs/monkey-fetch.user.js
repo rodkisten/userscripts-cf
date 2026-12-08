@@ -1316,4 +1316,56 @@
 
     function togglePanel(forceState) {
       isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
-      panelEl.classList.
+      panelEl.classList.toggle('open', isPanelOpen);
+      if (isPanelOpen) {
+        patchAllIframes();
+        renderList();
+      }
+    }
+
+    const pauseBtn = shadowRoot.getElementById('ni-pause');
+    pauseBtn.onclick = () => {
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? 'Retomar' : 'Pausar';
+      pauseBtn.classList.toggle('ni-btn-warn', isPaused);
+    };
+
+    shadowRoot.getElementById('ni-export').onclick = (e) => {
+      const exported = JSON.stringify(getFilteredLogs(), null, 2);
+      copyText(exported, e.target);
+    };
+
+    shadowRoot.getElementById('ni-close').onclick = () => togglePanel(false);
+    shadowRoot.getElementById('ni-clear').onclick = () => {
+      logs.length = 0;
+      selectedLogId = null;
+      updateBadge();
+      renderList();
+      detailContainer.innerHTML = `<div class="ni-empty">Logs limpos.</div>`;
+    };
+    shadowRoot.getElementById('ni-search').addEventListener('input', (e) => {
+      filterText = e.target.value;
+      renderList();
+    });
+    shadowRoot.getElementById('ni-type').addEventListener('change', (e) => {
+      filterType = e.target.value;
+      renderList();
+    });
+
+    updateBadge();
+    renderList();
+  }
+
+  if (document.body || document.documentElement) mountUI();
+  window.addEventListener('DOMContentLoaded', () => {
+    mountUI();
+    patchAllIframes();
+  });
+
+  const bodyObserver = new MutationObserver(() => {
+    if (!document.getElementById('__ni-host') && (document.body || document.documentElement)) {
+      mountUI();
+    }
+  });
+  bodyObserver.observe(document.documentElement, { childList: true });
+})();
