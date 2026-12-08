@@ -1,0 +1,3988 @@
+{
+  "data": {
+    "user": {
+      "result": {
+        "__typename": "User",
+        "timeline": {
+          "timeline": {
+            "instructions": [
+              {
+                "type": "TimelineClearCache"
+              },
+              {
+                "direction": "Top",
+                "type": "TimelineTerminateTimeline"
+              },
+              {
+                "direction": "Bottom",
+                "type": "TimelineTerminateTimeline"
+              },
+              {
+                "entries": [
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1796312801000,
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQZXyWsAAs-uP.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTI4NTE2Mjc4NzA0ODEyNDQ0",
+                          "id_str": "2128516278704812444",
+                          "is_member": false,
+                          "member_count": 2,
+                          "members_context": "2 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "ABSOLUTE FAVS",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2128516278704812444",
+                    "sortIndex": "2130344460318408704"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1794354498000,
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQZXyWsAAs-uP.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTIwMzAyNTYxMzM2OTE0MzAw",
+                          "id_str": "2120302561336914300",
+                          "is_member": false,
+                          "member_count": 4,
+                          "members_context": "4 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "BROWN",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2120302561336914300",
+                    "sortIndex": "2130344460318408703"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793896167000,
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQyCGWYAA4UdW.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MzgwMTc5NTE2OTg5NzE4",
+                          "id_str": "2118380179516989718",
+                          "is_member": false,
+                          "member_count": 0,
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "BLACK IT ALL",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118380179516989718",
+                    "sortIndex": "2130344460318408702"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793822403000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118078984357339137/_eINAcHz?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTtnTzW4AEAAA==",
+                              "media_id": "2118078984357339137",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 92.82,
+                                      "rgb": {
+                                        "blue": 116,
+                                        "green": 0,
+                                        "red": 229
+                                      }
+                                    },
+                                    {
+                                      "percentage": 5.18,
+                                      "rgb": {
+                                        "blue": 251,
+                                        "green": 248,
+                                        "red": 254
+                                      }
+                                    },
+                                    {
+                                      "percentage": 1.22,
+                                      "rgb": {
+                                        "blue": 195,
+                                        "green": 154,
+                                        "red": 236
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.74,
+                                      "rgb": {
+                                        "blue": 163,
+                                        "green": 102,
+                                        "red": 226
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118078984357339137/_eINAcHz?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118078984357339137"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQIQYWEAAgrG9.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MDcwNzkzNTQ4ODMyOTg0",
+                          "id_str": "2118070793548832984",
+                          "is_member": false,
+                          "member_count": 15,
+                          "members_context": "15 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "FETISH",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118070793548832984",
+                    "sortIndex": "2130344460318408701"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793822388000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079062711083008/-vAN9UrM?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTtr3sWIAAAAA==",
+                              "media_id": "2118079062711083008",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 86.3,
+                                      "rgb": {
+                                        "blue": 239,
+                                        "green": 137,
+                                        "red": 184
+                                      }
+                                    },
+                                    {
+                                      "percentage": 10.77,
+                                      "rgb": {
+                                        "blue": 228,
+                                        "green": 227,
+                                        "red": 235
+                                      }
+                                    },
+                                    {
+                                      "percentage": 2.47,
+                                      "rgb": {
+                                        "blue": 209,
+                                        "green": 164,
+                                        "red": 186
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.45,
+                                      "rgb": {
+                                        "blue": 183,
+                                        "green": 82,
+                                        "red": 120
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079062711083008/-vAN9UrM?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118079062711083008"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQmV7WkAAkThv.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MDcwNzI5ODM3MDQwMDE0",
+                          "id_str": "2118070729837040014",
+                          "is_member": false,
+                          "member_count": 0,
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "FTM",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118070729837040014",
+                    "sortIndex": "2130344460318408700"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793822378000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079126904922112/6L06TlQB?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTtvm1WYAAAAA==",
+                              "media_id": "2118079126904922112",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 86.83,
+                                      "rgb": {
+                                        "blue": 176,
+                                        "green": 203,
+                                        "red": 16
+                                      }
+                                    },
+                                    {
+                                      "percentage": 11.26,
+                                      "rgb": {
+                                        "blue": 221,
+                                        "green": 233,
+                                        "red": 221
+                                      }
+                                    },
+                                    {
+                                      "percentage": 1.38,
+                                      "rgb": {
+                                        "blue": 165,
+                                        "green": 181,
+                                        "red": 99
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.8,
+                                      "rgb": {
+                                        "blue": 203,
+                                        "green": 220,
+                                        "red": 126
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.15,
+                                      "rgb": {
+                                        "blue": 230,
+                                        "green": 240,
+                                        "red": 243
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079126904922112/6L06TlQB?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118079126904922112"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQmV7WkAAkThv.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MDcwNjg4NDk4MTkyODU0",
+                          "id_str": "2118070688498192854",
+                          "is_member": false,
+                          "member_count": 5,
+                          "members_context": "5 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "A S I A",
+                          "pinning": false,
+                          "subscriber_count": 1,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118070688498192854",
+                    "sortIndex": "2130344460318408699"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793822365000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079193669910528/7d4t1Ztz?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTtzfjXQAAAAA==",
+                              "media_id": "2118079193669910528",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 83.94,
+                                      "rgb": {
+                                        "blue": 232,
+                                        "green": 75,
+                                        "red": 35
+                                      }
+                                    },
+                                    {
+                                      "percentage": 8.65,
+                                      "rgb": {
+                                        "blue": 232,
+                                        "green": 228,
+                                        "red": 228
+                                      }
+                                    },
+                                    {
+                                      "percentage": 4.07,
+                                      "rgb": {
+                                        "blue": 231,
+                                        "green": 131,
+                                        "red": 105
+                                      }
+                                    },
+                                    {
+                                      "percentage": 2.96,
+                                      "rgb": {
+                                        "blue": 232,
+                                        "green": 178,
+                                        "red": 164
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.38,
+                                      "rgb": {
+                                        "blue": 232,
+                                        "green": 107,
+                                        "red": 76
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079193669910528/7d4t1Ztz?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118079193669910528"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MDcwNjM0NDU4NjI0MzI5",
+                          "id_str": "2118070634458624329",
+                          "is_member": false,
+                          "member_count": 8,
+                          "members_context": "8 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "E U R O",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118070634458624329",
+                    "sortIndex": "2130344460318408698"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793822356000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079262955556864/tgj_LpR4?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTt3hqWUAAAAA==",
+                              "media_id": "2118079262955556864",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 85.54,
+                                      "rgb": {
+                                        "blue": 48,
+                                        "green": 91,
+                                        "red": 240
+                                      }
+                                    },
+                                    {
+                                      "percentage": 11.63,
+                                      "rgb": {
+                                        "blue": 215,
+                                        "green": 228,
+                                        "red": 246
+                                      }
+                                    },
+                                    {
+                                      "percentage": 2.82,
+                                      "rgb": {
+                                        "blue": 120,
+                                        "green": 148,
+                                        "red": 241
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079262955556864/tgj_LpR4?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118079262955556864"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQmV7WkAAkThv.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE4MDcwNTk1MTQ5ODU3MjIy",
+                          "id_str": "2118070595149857222",
+                          "is_member": false,
+                          "member_count": 27,
+                          "members_context": "27 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "L A T I N O S",
+                          "pinning": true,
+                          "subscriber_count": 3,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2118070595149857222",
+                    "sortIndex": "2130344460318408697"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793656394000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374503873302528/BP4E-Dlv?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWJs5JfWUAAAAA==",
+                              "media_id": "2117374503873302528",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 87.77,
+                                      "rgb": {
+                                        "blue": 229,
+                                        "green": 238,
+                                        "red": 242
+                                      }
+                                    },
+                                    {
+                                      "percentage": 9.39,
+                                      "rgb": {
+                                        "blue": 40,
+                                        "green": 41,
+                                        "red": 42
+                                      }
+                                    },
+                                    {
+                                      "percentage": 3.34,
+                                      "rgb": {
+                                        "blue": 104,
+                                        "green": 107,
+                                        "red": 110
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.11,
+                                      "rgb": {
+                                        "blue": 108,
+                                        "green": 110,
+                                        "red": 114
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374503873302528/BP4E-Dlv?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2117374503873302528"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE3Mzc0NTAyMzY3ODUwNTU1",
+                          "id_str": "2117374502367850555",
+                          "is_member": false,
+                          "member_count": 22,
+                          "members_context": "22 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "BRANQUELOS",
+                          "pinning": false,
+                          "subscriber_count": 1,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2117374502367850555",
+                    "sortIndex": "2130344460318408696"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793651143000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2117373924929335296/_oSeicW4?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWJsXcwWcAAAAA==",
+                              "media_id": "2117373924929335296",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 88.72,
+                                      "rgb": {
+                                        "blue": 71,
+                                        "green": 136,
+                                        "red": 21
+                                      }
+                                    },
+                                    {
+                                      "percentage": 11.19,
+                                      "rgb": {
+                                        "blue": 206,
+                                        "green": 221,
+                                        "red": 211
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2117373924929335296/_oSeicW4?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2117373924929335296"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPtGVXMAAz8Rh.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE3MzUyNDc3MTQyMTkyNTcw",
+                          "id_str": "2117352477142192570",
+                          "is_member": false,
+                          "member_count": 118,
+                          "members_context": "118 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "BRAZUCAS",
+                          "pinning": true,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2117352477142192570",
+                    "sortIndex": "2130344460318408695"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1793565731000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079498839040000/OwoNHPpV?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTuFQZWoAAAAA==",
+                              "media_id": "2118079498839040000",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 91.42,
+                                      "rgb": {
+                                        "blue": 11,
+                                        "green": 9,
+                                        "red": 8
+                                      }
+                                    },
+                                    {
+                                      "percentage": 6.29,
+                                      "rgb": {
+                                        "blue": 231,
+                                        "green": 230,
+                                        "red": 230
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118079498839040000/OwoNHPpV?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118079498839040000"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoyMTE2OTk0MjMyNzQxMjI0NTAy",
+                          "id_str": "2116994232741224502",
+                          "is_member": false,
+                          "member_count": 87,
+                          "members_context": "87 membros",
+                          "mode": "Public",
+                          "muting": false,
+                          "name": "B L A C K",
+                          "pinning": true,
+                          "subscriber_count": 17,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-2116994232741224502",
+                    "sortIndex": "2130344460318408694"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1762785585000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374088381399040/BWvkty5E?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWJsg9qXAAAAAA==",
+                              "media_id": "2117374088381399040",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 84.99,
+                                      "rgb": {
+                                        "blue": 20,
+                                        "green": 24,
+                                        "red": 219
+                                      }
+                                    },
+                                    {
+                                      "percentage": 9.39,
+                                      "rgb": {
+                                        "blue": 202,
+                                        "green": 210,
+                                        "red": 236
+                                      }
+                                    },
+                                    {
+                                      "percentage": 3.65,
+                                      "rgb": {
+                                        "blue": 92,
+                                        "green": 97,
+                                        "red": 224
+                                      }
+                                    },
+                                    {
+                                      "percentage": 1.87,
+                                      "rgb": {
+                                        "blue": 141,
+                                        "green": 148,
+                                        "red": 231
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374088381399040/BWvkty5E?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2117374088381399040"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxOTg3ODkyOTQyMTc5MDk0OTI5",
+                          "id_str": "1987892942179094929",
+                          "is_member": false,
+                          "member_count": 4,
+                          "members_context": "4 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "B U N D Õ E S",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1987892942179094929",
+                    "sortIndex": "2130344460318408693"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1762630976000,
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPtGVXMAAz8Rh.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxOTg3MjQ0NDY0MzMxNDUyOTE4",
+                          "id_str": "1987244464331452918",
+                          "is_member": false,
+                          "member_count": 59,
+                          "members_context": "59 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "GOOD SHIT",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1987244464331452918",
+                    "sortIndex": "2130344460318408692"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1638650337000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2117368181031366657/U8t0S9Z7?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWJnJHEW8AEAAA==",
+                              "media_id": "2117368181031366657",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 90.03,
+                                      "rgb": {
+                                        "blue": 7,
+                                        "green": 7,
+                                        "red": 7
+                                      }
+                                    },
+                                    {
+                                      "percentage": 8.92,
+                                      "rgb": {
+                                        "blue": 215,
+                                        "green": 173,
+                                        "red": 23
+                                      }
+                                    },
+                                    {
+                                      "percentage": 1.69,
+                                      "rgb": {
+                                        "blue": 122,
+                                        "green": 101,
+                                        "red": 33
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2117368181031366657/U8t0S9Z7?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2117368181031366657"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQ8I1XgAAKHEf.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxNDY3MjMxOTc1NTEzNzIyODg1",
+                          "id_str": "1467231975513722885",
+                          "is_member": false,
+                          "member_count": 14,
+                          "members_context": "14 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "Pornstars",
+                          "pinning": true,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1467231975513722885",
+                    "sortIndex": "2130344460318408691"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1638649895000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118080432394711040/DWIgDdnI?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTu7mKXsAAAAA==",
+                              "media_id": "2118080432394711040",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 87.21,
+                                      "rgb": {
+                                        "blue": 66,
+                                        "green": 38,
+                                        "red": 121
+                                      }
+                                    },
+                                    {
+                                      "percentage": 12.63,
+                                      "rgb": {
+                                        "blue": 213,
+                                        "green": 220,
+                                        "red": 233
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.16,
+                                      "rgb": {
+                                        "blue": 132,
+                                        "green": 121,
+                                        "red": 170
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118080432394711040/DWIgDdnI?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118080432394711040"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPUqRX0AAGDxg.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxNDY3MjMwMTIwMjMwNDA0MTA0",
+                          "id_str": "1467230120230404104",
+                          "is_member": false,
+                          "member_count": 4,
+                          "members_context": "4 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "Sports",
+                          "pinning": true,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1467230120230404104",
+                    "sortIndex": "2130344460318408690"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1615488775000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118068507627692032/xIYPPYD2?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTkFe8XIAAAAA==",
+                              "media_id": "2118068507627692032",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 87.48,
+                                      "rgb": {
+                                        "blue": 27,
+                                        "green": 200,
+                                        "red": 243
+                                      }
+                                    },
+                                    {
+                                      "percentage": 7.05,
+                                      "rgb": {
+                                        "blue": 16,
+                                        "green": 36,
+                                        "red": 42
+                                      }
+                                    },
+                                    {
+                                      "percentage": 4.25,
+                                      "rgb": {
+                                        "blue": 21,
+                                        "green": 109,
+                                        "red": 131
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.96,
+                                      "rgb": {
+                                        "blue": 18,
+                                        "green": 63,
+                                        "red": 73
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.2,
+                                      "rgb": {
+                                        "blue": 20,
+                                        "green": 70,
+                                        "red": 85
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118068507627692032/xIYPPYD2?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118068507627692032"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPtGVXMAAz8Rh.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxMzcwMDg1MzQyMTQxODkwNTY4",
+                          "id_str": "1370085342141890568",
+                          "is_member": false,
+                          "member_count": 0,
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "EXIBICIONISMO",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1370085342141890568",
+                    "sortIndex": "2130344460318408689"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1568939746000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2118080097236197377/3ENPYE1u?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWTuoFmWoAEAAA==",
+                              "media_id": "2118080097236197377",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 80.83,
+                                      "rgb": {
+                                        "blue": 56,
+                                        "green": 236,
+                                        "red": 185
+                                      }
+                                    },
+                                    {
+                                      "percentage": 11.23,
+                                      "rgb": {
+                                        "blue": 211,
+                                        "green": 226,
+                                        "red": 229
+                                      }
+                                    },
+                                    {
+                                      "percentage": 6.47,
+                                      "rgb": {
+                                        "blue": 7,
+                                        "green": 63,
+                                        "red": 44
+                                      }
+                                    },
+                                    {
+                                      "percentage": 1.14,
+                                      "rgb": {
+                                        "blue": 140,
+                                        "green": 236,
+                                        "red": 212
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.36,
+                                      "rgb": {
+                                        "blue": 103,
+                                        "green": 138,
+                                        "red": 130
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2118080097236197377/3ENPYE1u?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2118080097236197377"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIPtGVXMAAz8Rh.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxMTc0ODQ0NTYzNTc3NjI2NjI0",
+                          "id_str": "1174844563577626624",
+                          "is_member": false,
+                          "member_count": 4,
+                          "members_context": "4 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "IA",
+                          "pinning": false,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1174844563577626624",
+                    "sortIndex": "2130344460318408688"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineItem",
+                      "clientEventInfo": {
+                        "component": "OwnershipsSgs",
+                        "element": "list"
+                      },
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "__typename": "TimelineTwitterList",
+                        "itemType": "TimelineTwitterList",
+                        "list": {
+                          "created_at": 1568939717000,
+                          "custom_banner_media": {
+                            "media_info": {
+                              "original_img_height": 474,
+                              "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374152109621248/2IIFMtP4?format=jpg&name=orig",
+                              "original_img_width": 1425,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 712,
+                                "top": 236,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "custom_banner_media_results": {
+                            "result": {
+                              "__typename": "ApiMedia",
+                              "id": "QXBpTWVkaWE6DAAICgABHWJskrEWgAAAAA==",
+                              "media_id": "2117374152109621248",
+                              "media_info": {
+                                "__typename": "ApiImage",
+                                "color_info": {
+                                  "palette": [
+                                    {
+                                      "percentage": 86.23,
+                                      "rgb": {
+                                        "blue": 168,
+                                        "green": 25,
+                                        "red": 110
+                                      }
+                                    },
+                                    {
+                                      "percentage": 9.77,
+                                      "rgb": {
+                                        "blue": 219,
+                                        "green": 210,
+                                        "red": 223
+                                      }
+                                    },
+                                    {
+                                      "percentage": 3.45,
+                                      "rgb": {
+                                        "blue": 197,
+                                        "green": 126,
+                                        "red": 173
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.35,
+                                      "rgb": {
+                                        "blue": 206,
+                                        "green": 165,
+                                        "red": 196
+                                      }
+                                    },
+                                    {
+                                      "percentage": 0.2,
+                                      "rgb": {
+                                        "blue": 186,
+                                        "green": 89,
+                                        "red": 150
+                                      }
+                                    }
+                                  ]
+                                },
+                                "original_img_height": 474,
+                                "original_img_url": "https://pbs.twimg.com/list_banner_img/2117374152109621248/2IIFMtP4?format=jpg&name=orig",
+                                "original_img_width": 1425,
+                                "salient_rect": {
+                                  "height": 1,
+                                  "left": 712,
+                                  "top": 236,
+                                  "width": 1
+                                }
+                              },
+                              "media_key": "32_2117374152109621248"
+                            }
+                          },
+                          "default_banner_media": {
+                            "media_info": {
+                              "original_img_height": 375,
+                              "original_img_url": "https://pbs.twimg.com/media/GkIQ8I1XgAAKHEf.png",
+                              "original_img_width": 1125,
+                              "salient_rect": {
+                                "height": 1,
+                                "left": 562,
+                                "top": 187,
+                                "width": 1
+                              }
+                            }
+                          },
+                          "default_banner_media_results": {},
+                          "description": "",
+                          "facepile_urls": [],
+                          "following": true,
+                          "id": "TGlzdDoxMTc0ODQ0NDQ0ODE1ODIyODQ5",
+                          "id_str": "1174844444815822849",
+                          "is_member": false,
+                          "member_count": 74,
+                          "members_context": "74 membros",
+                          "mode": "Private",
+                          "muting": false,
+                          "name": "DOTADOS",
+                          "pinning": true,
+                          "subscriber_count": 0,
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "action_counts": {
+                                "favorites_count": 12389
+                              },
+                              "affiliates_highlighted_label": {},
+                              "avatar": {
+                                "image_url": "https://pbs.twimg.com/profile_images/2115411446561452032/ghs5Op8T_normal.jpg"
+                              },
+                              "banner": {
+                                "image_url": ""
+                              },
+                              "core": {
+                                "created_at": "Tue Sep 08 15:29:27 +0000 2015",
+                                "name": "============ PUTARIA",
+                                "screen_name": "aesthrtiks"
+                              },
+                              "follow_request_sent": false,
+                              "has_graduated_access": true,
+                              "id": "VXNlcjozNTg4OTcwNzYy",
+                              "is_blue_verified": false,
+                              "location": {
+                                "location": "Minas Gerais, Brazil"
+                              },
+                              "media_permissions": {
+                                "can_media_tag": false
+                              },
+                              "notifications_settings": {
+                                "notifications_enabled": false
+                              },
+                              "parody_commentary_fan_label": "None",
+                              "pinned_items": {},
+                              "possibly_sensitive": true,
+                              "privacy": {
+                                "protected": false
+                              },
+                              "profile_bio": {
+                                "description": "26, psv",
+                                "entities": {
+                                  "description": {}
+                                },
+                                "withheld_in_countries": [
+                                  "ID"
+                                ]
+                              },
+                              "profile_image_shape": "Circle",
+                              "profile_metadata": {
+                                "profile_interstitial_type": ""
+                              },
+                              "profile_translation": {
+                                "translator_type": "none"
+                              },
+                              "relationship_counts": {
+                                "followers": 247,
+                                "following": 2686
+                              },
+                              "relationship_perspectives": {
+                                "blocked_by": false,
+                                "blocking": false,
+                                "followed_by": false,
+                                "following": false,
+                                "live_following": false,
+                                "muting": false
+                              },
+                              "rest_id": "3588970762",
+                              "super_follow_eligible": false,
+                              "super_followed_by": false,
+                              "super_following": false,
+                              "tweet_counts": {
+                                "media_tweets": 31,
+                                "tweets": 7080
+                              },
+                              "verification": {
+                                "verified": false
+                              },
+                              "verified_user_profiles": {
+                                "super_follows_user_profile": {
+                                  "is_active": false
+                                }
+                              },
+                              "website": {
+                                "url": ""
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "entryId": "list-1174844444815822849",
+                    "sortIndex": "2130344460318408687"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursorType": "Bottom",
+                      "entryType": "TimelineTimelineCursor",
+                      "value": "0|2130344460318408684"
+                    },
+                    "entryId": "cursor-bottom-2130344460318408686",
+                    "sortIndex": "2130344460318408686"
+                  },
+                  {
+                    "content": {
+                      "__typename": "TimelineTimelineCursor",
+                      "cursorType": "Top",
+                      "entryType": "TimelineTimelineCursor",
+                      "value": "-1|2130344460318408705"
+                    },
+                    "entryId": "cursor-top-2130344460318408705",
+                    "sortIndex": "2130344460318408705"
+                  }
+                ],
+                "type": "TimelineAddEntries"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        12,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        13,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        15,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        8,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        14,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        1,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        11,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        17,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        6,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        2,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        7,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        4,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        0,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        9,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        16,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        3,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        10,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    },
+    {
+      "code": 214,
+      "extensions": {
+        "code": 214,
+        "kind": "Validation",
+        "name": "BadRequestError",
+        "source": "Client"
+      },
+      "kind": "Validation",
+      "locations": [
+        {
+          "column": 3,
+          "line": 1648
+        }
+      ],
+      "message": "BadRequest: com.twitter.strato.serialization.DecodeException",
+      "name": "BadRequestError",
+      "path": [
+        "user",
+        "result",
+        "timeline",
+        "timeline",
+        "instructions",
+        3,
+        "entries",
+        5,
+        "content",
+        "itemContent",
+        "list",
+        "default_banner_media_results",
+        "result"
+      ],
+      "source": "Client"
+    }
+  ]
+}
