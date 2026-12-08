@@ -1,5 +1,9 @@
 /** @jsxImportSource react */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { installRodDock } from "../src/runtime/react-ui/rod-dock";
+import { observeDomQuery } from "../src/runtime/broto/monkey";
+import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import RodCodeWorkspace from "./inspector/index";
 import { CodeEditor } from "../src/runtime/react-ui/uai/code-editor";
@@ -566,4 +570,41 @@ function Studio() {
 
 const mount = document.getElementById("studio-root");
 if (!mount) throw new Error("[Rod UI Studio] Missing #studio-root");
-createRoot(mount).render(<Studio />);
+function StudioWithDock() {
+  const [portal, setPortal] = useState<{ component: ReactElement; container: HTMLElement } | null>(null);
+  const dock = useRef<ReturnType<typeof installRodDock> | null>(null);
+  useEffect(() => {
+    const instance = installRodDock({
+      label: "R",
+      registerMenu: () => undefined,
+      scripts: [{ id: "studio-playground", name: "Studio Playground", matches: ["*"] }],
+      mountSharedReact(component, container) {
+        setPortal({ component, container });
+        return {
+          update(next) { setPortal({ component: next, container }); },
+          dispose() { setPortal(null); },
+        };
+      },
+    });
+    dock.current = instance;
+    return () => { instance.dispose(); dock.current = null; };
+  }, []);
+  function sample() {
+    const scope = "src/userscripts/studio-playground/demo.ts:1:1";
+    observeDomQuery(scope, "querySelector", "#studio-playground-missing", () => document.querySelector("#studio-playground-missing"));
+    try {
+      observeDomQuery(scope, "querySelector", "[", () => document.querySelector("["));
+    } catch { /* Expected invalid selector for the playground. */ }
+    dock.current?.open();
+  }
+  return <>
+    <Studio />
+    <div className="studio-toolbar" style={{position:"fixed", bottom:16, left:16, zIndex:20}}>
+      <button type="button" onClick={() => dock.current?.open()}>Rod Dock</button>
+      <button type="button" onClick={sample}>Testar diagnósticos</button>
+    </div>
+    {portal && createPortal(portal.component, portal.container)}
+  </>;
+}
+
+createRoot(mount).render(<StudioWithDock />);
