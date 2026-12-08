@@ -16,6 +16,7 @@ export function diagnosticPrelude(target, version, scripts) {
   const changeEvent = "rod-diagnostics:change";
   const diagnosticEvent = "rod-diagnostics:event";
   const MAX_HISTORY = 250;
+  const MAX_PENDING_EVENTS = 512;
   const MAX_SEEN_IDS = 1000;
   const REMOTE_ENDPOINT = "https://manage.migos.club/error/capture";
   const REMOTE_MIN_INTERVAL_MS = 15000;
@@ -295,6 +296,7 @@ export function diagnosticPrelude(target, version, scripts) {
         tx.onabort = () => {
           durableActive = false;
           durableQueue.unshift(...batch.filter(item => item.timestamp > clearedAt));
+          if (durableQueue.length > MAX_PENDING_EVENTS) durableQueue.splice(0, durableQueue.length - MAX_PENDING_EVENTS);
           scheduleDurable();
         };
         tx.oncomplete = () => {
@@ -310,6 +312,7 @@ export function diagnosticPrelude(target, version, scripts) {
       } catch {
         durableActive = false;
         durableQueue.unshift(...batch);
+        if (durableQueue.length > MAX_PENDING_EVENTS) durableQueue.splice(0, durableQueue.length - MAX_PENDING_EVENTS);
       }
     };
 
@@ -709,6 +712,7 @@ export function diagnosticPrelude(target, version, scripts) {
           );
         } catch {}
         sendRemote(snapshotRecord);
+        if (durableQueue.length >= MAX_PENDING_EVENTS) durableQueue.shift();
         durableQueue.push({
           id: `${tabId}:${++sequence}:${nowMs}`,
           fingerprint,
