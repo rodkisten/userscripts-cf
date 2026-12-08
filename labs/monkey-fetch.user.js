@@ -1,527 +1,480 @@
 // ==UserScript==
-// @name         Network Inspector Pro (Safari + Tampermonkey All-In-One)
+// @name         Network Inspector Pro (Safari CSP-Free + Iframe Hook)
 // @namespace    http://tampermonkey.net/
-// @version      3.0
-// @description  Intercepta fetch, XHR, sendBeacon, WebSocket e Resource Timing com painel flutuante arrastável
+// @version      4.0
+// @description  Intercepta fetch, XHR, sendBeacon e WebSocket direto no contexto da página e em iframes
 // @match        *://*/*
 // @run-at       document-start
-// @grant        unsafeWindow
-// @grant        GM_setClipboard
+// @grant        none
 // ==/UserScript==
 
 (function () {
   'use strict';
 
-  // Evita rodar duplicado no mesmo frame
   if (window.__netInspectorInitialized) return;
   window.__netInspectorInitialized = true;
 
-  const EVENT_CHANNEL = '__NET_INSPECTOR_EVENT_' + Math.random().toString(36).slice(2);
   const MAX_LOGS = 300;
   const logs = [];
   let selectedLogId = null;
   let isPanelOpen = false;
   let filterText = '';
-  let filterType = 'ALL'; // ALL | FETCH | XHR | WS | BEACON | PERF
+  let filterType = 'ALL';
+  let hookStatus = 'Inicializando...';
+
+  const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ============================================================================
-  // 1. CÓDIGO QUE RODA NO CONTEXTO REAL DA PÁGINA (BYPASS DE SANDBOX / SAFARI)
+  // 1. SERIALIZADOR UNIVERSAL DE BODY
   // ============================================================================
-  const pageHookCode = `
-    (function(CHANNEL) {
-      if (window.__netHookInstalled) return;
-      window.__netHookInstalled = true;
-
-      const emit = (payload) => {
-        try {
-          window.dispatchEvent(new CustomEvent(CHANNEL, { detail: payload }));
-        } catch (e) {}
-      };
-
-      const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-
-      // Serializador universal para qualquer tipo de Body (JSON, FormData, Blob, ArrayBuffer, etc.)
-      async function serializeBody(body) {
-        if (body === null || body === undefined) return null;
-        try {
-          if (typeof body === 'string') return body;
-          if (body instanceof URLSearchParams) return body.toString();
-          if (body instanceof FormData) {
-            const obj = {};
-            body.forEach((v, k) => {
-              obj[k] = v instanceof File ? '[File: ' + v.name + ' (' + v.size + 'B)]' : v;
-            });
-            return JSON.stringify(obj, null, 2);
-          }
-          if (body instanceof Blob) {
-            if (body.size > 1024 * 512) return '[Blob: ' + body.type + ', ' + body.size + ' bytes]';
-            return await body.text();
-          }
-          if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
-            const bytes = body.byteLength || 0;
-            if (bytes > 1024 * 512) return '[Binary: ' + bytes + ' bytes]';
-            return new TextDecoder('utf-8', { fatal: false }).decode(body);
-          }
-          if (typeof body === 'object') {
-            return JSON.stringify(body, null, 2);
-          }
-          return String(body);
-        } catch (err) {
-          return '[Não serializável: ' + (err && err.message ? err.message : 'erro') + ']';
-        }
+  async function serializeBody(body) {
+    if (body === null || body === undefined) return null;
+    try {
+      if (typeof body === 'string') return body;
+      if (body instanceof URLSearchParams) return body.toString();
+      if (body instanceof FormData) {
+        const obj = {};
+        body.forEach((v, k) => {
+          obj[k] = v instanceof File ? `[File: ${v.name} (${v.size}B)]` : v;
+        });
+        return JSON.stringify(obj, null, 2);
       }
+      if (body instanceof Blob) {
+        if (body.size > 1024 * 512) return `[Blob: ${body.type}, ${body.size} bytes]`;
+        return await body.text();
+      }
+      if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
+        const bytes = body.byteLength || 0;
+        if (bytes > 1024 * 512) return `[Binary: ${bytes} bytes]`;
+        return new TextDecoder('utf-8', { fatal: false }).decode(body);
+      }
+      if (typeof body === 'object') {
+        return JSON.stringify(body, null, 2);
+      }
+      return String(body);
+    } catch (err) {
+      return `[Não serializável: ${err?.message || 'erro'}]`;
+    }
+  }
 
-      // ------------------------------------------------------------------------
-      // VETOR 1: window.fetch
-      // ------------------------------------------------------------------------
-      if (typeof window.fetch === 'function') {
-        const origFetch = window.fetch;
-        window.fetch = async function(...args) {
-          const id = genId();
-          const startTime = performance.now();
-          const [resource, config] = args;
+  function addLog(entry) {
+    logs.unshift(entry);
+    if (logs.length > MAX_LOGS) logs.pop();
+    updateBadge();
+    if (isPanelOpen) renderList();
+  }
 
-          const isReq = typeof Request !== 'undefined' && resource instanceof Request;
-          const url = isReq ? resource.url : String(resource);
-          const method = ((config && config.method) || (isReq && resource.method) || 'GET').toUpperCase();
+  function updateLog(id, patch) {
+    const item = logs.find((l) => l.id === id);
+    if (!item) return;
+    Object.assign(item, patch);
+    if (isPanelOpen) {
+      renderList();
+      if (selectedLogId === item.id) renderDetail(item);
+    }
+  }
 
-          // Captura Headers da Request
-          const reqHeaders = {};
-          try {
-            const rawHeaders = (config && config.headers) || (isReq && resource.headers);
-            if (rawHeaders) {
-              if (rawHeaders instanceof Headers) {
-                rawHeaders.forEach((v, k) => { reqHeaders[k] = v; });
-              } else if (Array.isArray(rawHeaders)) {
-                rawHeaders.forEach(([k, v]) => { reqHeaders[k] = v; });
-              } else {
-                Object.assign(reqHeaders, rawHeaders);
-              }
+  // ============================================================================
+  // 2. INSTALADOR DE HOOKS PARA QUALQUER WINDOW (PRINCIPAL + IFRAMES)
+  // ============================================================================
+  function installHooksOnWindow(win, label = 'main') {
+    if (!win || win.__netHookInstalled) return true;
+
+    try {
+      // Testa acesso (iframes cross-origin lançam SecurityError aqui)
+      void win.document;
+    } catch (e) {
+      return false;
+    }
+
+    win.__netHookInstalled = true;
+    let patchedCount = 0;
+
+    // --------------------------------------------------------------------------
+    // VETOR 1: fetch
+    // --------------------------------------------------------------------------
+    if (typeof win.fetch === 'function') {
+      const origFetch = win.fetch;
+      const wrappedFetch = async function (...args) {
+        const id = genId();
+        const startTime = performance.now();
+        const [resource, config] = args;
+
+        const isReq = typeof win.Request !== 'undefined' && resource instanceof win.Request;
+        const url = isReq ? resource.url : String(resource);
+        const method = ((config && config.method) || (isReq && resource.method) || 'GET').toUpperCase();
+
+        const reqHeaders = {};
+        try {
+          const rawHeaders = (config && config.headers) || (isReq && resource.headers);
+          if (rawHeaders) {
+            if (rawHeaders instanceof win.Headers) {
+              rawHeaders.forEach((v, k) => { reqHeaders[k] = v; });
+            } else if (Array.isArray(rawHeaders)) {
+              rawHeaders.forEach(([k, v]) => { reqHeaders[k] = v; });
+            } else {
+              Object.assign(reqHeaders, rawHeaders);
             }
+          }
+        } catch (e) {}
+
+        let reqBodyStr = null;
+        if (config && config.body !== undefined) {
+          reqBodyStr = await serializeBody(config.body);
+        } else if (isReq && resource.body) {
+          try {
+            reqBodyStr = await resource.clone().text();
+          } catch (e) {
+            reqBodyStr = '[Stream já consumido]';
+          }
+        }
+
+        addLog({
+          id,
+          kind: 'FETCH',
+          frame: label,
+          method,
+          url,
+          reqHeaders,
+          reqBody: reqBodyStr,
+          resHeaders: {},
+          resBody: 'Aguardando resposta...',
+          status: '...',
+          statusText: 'Pending',
+          duration: null,
+          timestamp: Date.now(),
+        });
+
+        try {
+          const response = await origFetch.apply(this, args);
+          const duration = Math.round(performance.now() - startTime);
+
+          const resHeaders = {};
+          try {
+            response.headers.forEach((v, k) => { resHeaders[k] = v; });
           } catch (e) {}
 
-          // Captura Body da Request
-          let reqBodyStr = null;
-          if (config && config.body !== undefined) {
-            reqBodyStr = await serializeBody(config.body);
-          } else if (isReq && resource.body) {
-            try {
-              reqBodyStr = await resource.clone().text();
-            } catch (e) {
-              reqBodyStr = '[Stream já consumido ou opaco]';
-            }
+          try {
+            const cloned = response.clone();
+            cloned
+              .text()
+              .then((resText) => {
+                updateLog(id, {
+                  status: response.status,
+                  statusText: response.statusText,
+                  duration,
+                  resHeaders,
+                  resBody: resText || '[Corpo vazio]',
+                });
+              })
+              .catch((err) => {
+                updateLog(id, {
+                  status: response.status,
+                  statusText: response.statusText,
+                  duration,
+                  resHeaders,
+                  resBody: `[Erro ao ler stream: ${err.message}]`,
+                });
+              });
+          } catch (cloneErr) {
+            updateLog(id, {
+              status: response.status,
+              statusText: response.statusText,
+              duration,
+              resHeaders,
+              resBody: '[Resposta opaca / CORS não permite leitura]',
+            });
           }
 
-          emit({
-            type: 'START',
-            id,
-            kind: 'FETCH',
-            method,
-            url,
-            reqHeaders,
-            reqBody: reqBodyStr,
-            timestamp: Date.now()
+          return response;
+        } catch (networkErr) {
+          updateLog(id, {
+            status: 'ERR',
+            statusText: networkErr.message || 'Network Error',
+            duration: Math.round(performance.now() - startTime),
+            resBody: String(networkErr),
+          });
+          throw networkErr;
+        }
+      };
+
+      try {
+        win.fetch = wrappedFetch;
+      } catch (e) {
+        Object.defineProperty(win, 'fetch', { value: wrappedFetch, configurable: true, writable: true });
+      }
+      patchedCount++;
+    }
+
+    // --------------------------------------------------------------------------
+    // VETOR 2: XMLHttpRequest
+    // --------------------------------------------------------------------------
+    if (typeof win.XMLHttpRequest !== 'undefined') {
+      const origOpen = win.XMLHttpRequest.prototype.open;
+      const origSend = win.XMLHttpRequest.prototype.send;
+      const origSetHeader = win.XMLHttpRequest.prototype.setRequestHeader;
+
+      win.XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+        this.__ni = {
+          id: genId(),
+          method: String(method).toUpperCase(),
+          url: String(url),
+          reqHeaders: {},
+          startTime: 0,
+        };
+        return origOpen.apply(this, [method, url, ...rest]);
+      };
+
+      win.XMLHttpRequest.prototype.setRequestHeader = function (header, value) {
+        if (this.__ni) {
+          this.__ni.reqHeaders[header] = value;
+        }
+        return origSetHeader.apply(this, arguments);
+      };
+
+      win.XMLHttpRequest.prototype.send = function (body) {
+        const meta = this.__ni;
+        if (meta) {
+          meta.startTime = performance.now();
+          serializeBody(body).then((reqBodyStr) => {
+            addLog({
+              id: meta.id,
+              kind: 'XHR',
+              frame: label,
+              method: meta.method,
+              url: meta.url,
+              reqHeaders: meta.reqHeaders,
+              reqBody: reqBodyStr,
+              resHeaders: {},
+              resBody: 'Aguardando resposta...',
+              status: '...',
+              statusText: 'Pending',
+              duration: null,
+              timestamp: Date.now(),
+            });
           });
 
-          try {
-            const response = await origFetch.apply(this, args);
-            const duration = Math.round(performance.now() - startTime);
+          const finalize = async (isError) => {
+            if (meta.done) return;
+            meta.done = true;
+            const duration = Math.round(performance.now() - meta.startTime);
 
             const resHeaders = {};
             try {
-              response.headers.forEach((v, k) => { resHeaders[k] = v; });
+              const raw = this.getAllResponseHeaders() || '';
+              raw.trim().split(/[\r\n]+/).forEach((line) => {
+                const idx = line.indexOf(':');
+                if (idx > 0) {
+                  resHeaders[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+                }
+              });
             } catch (e) {}
 
-            // Clona resposta para ler sem bloquear a aplicação
+            let resBody = '';
             try {
-              const cloned = response.clone();
-              cloned.text().then((resText) => {
-                emit({
-                  type: 'END',
-                  id,
-                  status: response.status,
-                  statusText: response.statusText,
-                  duration,
-                  resHeaders,
-                  resBody: resText || '[Corpo vazio]'
-                });
-              }).catch((err) => {
-                emit({
-                  type: 'END',
-                  id,
-                  status: response.status,
-                  statusText: response.statusText,
-                  duration,
-                  resHeaders,
-                  resBody: '[Erro ao ler stream: ' + err.message + ']'
-                });
-              });
-            } catch (cloneErr) {
-              emit({
-                type: 'END',
-                id,
-                status: response.status,
-                statusText: response.statusText,
-                duration,
-                resHeaders,
-                resBody: '[Resposta opaca / CORS não permite leitura]'
-              });
+              if (!this.responseType || this.responseType === 'text') {
+                resBody = this.responseText;
+              } else if (this.responseType === 'json') {
+                resBody = JSON.stringify(this.response, null, 2);
+              } else {
+                resBody = await serializeBody(this.response);
+              }
+            } catch (e) {
+              resBody = `[Erro ao ler XHR response: ${e.message}]`;
             }
 
-            return response;
-          } catch (networkErr) {
-            emit({
-              type: 'END',
-              id,
-              status: 'ERR',
-              statusText: networkErr.message || 'Network Error',
-              duration: Math.round(performance.now() - startTime),
-              resHeaders: {},
-              resBody: String(networkErr)
+            updateLog(meta.id, {
+              status: isError && this.status === 0 ? 'ERR' : this.status,
+              statusText: this.statusText || (isError ? 'Network Error' : 'OK'),
+              duration,
+              resHeaders,
+              resBody: resBody || '[Corpo vazio]',
             });
-            throw networkErr;
-          }
-        };
-      }
-
-      // ------------------------------------------------------------------------
-      // VETOR 2: XMLHttpRequest (Axios, jQuery, sistemas legados)
-      // ------------------------------------------------------------------------
-      if (typeof window.XMLHttpRequest !== 'undefined') {
-        const origOpen = XMLHttpRequest.prototype.open;
-        const origSend = XMLHttpRequest.prototype.send;
-        const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
-
-        XMLHttpRequest.prototype.open = function(method, url, ...rest) {
-          this.__ni = {
-            id: genId(),
-            method: String(method).toUpperCase(),
-            url: String(url),
-            reqHeaders: {},
-            startTime: 0
-          };
-          return origOpen.apply(this, [method, url, ...rest]);
-        };
-
-        XMLHttpRequest.prototype.setRequestHeader = function(header, value) {
-          if (this.__ni) {
-            this.__ni.reqHeaders[header] = value;
-          }
-          return origSetHeader.apply(this, arguments);
-        };
-
-        XMLHttpRequest.prototype.send = function(body) {
-          const meta = this.__ni;
-          if (meta) {
-            meta.startTime = performance.now();
-            serializeBody(body).then((reqBodyStr) => {
-              emit({
-                type: 'START',
-                id: meta.id,
-                kind: 'XHR',
-                method: meta.method,
-                url: meta.url,
-                reqHeaders: meta.reqHeaders,
-                reqBody: reqBodyStr,
-                timestamp: Date.now()
-              });
-            });
-
-            const finalize = async (isError) => {
-              if (meta.done) return;
-              meta.done = true;
-              const duration = Math.round(performance.now() - meta.startTime);
-
-              const resHeaders = {};
-              try {
-                const raw = this.getAllResponseHeaders() || '';
-                raw.trim().split(/[\\r\\n]+/).forEach((line) => {
-                  const idx = line.indexOf(':');
-                  if (idx > 0) {
-                    resHeaders[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
-                  }
-                });
-              } catch (e) {}
-
-              let resBody = '';
-              try {
-                if (!this.responseType || this.responseType === 'text') {
-                  resBody = this.responseText;
-                } else if (this.responseType === 'json') {
-                  resBody = JSON.stringify(this.response, null, 2);
-                } else {
-                  resBody = await serializeBody(this.response);
-                }
-              } catch (e) {
-                resBody = '[Não foi possível ler XHR response: ' + e.message + ']';
-              }
-
-              emit({
-                type: 'END',
-                id: meta.id,
-                status: isError && this.status === 0 ? 'ERR' : this.status,
-                statusText: this.statusText || (isError ? 'Network Error' : 'OK'),
-                duration,
-                resHeaders,
-                resBody: resBody || '[Corpo vazio]'
-              });
-            };
-
-            this.addEventListener('load', () => finalize(false));
-            this.addEventListener('error', () => finalize(true));
-            this.addEventListener('abort', () => finalize(true));
-            this.addEventListener('timeout', () => finalize(true));
-          }
-
-          return origSend.apply(this, arguments);
-        };
-      }
-
-      // ------------------------------------------------------------------------
-      // VETOR 3: navigator.sendBeacon
-      // ------------------------------------------------------------------------
-      if (navigator && typeof navigator.sendBeacon === 'function') {
-        const origBeacon = navigator.sendBeacon.bind(navigator);
-        navigator.sendBeacon = function(url, data) {
-          const id = genId();
-          serializeBody(data).then((reqBodyStr) => {
-            emit({
-              type: 'START',
-              id,
-              kind: 'BEACON',
-              method: 'BEACON',
-              url: String(url),
-              reqHeaders: {},
-              reqBody: reqBodyStr,
-              timestamp: Date.now()
-            });
-            emit({
-              type: 'END',
-              id,
-              status: 'SENT',
-              statusText: 'Beacon Dispatched',
-              duration: 0,
-              resHeaders: {},
-              resBody: '[sendBeacon não retorna response body]'
-            });
-          });
-          return origBeacon(url, data);
-        };
-      }
-
-      // ------------------------------------------------------------------------
-      // VETOR 4: WebSocket (Mensagens enviadas e recebidas)
-      // ------------------------------------------------------------------------
-      if (typeof window.WebSocket === 'function') {
-        const OrigWS = window.WebSocket;
-        window.WebSocket = function(url, protocols) {
-          const ws = protocols !== undefined ? new OrigWS(url, protocols) : new OrigWS(url);
-          const wsUrl = String(url);
-
-          const origWsSend = ws.send;
-          ws.send = function(data) {
-            const id = genId();
-            serializeBody(data).then((bodyStr) => {
-              emit({
-                type: 'START',
-                id,
-                kind: 'WS',
-                method: 'WS ↑',
-                url: wsUrl,
-                reqHeaders: {},
-                reqBody: bodyStr,
-                timestamp: Date.now()
-              });
-              emit({
-                type: 'END',
-                id,
-                status: 'OUT',
-                statusText: 'Frame Enviado',
-                duration: 0,
-                resHeaders: {},
-                resBody: '[Mensagem enviada ao servidor]'
-              });
-            });
-            return origWsSend.apply(this, arguments);
           };
 
-          ws.addEventListener('message', (event) => {
-            const id = genId();
-            serializeBody(event.data).then((bodyStr) => {
-              emit({
-                type: 'START',
-                id,
-                kind: 'WS',
-                method: 'WS ↓',
-                url: wsUrl,
-                reqHeaders: {},
-                reqBody: '[Frame recebido do servidor]',
-                timestamp: Date.now()
-              });
-              emit({
-                type: 'END',
-                id,
-                status: 'IN',
-                statusText: 'Frame Recebido',
-                duration: 0,
-                resHeaders: {},
-                resBody: bodyStr
-              });
-            });
-          });
-
-          return ws;
-        };
-        window.WebSocket.prototype = OrigWS.prototype;
-        window.WebSocket.CONNECTING = OrigWS.CONNECTING;
-        window.WebSocket.OPEN = OrigWS.OPEN;
-        window.WebSocket.CLOSING = OrigWS.CLOSING;
-        window.WebSocket.CLOSED = OrigWS.CLOSED;
-      }
-
-      // ------------------------------------------------------------------------
-      // VETOR 5: PerformanceObserver (Fallback passivo p/ Service Workers e pré-load)
-      // ------------------------------------------------------------------------
-      if (typeof PerformanceObserver !== 'undefined') {
-        try {
-          const seenUrls = new Set();
-          const obs = new PerformanceObserver((list) => {
-            list.getEntries().forEach((entry) => {
-              if (entry.initiatorType === 'fetch' || entry.initiatorType === 'xmlhttprequest') {
-                const key = entry.name + '|' + Math.round(entry.startTime);
-                if (seenUrls.has(key)) return;
-                seenUrls.add(key);
-
-                // Só registra como PERF se não foi capturado pelos hooks ativos
-                setTimeout(() => {
-                  emit({
-                    type: 'PERF_FALLBACK',
-                    id: genId(),
-                    kind: 'PERF',
-                    method: entry.initiatorType.toUpperCase(),
-                    url: entry.name,
-                    duration: Math.round(entry.duration),
-                    status: entry.responseStatus || 'SW/CACHE',
-                    timestamp: Date.now()
-                  });
-                }, 150);
-              }
-            });
-          });
-          obs.observe({ type: 'resource', buffered: true });
-        } catch (e) {}
-      }
-    })(${JSON.stringify(EVENT_CHANNEL)});
-  `;
-
-  // ============================================================================
-  // 2. ESTRATÉGIA TRIPLA DE INJEÇÃO (CONTORNA CSP E ISOLAMENTO DO SAFARI)
-  // ============================================================================
-  function injectHookIntoPage() {
-    const parent = document.head || document.documentElement;
-
-    // Tentativa A: Tag <script> inline direta (mais rápida, roda síncrono no document-start)
-    if (parent) {
-      try {
-        const script = document.createElement('script');
-        script.textContent = pageHookCode;
-        parent.appendChild(script);
-        script.remove();
-        if ((typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).__netHookInstalled) {
-          return;
+          this.addEventListener('load', () => finalize(false));
+          this.addEventListener('error', () => finalize(true));
+          this.addEventListener('abort', () => finalize(true));
+          this.addEventListener('timeout', () => finalize(true));
         }
-      } catch (e) {}
 
-      // Tentativa B: Blob URL (contorna CSP que bloqueia 'unsafe-inline' mas permite blob:)
-      try {
-        const blob = new Blob([pageHookCode], { type: 'application/javascript' });
-        const blobUrl = URL.createObjectURL(blob);
-        const script = document.createElement('script');
-        script.src = blobUrl;
-        script.onload = () => URL.revokeObjectURL(blobUrl);
-        parent.appendChild(script);
-        script.remove();
-      } catch (e) {}
+        return origSend.apply(this, arguments);
+      };
+      patchedCount++;
     }
 
-    // Tentativa C: Execução direta via unsafeWindow (fallback caso CSP bloqueie <script>)
-    try {
-      const targetWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-      if (!targetWin.__netHookInstalled) {
-        const fn = new targetWin.Function(pageHookCode);
-        fn();
-      }
-    } catch (e) {}
+    // --------------------------------------------------------------------------
+    // VETOR 3: sendBeacon
+    // --------------------------------------------------------------------------
+    if (win.navigator && typeof win.navigator.sendBeacon === 'function') {
+      const origBeacon = win.navigator.sendBeacon.bind(win.navigator);
+      win.navigator.sendBeacon = function (url, data) {
+        const id = genId();
+        serializeBody(data).then((reqBodyStr) => {
+          addLog({
+            id,
+            kind: 'BEACON',
+            frame: label,
+            method: 'BEACON',
+            url: String(url),
+            reqHeaders: {},
+            reqBody: reqBodyStr,
+            resHeaders: {},
+            resBody: '[sendBeacon não possui response]',
+            status: 'SENT',
+            statusText: 'Dispatched',
+            duration: 0,
+            timestamp: Date.now(),
+          });
+        });
+        return origBeacon(url, data);
+      };
+      patchedCount++;
+    }
+
+    // --------------------------------------------------------------------------
+    // VETOR 4: WebSocket
+    // --------------------------------------------------------------------------
+    if (typeof win.WebSocket === 'function') {
+      const OrigWS = win.WebSocket;
+      win.WebSocket = function (url, protocols) {
+        const ws = protocols !== undefined ? new OrigWS(url, protocols) : new OrigWS(url);
+        const wsUrl = String(url);
+
+        const origWsSend = ws.send;
+        ws.send = function (data) {
+          const id = genId();
+          serializeBody(data).then((bodyStr) => {
+            addLog({
+              id,
+              kind: 'WS',
+              frame: label,
+              method: 'WS ↑',
+              url: wsUrl,
+              reqHeaders: {},
+              reqBody: bodyStr,
+              resHeaders: {},
+              resBody: '[Frame enviado]',
+              status: 'OUT',
+              statusText: 'Sent',
+              duration: 0,
+              timestamp: Date.now(),
+            });
+          });
+          return origWsSend.apply(this, arguments);
+        };
+
+        ws.addEventListener('message', (event) => {
+          const id = genId();
+          serializeBody(event.data).then((bodyStr) => {
+            addLog({
+              id,
+              kind: 'WS',
+              frame: label,
+              method: 'WS ↓',
+              url: wsUrl,
+              reqHeaders: {},
+              reqBody: '[Frame recebido]',
+              resHeaders: {},
+              resBody: bodyStr,
+              status: 'IN',
+              statusText: 'Received',
+              duration: 0,
+              timestamp: Date.now(),
+            });
+          });
+        });
+
+        return ws;
+      };
+      win.WebSocket.prototype = OrigWS.prototype;
+      patchedCount++;
+    }
+
+    if (label === 'main') {
+      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount} hooks)` : 'FALHOU (Sandbox)';
+    }
+    return true;
   }
 
-  // Escuta eventos vindos do contexto da página
-  window.addEventListener(EVENT_CHANNEL, (e) => {
-    const data = e.detail;
-    if (!data) return;
+  // Instala imediatamente no window principal
+  installHooksOnWindow(window, 'main');
 
-    if (data.type === 'START') {
-      logs.unshift({
-        id: data.id,
-        kind: data.kind,
-        method: data.method,
-        url: data.url,
-        reqHeaders: data.reqHeaders || {},
-        reqBody: data.reqBody,
-        resHeaders: {},
-        resBody: 'Aguardando resposta...',
-        status: '...',
-        statusText: 'Pending',
-        duration: null,
-        timestamp: data.timestamp,
-      });
-      if (logs.length > MAX_LOGS) logs.pop();
-      updateBadge();
-      if (isPanelOpen) renderList();
-    } else if (data.type === 'END') {
-      const item = logs.find((l) => l.id === data.id);
-      if (item) {
-        item.status = data.status;
-        item.statusText = data.statusText;
-        item.duration = data.duration;
-        item.resHeaders = data.resHeaders || {};
-        item.resBody = data.resBody;
-        if (isPanelOpen) {
-          renderList();
-          if (selectedLogId === item.id) renderDetail(item);
+  // ============================================================================
+  // 3. INTERCEPTA IFRAMES EXISTENTES E DINÂMICOS (SAME-ORIGIN)
+  // ============================================================================
+  function patchAllIframes() {
+    document.querySelectorAll('iframe').forEach((iframe, idx) => {
+      try {
+        if (iframe.contentWindow) {
+          installHooksOnWindow(iframe.contentWindow, `iframe#${idx}`);
         }
-      }
-    } else if (data.type === 'PERF_FALLBACK') {
-      // Evita duplicar se já existe um log recente com a mesma URL
-      const alreadyCaptured = logs.some(
-        (l) => l.url === data.url && Math.abs(l.timestamp - data.timestamp) < 1000
-      );
-      if (!alreadyCaptured) {
-        logs.unshift({
-          id: data.id,
-          kind: 'PERF',
-          method: data.method,
-          url: data.url,
-          reqHeaders: {},
-          reqBody: '[Capturado via PerformanceObserver - corpo indisponível neste modo]',
-          resHeaders: {},
-          resBody: '[Requisição executada via Service Worker, iframe ou antes do hook]',
-          status: data.status,
-          statusText: 'Resource Timing',
-          duration: data.duration,
-          timestamp: data.timestamp,
-        });
-        if (logs.length > MAX_LOGS) logs.pop();
-        updateBadge();
-        if (isPanelOpen) renderList();
+      } catch (e) {}
+    });
+  }
+
+  const iframeObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeName === 'IFRAME') {
+          try {
+            if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe');
+          } catch (e) {}
+          node.addEventListener('load', () => {
+            try {
+              if (node.contentWindow) installHooksOnWindow(node.contentWindow, 'iframe');
+            } catch (e) {}
+          });
+        }
       }
     }
   });
-
-  // Injeta imediatamente
-  injectHookIntoPage();
+  iframeObserver.observe(document.documentElement, { childList: true, subtree: true });
 
   // ============================================================================
-  // 3. INTERFACE FLUTUANTE ISOLADA COM SHADOW DOM + DRAG (MOUSE E TOUCH/SAFARI)
+  // 4. PERFORMANCE OBSERVER (APENAS PARA DETECTAR O QUE ESCAPOU)
+  // ============================================================================
+  if (typeof PerformanceObserver !== 'undefined') {
+    try {
+      const seenUrls = new Set();
+      const obs = new PerformanceObserver((list) => {
+        list.getEntries().forEach((entry) => {
+          if (entry.initiatorType === 'fetch' || entry.initiatorType === 'xmlhttprequest') {
+            const key = entry.name + '|' + Math.round(entry.startTime);
+            if (seenUrls.has(key)) return;
+            seenUrls.add(key);
+
+            setTimeout(() => {
+              const alreadyCaptured = logs.some(
+                (l) => l.kind !== 'PERF' && l.url === entry.name && Math.abs(l.timestamp - Date.now()) < 3000
+              );
+              if (!alreadyCaptured) {
+                addLog({
+                  id: genId(),
+                  kind: 'PERF',
+                  frame: 'sw/worker',
+                  method: entry.initiatorType.toUpperCase(),
+                  url: entry.name,
+                  reqHeaders: {},
+                  reqBody: '[Não capturado pelos hooks JS — requisição feita por Web Worker, iframe cross-origin ou antes do script carregar]',
+                  resHeaders: {},
+                  resBody: '[Sem acesso ao body neste contexto]',
+                  status: entry.responseStatus || 'SW/WORKER',
+                  statusText: 'Performance Timing',
+                  duration: Math.round(entry.duration),
+                  timestamp: Date.now(),
+                });
+              }
+            }, 250);
+          }
+        });
+      });
+      obs.observe({ type: 'resource', buffered: true });
+    } catch (e) {}
+  }
+
+  // ============================================================================
+  // 5. INTERFACE FLUTUANTE (SHADOW DOM + DRAG LATERAL)
   // ============================================================================
   let shadowRoot = null;
   let badgeEl = null;
@@ -542,10 +495,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   function buildCurl(item) {
@@ -560,16 +510,27 @@
   }
 
   function copyText(text, btn) {
-    if (typeof GM_setClipboard === 'function') {
-      GM_setClipboard(text);
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
     }
     if (btn) {
       const orig = btn.textContent;
       btn.textContent = 'Copiado!';
       setTimeout(() => (btn.textContent = orig), 1200);
     }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
   }
 
   function updateBadge() {
@@ -591,10 +552,11 @@
       if (filterType !== 'ALL' && item.kind !== filterType) return false;
       if (filterText) {
         const q = filterText.toLowerCase();
-        const matchUrl = item.url.toLowerCase().includes(q);
-        const matchReq = (item.reqBody || '').toLowerCase().includes(q);
-        const matchRes = (item.resBody || '').toLowerCase().includes(q);
-        return matchUrl || matchReq || matchRes;
+        return (
+          item.url.toLowerCase().includes(q) ||
+          (item.reqBody || '').toLowerCase().includes(q) ||
+          (item.resBody || '').toLowerCase().includes(q)
+        );
       }
       return true;
     });
@@ -646,7 +608,7 @@
 
     detailContainer.innerHTML = `
       <div class="ni-detail-header">
-        <div class="ni-detail-url">${escapeHtml(item.method)} ${escapeHtml(item.url)}</div>
+        <div class="ni-detail-url">[${escapeHtml(item.frame)}] ${escapeHtml(item.method)} ${escapeHtml(item.url)}</div>
         <div class="ni-detail-actions">
           <button class="ni-btn" id="ni-copy-curl">Copiar cURL</button>
           <button class="ni-btn" id="ni-copy-req">Copiar Req</button>
@@ -689,9 +651,7 @@
 
     shadowRoot.innerHTML = `
       <style>
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, monospace; }
-        
-        /* Botão Flutuante Arrastável Lateral */
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", monospace; }
         .ni-fab {
           pointer-events: auto;
           position: fixed;
@@ -714,9 +674,7 @@
           gap: 4px;
           font-size: 11px;
           font-weight: 700;
-          transition: background 0.15s;
         }
-        .ni-fab:active { cursor: grabbing; background: #1f2937; }
         .ni-fab .ni-icon { font-size: 15px; }
         .ni-fab .ni-count {
           background: #2563eb;
@@ -727,8 +685,6 @@
           min-width: 20px;
           text-align: center;
         }
-
-        /* Painel Principal */
         .ni-panel {
           pointer-events: auto;
           position: fixed;
@@ -747,8 +703,6 @@
           font-size: 12px;
         }
         .ni-panel.open { display: flex; }
-
-        /* Toolbar */
         .ni-toolbar {
           display: flex;
           flex-wrap: wrap;
@@ -758,10 +712,18 @@
           background: #1e293b;
           border-bottom: 1px solid #334155;
         }
-        .ni-title { font-weight: 700; color: #38bdf8; margin-right: 4px; }
+        .ni-title { font-weight: 700; color: #38bdf8; }
+        .ni-hook-status {
+          font-size: 10px;
+          padding: 2px 6px;
+          border-radius: 4px;
+          background: #065f46;
+          color: #6ee7b7;
+          font-weight: 700;
+        }
         .ni-input {
           flex: 1;
-          min-width: 140px;
+          min-width: 120px;
           background: #0f172a;
           border: 1px solid #475569;
           color: #f8fafc;
@@ -779,36 +741,15 @@
           font-size: 11px;
           cursor: pointer;
         }
-        .ni-btn:hover { background: #475569; }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
-        .ni-btn-danger:hover { background: #991b1b; }
-
-        /* Corpo Split */
-        .ni-body {
-          display: flex;
-          flex: 1;
-          overflow: hidden;
-        }
-        .ni-list {
-          width: 45%;
-          border-right: 1px solid #334155;
-          overflow-y: auto;
-          -webkit-overflow-scrolling: touch;
-        }
-        .ni-detail {
-          width: 55%;
-          display: flex;
-          flex-direction: column;
-          overflow: hidden;
-          background: #0b1120;
-        }
+        .ni-body { display: flex; flex: 1; overflow: hidden; }
+        .ni-list { width: 45%; border-right: 1px solid #334155; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .ni-detail { width: 55%; display: flex; flex-direction: column; overflow: hidden; background: #0b1120; }
         @media (max-width: 680px) {
           .ni-body { flex-direction: column; }
           .ni-list { width: 100%; height: 45%; border-right: none; border-bottom: 1px solid #334155; }
           .ni-detail { width: 100%; height: 55%; }
         }
-
-        /* Linhas da Lista */
         .ni-row {
           display: flex;
           align-items: center;
@@ -819,84 +760,31 @@
         }
         .ni-row:hover { background: #1e293b; }
         .ni-row.active { background: #1d4ed833; border-left: 3px solid #3b82f6; }
-        .ni-badge-kind {
-          font-size: 9px;
-          padding: 1px 4px;
-          border-radius: 4px;
-          font-weight: 700;
-          background: #334155;
-        }
+        .ni-badge-kind { font-size: 9px; padding: 1px 4px; border-radius: 4px; font-weight: 700; background: #334155; }
         .kind-FETCH { background: #0369a1; color: #e0f2fe; }
         .kind-XHR { background: #6d28d9; color: #ede9fe; }
         .kind-WS { background: #047857; color: #d1fae5; }
         .kind-BEACON { background: #b45309; color: #fef3c7; }
         .kind-PERF { background: #475569; color: #f1f5f9; }
-
         .ni-method { font-weight: 700; min-width: 38px; color: #cbd5e1; }
         .ni-status { font-weight: 700; min-width: 32px; }
         .st-ok { color: #4ade80; }
         .st-err { color: #f87171; }
         .st-warn { color: #facc15; }
         .st-info { color: #38bdf8; }
-
-        .ni-url {
-          flex: 1;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          color: #e2e8f0;
-        }
+        .ni-url { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; }
         .ni-time { color: #94a3b8; font-size: 10px; }
         .ni-empty { padding: 20px; text-align: center; color: #64748b; }
-
-        /* Detalhes */
-        .ni-detail-header {
-          padding: 8px 10px;
-          background: #1e293b;
-          border-bottom: 1px solid #334155;
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .ni-detail-url {
-          word-break: break-all;
-          font-weight: 600;
-          color: #93c5fd;
-          font-size: 11px;
-        }
+        .ni-detail-header { padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; flex-direction: column; gap: 6px; }
+        .ni-detail-url { word-break: break-all; font-weight: 600; color: #93c5fd; font-size: 11px; }
         .ni-detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .ni-detail-body {
-          flex: 1;
-          overflow-y: auto;
-          -webkit-overflow-scrolling: touch;
-          padding: 8px 10px;
-        }
-        details {
-          margin-bottom: 8px;
-          border: 1px solid #1e293b;
-          border-radius: 6px;
-          background: #0f172a;
-        }
-        summary {
-          padding: 6px 8px;
-          cursor: pointer;
-          font-weight: 600;
-          color: #cbd5e1;
-          background: #1e293b88;
-        }
-        pre {
-          margin: 0;
-          padding: 8px;
-          white-space: pre-wrap;
-          word-break: break-word;
-          font-size: 11px;
-          color: #a7f3d0;
-          max-height: 240px;
-          overflow-y: auto;
-        }
+        .ni-detail-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px; }
+        details { margin-bottom: 8px; border: 1px solid #1e293b; border-radius: 6px; background: #0f172a; }
+        summary { padding: 6px 8px; cursor: pointer; font-weight: 600; color: #cbd5e1; background: #1e293b88; }
+        pre { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font-size: 11px; color: #a7f3d0; max-height: 240px; overflow-y: auto; }
       </style>
 
-      <div class="ni-fab" id="ni-fab" title="Arraste verticalmente ou clique para abrir">
+      <div class="ni-fab" id="ni-fab">
         <span class="ni-icon">📡</span>
         <span>NET</span>
         <span class="ni-count">0</span>
@@ -905,6 +793,7 @@
       <div class="ni-panel" id="ni-panel">
         <div class="ni-toolbar">
           <span class="ni-title">📡 NetInspector</span>
+          <span class="ni-hook-status" id="ni-hook-status">${escapeHtml(hookStatus)}</span>
           <input type="text" class="ni-input" id="ni-search" placeholder="Filtrar URL, request ou response..." />
           <select class="ni-select" id="ni-type">
             <option value="ALL">Todos</option>
@@ -931,9 +820,6 @@
     listContainer = shadowRoot.getElementById('ni-list');
     detailContainer = shadowRoot.getElementById('ni-detail');
 
-    // ==========================================================================
-    // DRAG UNIVERSAL (POINTER + TOUCH + MOUSE) PARA SAFARI MACOS E IOS
-    // ==========================================================================
     let isDragging = false;
     let hasMoved = false;
     let startY = 0;
@@ -943,8 +829,7 @@
       isDragging = true;
       hasMoved = false;
       startY = clientY;
-      const rect = badgeEl.getBoundingClientRect();
-      startTop = rect.top;
+      startTop = badgeEl.getBoundingClientRect().top;
     };
 
     const onDragMove = (clientY) => {
@@ -952,21 +837,16 @@
       const deltaY = clientY - startY;
       if (Math.abs(deltaY) > 4) hasMoved = true;
       if (!hasMoved) return;
-
       const maxTop = window.innerHeight - badgeEl.offsetHeight - 8;
-      const nextTop = Math.max(8, Math.min(maxTop, startTop + deltaY));
-      badgeEl.style.top = nextTop + 'px';
+      badgeEl.style.top = Math.max(8, Math.min(maxTop, startTop + deltaY)) + 'px';
     };
 
     const onDragEnd = () => {
       if (!isDragging) return;
       isDragging = false;
-      if (!hasMoved) {
-        togglePanel();
-      }
+      if (!hasMoved) togglePanel();
     };
 
-    // Suporte Pointer Events (Safari 13+ macOS/iOS e Chrome/Firefox)
     badgeEl.addEventListener('pointerdown', (e) => {
       badgeEl.setPointerCapture(e.pointerId);
       onDragStart(e.clientY);
@@ -975,7 +855,6 @@
     badgeEl.addEventListener('pointerup', onDragEnd);
     badgeEl.addEventListener('pointercancel', () => { isDragging = false; });
 
-    // Fallback Touch Events para Safari iOS antigo
     badgeEl.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) onDragStart(e.touches[0].clientY);
     }, { passive: true });
@@ -987,7 +866,10 @@
     function togglePanel(forceState) {
       isPanelOpen = typeof forceState === 'boolean' ? forceState : !isPanelOpen;
       panelEl.classList.toggle('open', isPanelOpen);
-      if (isPanelOpen) renderList();
+      if (isPanelOpen) {
+        patchAllIframes();
+        renderList();
+      }
     }
 
     shadowRoot.getElementById('ni-close').onclick = () => togglePanel(false);
@@ -998,12 +880,10 @@
       renderList();
       detailContainer.innerHTML = `<div class="ni-empty">Logs limpos.</div>`;
     };
-
     shadowRoot.getElementById('ni-search').addEventListener('input', (e) => {
       filterText = e.target.value;
       renderList();
     });
-
     shadowRoot.getElementById('ni-type').addEventListener('change', (e) => {
       filterType = e.target.value;
       renderList();
@@ -1013,12 +893,12 @@
     renderList();
   }
 
-  // Monta a UI assim que o DOM estiver pronto (enquanto os hooks já rodam desde document-start)
-  if (document.body || document.documentElement) {
+  if (document.body || document.documentElement) mountUI();
+  window.addEventListener('DOMContentLoaded', () => {
     mountUI();
-  }
-  window.addEventListener('DOMContentLoaded', mountUI);
-  // Garante remontagem caso frameworks SPA (Next.js/React/Vue) substituam o <body>
+    patchAllIframes();
+  });
+
   const bodyObserver = new MutationObserver(() => {
     if (!document.getElementById('__ni-host') && (document.body || document.documentElement)) {
       mountUI();
