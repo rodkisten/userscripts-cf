@@ -243,7 +243,7 @@ export function patchDomQueries(options: PatchDomQueriesOptions = {}): DomPatchC
   function wrapQuery<TArgs extends [string, ...unknown[]], TReturn>(
     method: PatchedDomMethod,
     originalFn: (...args: TArgs) => TReturn,
-    isEmpty: (res: TReturn) => boolean,
+    isEmpty: (res: NoInfer<TReturn>) => boolean,
     includeContext: boolean
   ) {
     return function (this: any, ...args: TArgs): TReturn {
