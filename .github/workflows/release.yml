@@ -149,8 +149,12 @@ jobs:
         id: version-plan
         env:
           BASE_SHA: ${{ github.event.before }}
+          RELEASED_VERSION: ${{ needs.detect.outputs.released_version }}
         run: |
           set -euo pipefail
+          if [[ -n "${RELEASED_VERSION:-}" ]]; then
+            BASE_SHA="v${RELEASED_VERSION}"
+          fi
           if [[ -n "${BASE_SHA:-}" && "${BASE_SHA}" != "0000000000000000000000000000000000000000" ]]; then
             node build/version-plan.mjs --from="${BASE_SHA}"
           else
@@ -159,6 +163,8 @@ jobs:
           node build/apply-version-plan.mjs version-plan.json
           affected="$(node -e 'const p=require("./version-plan.json"); process.stdout.write((p.affected||[]).join(","))')"
           echo "affected=${affected}" >> "$GITHUB_OUTPUT"
+          major="$(node -p 'Object.values(require("./version-plan.json").scripts).some(s => s.bump === "major")')"
+          echo "major=${major}" >> "$GITHUB_OUTPUT"
           if [[ -n "$affected" ]]; then
             echo "🧩 Affected userscripts: ${affected}" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -169,7 +175,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'patch' }}
+          BUMP: ${{ steps.version-plan.outputs.major == 'true' && 'major' || (github.event_name == 'workflow_dispatch' && inputs.bump || 'patch') }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -311,7 +317,7 @@ jobs:
           PREVIOUS_VERSION: ${{ steps.version.outputs.previous }}
           TAG: ${{ steps.version.outputs.tag }}
           IS_RESUME: ${{ steps.version.outputs.resume }}
-          BUMP_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'patch' }}
+          BUMP_TYPE: ${{ steps.version-plan.outputs.major == 'true' && 'major' || (github.event_name == 'workflow_dispatch' && inputs.bump || 'patch') }}
           SKIP_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_tests || 'false' }}
           TYPECHECK_STATUS: ${{ steps.manual-build.outputs.typecheck_status }}
           LOCK_SYNCED: ${{ steps.lockfile.outputs.synced }}
