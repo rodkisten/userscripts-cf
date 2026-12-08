@@ -47,7 +47,7 @@ export default defineConfig({
   publicDir: false,
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   plugins: [
-    ...(process.env.ROD_DOM_DIAGNOSTICS === "1" ? [domQueryDiagnosticsPlugin()] : []),
+    ...(process.env.ROD_DOM_DIAGNOSTICS !== "0" ? [domQueryDiagnosticsPlugin()] : []),
     ...(process.env.ROD_AST === "1" ? [rodAstPlugin({ strict: true })] : []),
     ...(process.env.ROD_STRIP_API_DOCS === "1" ? [stripLocalApiDocs()] : []),
     tailwindcss(),
