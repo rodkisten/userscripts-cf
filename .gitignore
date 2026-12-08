@@ -6,3 +6,5 @@ hosting/worker.mjs
 
 .gemini/
 gha-creds-*.json
+
+.cache/typecheck/

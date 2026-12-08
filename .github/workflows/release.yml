@@ -120,7 +120,7 @@ jobs:
           node-version: "24"
           package-manager: pnpm
           install: "false"
-          cache: "false"
+          cache: "true"
           script: ":"
 
       # The release workflow can recover from package.json updates merged without
@@ -149,8 +149,12 @@ jobs:
         id: version-plan
         env:
           BASE_SHA: ${{ github.event.before }}
+          RELEASED_VERSION: ${{ needs.detect.outputs.released_version }}
         run: |
           set -euo pipefail
+          if [[ -n "${RELEASED_VERSION:-}" ]] && git rev-parse --verify "refs/tags/v${RELEASED_VERSION}" >/dev/null 2>&1; then
+            BASE_SHA="v${RELEASED_VERSION}"
+          fi
           if [[ -n "${BASE_SHA:-}" && "${BASE_SHA}" != "0000000000000000000000000000000000000000" ]]; then
             node build/version-plan.mjs --from="${BASE_SHA}"
           else
@@ -159,6 +163,8 @@ jobs:
           node build/apply-version-plan.mjs version-plan.json
           affected="$(node -e 'const p=require("./version-plan.json"); process.stdout.write((p.affected||[]).join(","))')"
           echo "affected=${affected}" >> "$GITHUB_OUTPUT"
+          major="$(node -p 'Object.values(require("./version-plan.json").scripts).some(s => s.bump === "major")')"
+          echo "major=${major}" >> "$GITHUB_OUTPUT"
           if [[ -n "$affected" ]]; then
             echo "🧩 Affected userscripts: ${affected}" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -169,7 +175,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          BUMP: ${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'patch' }}
+          BUMP: ${{ steps.version-plan.outputs.major == 'true' && 'major' || (github.event_name == 'workflow_dispatch' && inputs.bump || 'patch') }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -200,35 +206,38 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: 🧪 Typecheck, Build & Test
+      - name: 🧪 Typecheck & architecture guards
         if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
         uses: rodkisten/github/console-run@main
         with:
-          command: pnpm test
+          command: node build/typecheck.mjs
+
+      - name: 🏗️ Build versioned bundles
+        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        uses: rodkisten/github/console-run@main
+        with:
+          command: node build/build.mjs
+
+      - name: 🧪 Runtime & lab tests
+        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        uses: rodkisten/github/console-run@main
+        with:
+          command: pnpm run test:checks
 
       - name: 🏗️ Build Userscripts (Tests & Typecheck Non-Blocking)
         id: manual-build
         if: github.event_name == 'workflow_dispatch' && inputs.skip_tests
         run: |
           set -euo pipefail
-          if pnpm run --if-present typecheck; then
+          if pnpm run typecheck; then
             echo "typecheck_status=passed" >> "$GITHUB_OUTPUT"
           else
             echo "typecheck_status=failed" >> "$GITHUB_OUTPUT"
             echo "::warning::⚠️ Typecheck errors detected, proceeding because skip_tests=true."
           fi
 
-          if ! pnpm run build; then
-            echo "::warning::⚠️ Default build script failed (possibly due to typecheck). Falling back to bundler-only build..."
-            if pnpm run --if-present build:scripts || pnpm run --if-present bundle; then
-              echo "build_fallback=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "::error::❌ Bundle build failed."
-              exit 1
-            fi
-          else
-            echo "build_fallback=false" >> "$GITHUB_OUTPUT"
-          fi
+          pnpm run build
+          echo "build_fallback=false" >> "$GITHUB_OUTPUT"
 
       - name: 🔍 Verify Installable Userscript Metadata
         run: |
@@ -259,6 +268,17 @@ jobs:
           git push origin HEAD:main
           SHA=$(git rev-parse HEAD)
           echo "commit_sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Save release bundles for Pages
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            dist/*.user.js
+            dist/*.meta.js
+            dist/manifest.json
+            dist/SHA256SUMS
+            dist/icons/*.svg
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: ⚙️ Prepare Cloudflare Worker Assets
         run: node build/hosting.mjs
@@ -311,7 +331,7 @@ jobs:
           PREVIOUS_VERSION: ${{ steps.version.outputs.previous }}
           TAG: ${{ steps.version.outputs.tag }}
           IS_RESUME: ${{ steps.version.outputs.resume }}
-          BUMP_TYPE: ${{ github.event_name == 'workflow_dispatch' && inputs.bump || 'patch' }}
+          BUMP_TYPE: ${{ steps.version-plan.outputs.major == 'true' && 'major' || (github.event_name == 'workflow_dispatch' && inputs.bump || 'patch') }}
           SKIP_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_tests || 'false' }}
           TYPECHECK_STATUS: ${{ steps.manual-build.outputs.typecheck_status }}
           LOCK_SYNCED: ${{ steps.lockfile.outputs.synced }}
@@ -348,7 +368,7 @@ jobs:
                 ? '🚫 **Cancelled (Superseded)**'
                 : '❌ **Failed**';
 
-            let qaStatusText = '✅ Executed (`pnpm test` + typecheck)';
+            let qaStatusText = '✅ Executed (typecheck, guards, build, runtime and lab tests)';
             if (skipTests) {
               qaStatusText = typecheckStatus === 'failed'
                 ? '⚡ Skipped tests (⚠️ typecheck warnings ignored)'
@@ -440,6 +460,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.sync.outputs.sha }}
+      deploy: ${{ steps.detect.outputs.deploy }}
+      reason: ${{ steps.detect.outputs.reason }}
     steps:
       - name: Authenticate Rod GitHub App
         id: app-token
@@ -475,32 +497,8 @@ jobs:
         id: sync
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAGES_DEPENDENCIES_PREPARED: '1'
         run: node scripts/playground-pages.mjs --mode=sync-lockfile
-
-  changes:
-    needs: dependencies
-    runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.detect.outputs.deploy }}
-      reason: ${{ steps.detect.outputs.reason }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ needs.dependencies.outputs.sha }}
-
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@rodkisten"
-
-      - name: Install dependencies for change detection
-        env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-        run: pnpm install --frozen-lockfile
 
       - name: Detect preview changes and explicit triggers
         id: detect
@@ -518,8 +516,8 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    needs: [dependencies, changes]
-    if: needs.changes.outputs.deploy == 'true'
+    needs: dependencies
+    if: needs.dependencies.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -552,7 +550,7 @@ jobs:
 
       - name: Restore compiled userscripts
         id: bundles
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             dist/*.user.js
@@ -560,7 +558,7 @@ jobs:
             dist/manifest.json
             dist/SHA256SUMS
             dist/icons/*.svg
-          key: pages-bundles-v2-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'distribution.config.js', 'vite.config.js', 'package.json', 'pnpm-lock.yaml', 'assets/**') }}
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: Build userscripts (cache miss)
         if: steps.bundles.outputs.cache-hit != 'true'
@@ -568,6 +566,18 @@ jobs:
 
       - name: Verify cached distribution before preview
         run: node scripts/playground-pages.mjs --mode=verify-dist
+
+      - name: Save verified production bundles before preview mutation
+        if: steps.bundles.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            dist/*.user.js
+            dist/*.meta.js
+            dist/manifest.json
+            dist/SHA256SUMS
+            dist/icons/*.svg
+          key: pages-bundles-v4-${{ hashFiles('src/**', 'build/**', '!build/hosting.mjs', '!build/design-system.mjs', '!build/preview-userscripts.mjs', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'userscripts.config.js', 'distribution.config.js', 'vite.config.js', 'public/**', 'package.json', 'pnpm-lock.yaml', 'userscripts.versions.json', 'tsconfig.json', 'tsconfig.react.json', 'assets/**') }}
 
       - name: Prepare isolated preview installers
         env:

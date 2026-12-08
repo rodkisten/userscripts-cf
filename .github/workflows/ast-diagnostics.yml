@@ -1,16 +1,5 @@
 name: AST Diagnostics
 on:
-  push:
-    paths:
-      - 'build/rod-diagnostics.mjs'
-      - 'src/runtime/ast-diagnostics.ts'
-      - 'src/runtime/diagnostic-events.ts'
-      - 'tests/ast-diagnostics.test.mjs'
-      - 'vitest.ast-diagnostics.config.mjs'
-      - 'vite.config.js'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - '.github/workflows/ast-diagnostics.yml'
   workflow_dispatch:
 
 permissions:

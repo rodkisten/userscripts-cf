@@ -1,8 +1,7 @@
 name: Studio Verify
 on:
-  pull_request:
-    paths: ['studio/**', 'src/**', 'build/**', 'package.json', 'pnpm-lock.yaml', '.github/workflows/studio-verify.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

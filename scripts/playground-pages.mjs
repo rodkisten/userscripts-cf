@@ -70,7 +70,7 @@ async function runSyncLockfile({ log, args }) {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
 
-  await log.step('Sincronizar pnpm lockfile', async (step) => {
+  if (process.env.PAGES_DEPENDENCIES_PREPARED !== '1') await log.step('Sincronizar pnpm lockfile', async (step) => {
     runOrThrow(
       'pnpm',
       ['install', '--lockfile-only', '--ignore-scripts', '--no-frozen-lockfile'],
