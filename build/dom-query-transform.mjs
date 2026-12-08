@@ -3,7 +3,7 @@ import ts from "typescript";
 const methods = new Set(["closest", "querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"]);
 
 /** Instrument global document calls without modifying DOM prototypes. */
-export function transformDomQueries(code, filename) {
+export function transformDomQueries(code, filename, metadata = {}) {
   const source = ts.createSourceFile(filename, code, ts.ScriptTarget.Latest, true);
   if (!/\b(?:querySelector|querySelectorAll|closest|getElementById|getElementsByClassName|getElementsByTagName|getElementsByName)\b/.test(code)) return null;
   if (/\b(?:__rodInvokeDomQuery|__rodReceiver)\b/.test(code)) return null;
@@ -21,9 +21,10 @@ export function transformDomQueries(code, filename) {
         const pos = source.getLineAndCharacterOfPosition(start);
         const scope = filename + ":" + (pos.line + 1) + ":" + (pos.character + 1);
         changed = true;
+        const source = JSON.stringify({ revision: metadata.revision, snippet: metadata.includeSource ? code.slice(start, node.end).slice(0, 1000) : undefined });
         const typeArgs = node.typeArguments?.length ? "<" + node.typeArguments.map((type) => type.getText(source)).join(", ") + ">" : "";
         const bind = "__rodInvokeDomQuery.bind(null, " + JSON.stringify(scope) + ", " + JSON.stringify(access.name.text) + ", __rodReceiver, __rodReceiver." + access.name.text + typeArgs + ")";
-        return "((__rodReceiver) => " + (optionalReceiver ? "__rodReceiver == null ? undefined : " : "") + bind + ")(" + render(access.expression) + ")" + (optionalReceiver ? "?.(" : "(") + render(arg) + ")";
+        return "((__rodReceiver) => " + (optionalReceiver ? "__rodReceiver == null ? undefined : " : "") + bind + ")(" + render(access.expression) + ")" + (optionalReceiver ? "?.(" : "(") + render(arg) + (source === "{}" ? "" : ", " + source) + ")";
       }
     }
     let cursor = start;
@@ -49,7 +50,7 @@ export function domQueryDiagnosticsPlugin() {
       const marker = "/src/userscripts/";
       const offset = filename.lastIndexOf(marker);
       if (offset < 0 || filename.includes("/node_modules/") || !/\.[jt]sx?$/.test(filename)) return null;
-      const result = transformDomQueries(code, filename.slice(offset + 1));
+      const result = transformDomQueries(code, filename.slice(offset + 1), { revision: /^[a-f0-9]{40}$/i.test(process.env.GITHUB_SHA ?? "") ? process.env.GITHUB_SHA : undefined, includeSource: process.env.ROD_DOM_SOURCE_PREVIEW === "1" });
       return result === null ? null : { code: result, map: null };
     },
   };
