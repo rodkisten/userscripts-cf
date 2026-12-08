@@ -20,6 +20,7 @@ const runtime = [
   "runtime-broto-extra",
 ];
 const compiler = [
+  "dom-query-transform",
   "rod-ast",
   "runtime-events-transform",
   "runtime-graph",
