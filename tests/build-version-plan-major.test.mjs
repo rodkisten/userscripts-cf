@@ -18,7 +18,7 @@ describe("release bundle impact", () => {
     expect(result.scripts.b).toMatchObject({ bump: "major", next: "5.0.0" });
   });
 
-  it.each(["pnpm-lock.yaml", "package.json", "userscripts.config.js", "distribution.config.js"])(
+  it.each(["pnpm-lock.yaml", "package.json", "userscripts.config.js", "distribution.config.js", "vite.config.js", "build/build.mjs", "build/bundle-runtime.mjs", "build/css-modules.mjs"])(
     "requires major for global input %s",
     (file) => {
       expect(Object.values(plan([file]).scripts).map(({ bump }) => bump)).toEqual(["major", "major"]);
