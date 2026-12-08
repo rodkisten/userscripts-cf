@@ -79,7 +79,7 @@ export function DomInspector() {
       {active && <div className="devtools-detail">
         <div className="devtools-detail-header"><strong>{labels[active.status]}</strong><small>×{active.occurrences}</small></div>
         <pre className="diagnostic-stack">{active.selector}</pre>
-        <SourceInspector key={active.scope} scope={active.scope} />
+        <SourceInspector key={active.scope} scope={active.scope} revision={active.revision} snippet={active.snippet} />
         <small className="devtools-muted">Operação · {active.method}</small>
         <IssueFrequency issue={active} />
         <small className="devtools-muted">Primeiro evento · {new Date(active.firstSeen).toLocaleTimeString()}</small>
