@@ -15,6 +15,8 @@ export function readDomIssue(raw: unknown): DomQueryDiagnostic | null {
     const item = JSON.parse(raw) as DomQueryDiagnostic;
     if (!item || typeof item.scope !== "string" || item.scope.length > 512 ||
         !item.scope.startsWith("src/userscripts/") ||
+        (item.revision !== undefined && (typeof item.revision !== "string" || !/^[a-f0-9]{40}$/i.test(item.revision))) ||
+        (item.snippet !== undefined && (typeof item.snippet !== "string" || item.snippet.length > 1000)) ||
         typeof item.selector !== "string" || item.selector.length > 2048 ||
         !["closest", "querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"].includes(item.method) ||
         !["missing", "invalid", "recovered"].includes(item.status) ||
