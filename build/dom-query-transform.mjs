@@ -13,15 +13,17 @@ export function transformDomQueries(code, filename) {
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       const access = node.expression;
       const arg = node.arguments[0];
-      if (!(node.flags & ts.NodeFlags.OptionalChain) && !node.questionDotToken && !access.questionDotToken &&
+      const optionalReceiver = Boolean(access.questionDotToken);
+      const standaloneOptional = optionalReceiver && !node.questionDotToken && !(access.expression.flags & ts.NodeFlags.OptionalChain) && !(node.parent.flags & ts.NodeFlags.OptionalChain);
+      if ((!(node.flags & ts.NodeFlags.OptionalChain) || standaloneOptional) && !node.questionDotToken &&
           methods.has(access.name.text) && node.arguments.length === 1 && arg && !ts.isSpreadElement(arg) &&
-          !node.typeArguments?.length && access.expression.kind !== ts.SyntaxKind.Super) {
+          access.expression.kind !== ts.SyntaxKind.Super) {
         const pos = source.getLineAndCharacterOfPosition(start);
         const scope = filename + ":" + (pos.line + 1) + ":" + (pos.character + 1);
         changed = true;
-        return "((__rodReceiver) => __rodInvokeDomQuery.bind(null, " + JSON.stringify(scope) + ", " +
-          JSON.stringify(access.name.text) + ", __rodReceiver, __rodReceiver." + access.name.text +
-          "))(" + render(access.expression) + ")(" + render(arg) + ")";
+        const typeArgs = node.typeArguments?.length ? "<" + node.typeArguments.map((type) => type.getText(source)).join(", ") + ">" : "";
+        const bind = "__rodInvokeDomQuery.bind(null, " + JSON.stringify(scope) + ", " + JSON.stringify(access.name.text) + ", __rodReceiver, __rodReceiver." + access.name.text + typeArgs + ")";
+        return "((__rodReceiver) => " + (optionalReceiver ? "__rodReceiver == null ? undefined : " : "") + bind + ")(" + render(access.expression) + ")" + (optionalReceiver ? "?.(" : "(") + render(arg) + ")";
       }
     }
     let cursor = start;
