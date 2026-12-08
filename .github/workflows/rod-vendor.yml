@@ -1,15 +1,6 @@
-name: RodVendor
+name: 🧩 US · Vendor Tools
+run-name: "🧪 US · Vendor Tools · ${{ github.ref_name }}"
 on:
-  push:
-    paths:
-      - 'build/vendor.mjs'
-      - 'build/bundle-runtime.mjs'
-      - 'build/build.mjs'
-      - 'tests/vendor.test.mjs'
-      - 'vitest.vendor.config.mjs'
-      - 'pnpm-lock.yaml'
-      - 'package.json'
-      - '.github/workflows/rod-vendor.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +10,7 @@ concurrency:
   cancel-in-progress: ${{ github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') }}
 jobs:
   vendor:
+    name: 🧪 Verify vendor tooling
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
