@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
 
 # Serialize release attempts so queued runs can recover after a failed publication.
 concurrency:
@@ -88,6 +89,8 @@ jobs:
     name: 📦 Build, Deploy & Publish
     needs: detect
     environment: production
+    env:
+      NODE_AUTH_TOKEN: ${{ github.token }}
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' || needs.detect.outputs.should_release == 'true') &&
@@ -124,6 +127,8 @@ jobs:
       # a matching lockfile. The version commit below persists the repaired lock.
       - name: 🔄 Synchronize Lockfile Before Clean Install
         id: lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
@@ -136,6 +141,8 @@ jobs:
           fi
 
       - name: 📦 Install Locked Dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: pnpm install --frozen-lockfile
 
       - name: 🧩 Calculate AST Version Plan
@@ -454,8 +461,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
 
       - name: Bootstrap dependencies for CI scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
           pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
           pnpm install --frozen-lockfile
@@ -483,8 +494,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
 
       - name: Install dependencies for change detection
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: pnpm install --frozen-lockfile
 
       - name: Detect preview changes and explicit triggers
@@ -500,6 +515,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      packages: read
       pages: write
       id-token: write
     needs: [dependencies, changes]
@@ -518,11 +534,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@rodkisten"
 
       - name: Start build timing
         run: echo "PAGES_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
         run: pnpm install --frozen-lockfile --prefer-offline
 
       - name: Verify React-only dependencies
