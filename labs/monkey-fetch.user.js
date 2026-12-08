@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         Network Inspector Pro (v7.0 - Full cURL & Fetch + Cookies/CSRF)
 // @namespace    http://tampermonkey.net/
-// @version      7.0
+// @version      7.1
 // @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com exportação completa de cURL e fetch() incluindo cookies e headers
 // @match        *://*/*
 // @run-at       document-start
 // @grant        none
+// @inject-into  page
+// @sandbox      raw
 // ==/UserScript==
 
 (function () {
@@ -748,7 +750,7 @@
       }
     }
   });
-  iframeObserver.observe(document.documentElement, { childList: true, subtree: true });
+  iframeObserver.observe(document, { childList: true, subtree: true });
 
   if (typeof PerformanceObserver !== 'undefined') {
     try {
@@ -768,14 +770,14 @@
                 addLog({
                   id: genId(),
                   kind: 'PERF',
-                  frame: 'sw/cache',
+                  frame: 'timing-only',
                   method: 'GET',
                   url: entry.name,
                   reqHeaders: {},
                   reqBody: null,
                   resHeaders: {},
-                  resBody: '[Sem acesso ao Response Body neste contexto (Service Worker / Cache)]',
-                  status: entry.responseStatus || 'SW/CACHE',
+                  resBody: '[Performance Timing não disponibiliza o corpo da resposta]',
+                  status: entry.responseStatus || 'UNKNOWN',
                   statusText: 'Performance Timing',
                   duration: Math.round(entry.duration),
                   timestamp: Date.now(),
@@ -853,9 +855,9 @@
       init.body = item.reqBody;
     }
     try {
-      await window.fetch(item.url, init);
+      const response = await window.fetch(item.url, init);
       if (btn) {
-        btn.textContent = 'Reenviado!';
+        btn.textContent = response.ok ? `HTTP ${response.status}` : `Falhou: HTTP ${response.status}`;
         setTimeout(() => (btn.textContent = 'Reenviar'), 1200);
       }
     } catch {
@@ -971,7 +973,8 @@
           <button class="ni-btn ni-btn-accent" id="ni-copy-curl">Copiar cURL</button>
           <button class="ni-btn ni-btn-accent" id="ni-copy-fetch">Copiar fetch()</button>
           <button class="ni-btn" id="ni-copy-req">Req/Query</button>
-          <button class="ni-btn" id="ni-copy-res">Response</button>
+          <button class="ni-btn" id="ni-copy-res" ${item.kind === "PERF" ? "disabled" : ""}>Response</button>
+          ${item.kind === "PERF" ? '<span class="ni-meta-tag">Captura parcial: headers e response indisponíveis; replay pode falhar.</span>' : ""}
         </div>
       </div>
       <div class="ni-detail-body">
