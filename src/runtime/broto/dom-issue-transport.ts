@@ -32,7 +32,7 @@ function dispatch(issue: DomQueryDiagnostic): void {
   document.dispatchEvent(new CustomEvent(DOM_ISSUE_EVENT, { detail: JSON.stringify(issue) }));
 }
 
-export function publishDomIssue(issue: DomQueryDiagnostic): void {
+export function publishDomIssue(issue: DomQueryDiagnostic, emit = true): void {
   if (typeof document === "undefined") return;
   try {
     const key = domIssueKey(issue);
@@ -48,6 +48,6 @@ export function publishDomIssue(issue: DomQueryDiagnostic): void {
       });
       listening = true;
     }
-    dispatch(issue);
+    if (emit) dispatch(issue);
   } catch { /* Best effort, local only. */ }
 }
