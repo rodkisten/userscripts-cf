@@ -17,6 +17,7 @@ export function diagnosticPrelude(target, version, scripts) {
   const diagnosticEvent = "rod-diagnostics:event";
   const MAX_HISTORY = 250;
   const MAX_PENDING_EVENTS = 512;
+  const MAX_HYDRATED_EVENTS = 1024;
   const MAX_SEEN_IDS = 1000;
   const REMOTE_ENDPOINT = "https://manage.migos.club/error/capture";
   const REMOTE_MIN_INTERVAL_MS = 15000;
@@ -535,7 +536,7 @@ export function diagnosticPrelude(target, version, scripts) {
     {
       try {
         if (!root.indexedDB) throw new Error("IndexedDB unavailable");
-        const request = root.indexedDB.open("rod-script-diagnostics", 2);
+        const request = root.indexedDB.open("rod-script-diagnostics", 3);
         request.onupgradeneeded = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains("snapshots")) {
@@ -544,6 +545,8 @@ export function diagnosticPrelude(target, version, scripts) {
           if (!db.objectStoreNames.contains("events")) {
             db.createObjectStore("events", { keyPath: "id" });
           }
+          const events = request.transaction.objectStore("events");
+          if (!events.indexNames.contains("timestamp")) events.createIndex("timestamp", "timestamp");
         };
         request.onsuccess = () => {
           database = request.result;
@@ -555,9 +558,15 @@ export function diagnosticPrelude(target, version, scripts) {
 
           try {
             const tx = database.transaction("events", "readonly");
-            const read = tx.objectStore("events").getAll();
+            const items = [];
+            const read = tx.objectStore("events").index("timestamp").openCursor(null, "prev");
             read.onsuccess = () => {
-              const items = read.result || [];
+              const cursor = read.result;
+              if (cursor && items.length < MAX_HYDRATED_EVENTS && cursor.value.timestamp > clearedAt) {
+                items.push(cursor.value);
+                cursor.continue();
+                return;
+              }
               if (!items.length) return;
               let mutated = false;
 
