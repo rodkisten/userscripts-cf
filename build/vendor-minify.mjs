@@ -5,6 +5,11 @@ import { createHash } from "node:crypto";
 const cache = new Map();
 const MAX_CACHE_BYTES = 32 * 1024 * 1024;
 let cacheBytes = 0;
+const metrics = { hits: 0, misses: 0, evictions: 0 };
+
+export function vendorCacheMetrics() {
+  return { ...metrics, entries: cache.size, bytes: cacheBytes };
+}
 
 // Match path segments, including pnpm's nested node_modules directories.
 export function isVendorModule(id) {
@@ -20,6 +25,7 @@ function trimCache() {
     const [key, entry] = cache.entries().next().value;
     cache.delete(key);
     cacheBytes -= entry.bytes;
+    metrics.evictions++;
   }
 }
 
@@ -32,10 +38,12 @@ export function vendorMinify() {
       const key = createHash("sha256").update(id).update("\\0").update(code).digest("hex");
       const hit = cache.get(key);
       if (hit) {
+        metrics.hits++;
         cache.delete(key);
         cache.set(key, hit);
         return hit.promise;
       }
+      metrics.misses++;
       const entry = { bytes: Buffer.byteLength(code), promise: null };
       entry.promise = (async () => {
         const result = await transform(id.split("?")[0], code, {
