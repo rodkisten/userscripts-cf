@@ -1,3 +1,4 @@
+import { NetworkPlayground } from "./network-playground";
 import { useRef, useState } from "react";
 import { emitRuntimeDiagnostic } from "../src/runtime/diagnostic-events";
 import { observeDomQuery } from "../src/runtime/broto/monkey";
@@ -59,5 +60,6 @@ export function DiagnosticsLab({ open }: { open: () => void }) {
     </div>
     <div ref={fixture} />
     <p role="status">{last}</p>
+    <NetworkPlayground />
   </section>;
 }
