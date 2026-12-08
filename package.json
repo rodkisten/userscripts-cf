@@ -32,7 +32,7 @@
     "publish:github": "node build/publish-github.mjs",
     "typecheck": "node build/typecheck.mjs",
     "lint": "node build/check-style.mjs",
-    "lint:fix": "node build/check-style.mjs --fix",
+    "lint:fix": "oxlint --fix",
     "check:rodx-style": "node build/check-rodx-style.mjs",
     "check:design-system": "node build/check-design-system-changes.mjs",
     "test:design-system": "pnpm run typecheck:react",
@@ -59,6 +59,7 @@
     "quality:baseline": "rod-standards . --full --write-baseline .rod-baseline.json",
     "quality:tighten": "rod-standards . --full --update-baseline .rod-baseline.json",
     "lint:ox": "rod-standards lint",
+    "fix:safe": "oxlint --fix && rod-standards format -c .oxfmtrc.json",
     "format:ox": "rod-standards format -c .oxfmtrc.json",
     "format:ox:check": "rod-standards format -c .oxfmtrc.json --check"
   },
