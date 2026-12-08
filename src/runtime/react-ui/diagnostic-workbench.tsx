@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { DomInspector } from "./dom-inspector.js";
 import { useMemo, useState, useRef } from "react";
 import { CodeEditor } from "@/runtime/react-ui/uai/code-editor.js";
 import { Button } from "@/runtime/react-ui/uai/button.js";
@@ -76,6 +77,7 @@ export function DiagnosticWorkbench({
             });
   return (
     <section className="devtools" aria-label="Central de erros">
+      <DomInspector />
       <div className="devtools-title">
         <strong>DevTools</strong>
         <small>{entries.length} ocorrências</small>
