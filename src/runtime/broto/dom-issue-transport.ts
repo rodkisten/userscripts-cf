@@ -4,6 +4,26 @@ export const DOM_ISSUE_EVENT = "rod-dock:dom-issue";
 export const DOM_ISSUE_REPLAY = "rod-dock:dom-issue-replay";
 const history = new Map<string, DomQueryDiagnostic>();
 let listening = false;
+const pending = new Set<string>();
+let scheduled = false;
+const BATCH_SIZE = 16;
+
+/** Yield to the host between bounded batches; always deliver the latest snapshot. */
+function scheduleFlush(): void {
+  if (scheduled || !pending.size) return;
+  scheduled = true;
+  setTimeout(() => {
+    scheduled = false;
+    let count = 0;
+    for (const key of pending) {
+      pending.delete(key);
+      const issue = history.get(key);
+      if (issue) { try { dispatch(issue); } catch { /* Best effort. */ } }
+      if (++count >= BATCH_SIZE) break;
+    }
+    scheduleFlush();
+  }, 0);
+}
 
 export function domIssueKey(issue: DomQueryDiagnostic): string {
   return JSON.stringify([issue.scope, issue.method, issue.selector]);
@@ -40,14 +60,15 @@ export function publishDomIssue(issue: DomQueryDiagnostic, emit = true): void {
     history.set(key, issue);
     if (history.size > 256) {
       const oldest = history.keys().next().value;
-      if (oldest !== undefined) history.delete(oldest);
+      if (oldest !== undefined) { history.delete(oldest); pending.delete(oldest); }
     }
     if (!listening) {
       document.addEventListener(DOM_ISSUE_REPLAY, () => {
-        for (const entry of history.values()) dispatch(entry);
+        for (const key of history.keys()) pending.add(key);
+        scheduleFlush();
       });
       listening = true;
     }
-    if (emit) dispatch(issue);
+    if (emit) { pending.add(key); scheduleFlush(); }
   } catch { /* Best effort, local only. */ }
 }
