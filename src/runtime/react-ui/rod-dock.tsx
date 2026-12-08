@@ -13,6 +13,7 @@ import {
   saveScriptRules,
   type ScriptRulesRecord,
 } from "@/core/script-manager.js";
+import { DOM_ISSUE_EVENT, readDomIssue } from "@/runtime/broto/dom-issue-transport.js";
 import { getDiagnostics } from "@/runtime/diagnostics.js";
 import { readRuntimeDiagnostic, type RuntimeDiagnosticDetail } from "@/runtime/diagnostic-events.js";
 
@@ -186,12 +187,15 @@ const css = `
   }
 
   .launcher[data-errors]::after {
-    content: "";
+    content: attr(data-errors);
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 7px;
-    height: 7px;
+    top: 1px;
+    left: 1px;
+    min-width: 14px;
+    height: 14px;
+    font-size: 9px;
+    line-height: 14px;
+    color: white;
     border-radius: 50%;
     background: #ef4444;
     box-shadow: 0 0 0 2px var(--rd-bg-panel);
@@ -842,18 +846,24 @@ export function installRodDock({
   launcher.style.top = `${initialTop}%`;
 
   shadow.append(style, mountPoint, portalPoint, launcher);
-  let unread = (getDiagnostics()?.history ?? []).length > 0;
+  let unread = (getDiagnostics()?.history ?? []).length;
   const refreshErrorDot = () => {
-    launcher.toggleAttribute("data-errors", unread);
-    launcher.setAttribute("aria-label", unread ? "Abrir Rod Dock: erros não lidos" : "Abrir Rod Dock");
+    if (unread) launcher.setAttribute("data-errors", unread > 99 ? "99+" : String(unread));
+    else launcher.removeAttribute("data-errors");
+    launcher.setAttribute("aria-label", unread ? `Abrir Rod Dock: ${unread} diagnósticos não lidos` : "Abrir Rod Dock");
   };
   const onDiagnostic = (event: Event) => {
     const kind = (event as CustomEvent<{ kind?: string }>).detail?.kind;
     if (kind === "error" || kind === "warning") {
-      unread = true;
+      unread++;
       refreshErrorDot();
     }
   };
+  const onDomIssue = (event: Event) => {
+    const issue = readDomIssue((event as CustomEvent).detail);
+    if (issue && issue.status !== "recovered" && !launcher.hidden) { unread++; refreshErrorDot(); }
+  };
+  document.addEventListener(DOM_ISSUE_EVENT, onDomIssue);
   document.addEventListener("rod-diagnostics:event", onDiagnostic);
   refreshErrorDot();
 
@@ -979,7 +989,7 @@ export function installRodDock({
     isOpen = next;
     launcher.hidden = next;
     if (next) {
-      unread = false;
+      unread = 0;
       refreshErrorDot();
       launcher.classList.remove("launcher--scrolling");
     }
@@ -1058,6 +1068,7 @@ export function installRodDock({
       window.clearTimeout(scrollFadeTimer);
     }
     window.removeEventListener("scroll", onPageScroll, { capture: true });
+    document.removeEventListener(DOM_ISSUE_EVENT, onDomIssue);
     document.removeEventListener("rod-diagnostics:event", onDiagnostic);
     document.removeEventListener("rod-dock:registry", onRegistration);
     document.removeEventListener("rod-dock:menu", onMenu);
