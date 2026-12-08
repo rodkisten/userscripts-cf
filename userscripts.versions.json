@@ -16,9 +16,6 @@
     "instagram-saved": {
       "version": "9.0.0"
     },
-    "rodx-studio": {
-      "version": "9.0.0"
-    },
     "gonewild": {
       "version": "9.0.0"
     },
@@ -35,6 +32,9 @@
     },
     "page-repl": {
       "version": "8.0.0"
+    },
+    "rodx-studio": {
+      "version": "9.0.0"
     }
   }
 }
