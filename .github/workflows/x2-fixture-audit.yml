@@ -1,11 +1,7 @@
 name: "X2 fixture DOM audit (temporary)"
 on:
-  push:
-    branches: [fix/x2-fixture-driven-layout]
-    paths:
-      - build/x2-fixture-map.mjs
-      - .github/workflows/x2-fixture-audit.yml
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
