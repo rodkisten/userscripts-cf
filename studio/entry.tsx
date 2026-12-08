@@ -2,7 +2,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { installRodDock } from "../src/runtime/react-ui/rod-dock";
-import { observeDomQuery } from "../src/runtime/broto/monkey";
+import { DiagnosticsLab } from "./diagnostics-lab";
 import type { ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import RodCodeWorkspace from "./inspector/index";
@@ -589,20 +589,13 @@ function StudioWithDock() {
     dock.current = instance;
     return () => { instance.dispose(); dock.current = null; };
   }, []);
-  function sample() {
-    const scope = "src/userscripts/studio-playground/demo.ts:1:1";
-    observeDomQuery(scope, "querySelector", "#studio-playground-missing", () => document.querySelector("#studio-playground-missing"));
-    try {
-      observeDomQuery(scope, "querySelector", "[", () => document.querySelector("["));
-    } catch { /* Expected invalid selector for the playground. */ }
-    dock.current?.open();
-  }
   return <>
     <Studio />
     <div className="studio-toolbar" style={{position:"fixed", bottom:16, left:16, zIndex:20}}>
       <button type="button" onClick={() => dock.current?.open()}>Rod Dock</button>
-      <button type="button" onClick={sample}>Testar diagnósticos</button>
+      
     </div>
+    <DiagnosticsLab open={() => dock.current?.open()} />
     {portal && createPortal(portal.component, portal.container)}
   </>;
 }
