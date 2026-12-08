@@ -280,6 +280,34 @@ export function diagnosticPrelude(target, version, scripts) {
       localSaveTimer = root.setTimeout(flushLocalSave, PERSIST_DELAY_MS);
     };
 
+    // Retain seven days of durable events; prune in small background transactions.
+    const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+    let pruneTimer;
+    const schedulePrune = (delay = 60000) => {
+      if (!database || pruneTimer !== undefined) return;
+      pruneTimer = root.setTimeout(() => {
+        pruneTimer = undefined;
+        if (!database) return;
+        try {
+          const tx = database.transaction("events", "readwrite");
+          const request = tx.objectStore("events").index("timestamp").openCursor();
+          const cutoff = Date.now() - RETENTION_MS;
+          let removed = 0;
+          request.onsuccess = () => {
+            const cursor = request.result;
+            if (!cursor || cursor.key >= cutoff || removed >= 128) return;
+            cursor.delete();
+            removed++;
+            cursor.continue();
+          };
+          tx.oncomplete = () => schedulePrune(removed >= 128 ? 1000 : 60000);
+          tx.onabort = () => schedulePrune();
+        } catch {
+          schedulePrune();
+        }
+      }, delay);
+    };
+
     let durableTimer;
     let durableActive = false;
     const scheduleDurable = () => {
@@ -555,6 +583,7 @@ export function diagnosticPrelude(target, version, scripts) {
             database = null;
           };
           flushDurable();
+          schedulePrune();
 
           try {
             const tx = database.transaction("events", "readonly");
