@@ -10,6 +10,8 @@ export interface DomQueryDiagnostic {
   readonly timestamp: number;
 }
 
+import { publishDomIssue } from "./dom-issue-transport.js";
+
 type Listener = (event: DomQueryDiagnostic) => void;
 const listeners = new Set<Listener>();
 const journal = new Map<string, DomQueryDiagnostic>();
@@ -51,6 +53,7 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
   recent = recent.filter((time) => timestamp - time < 1000);
   if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) return;
   lastEmitted.set(key, timestamp);
+  publishDomIssue(event);
   recent.push(timestamp);
   for (const listener of [...listeners]) {
     try { listener(event); } catch { /* Diagnostics cannot change query behavior. */ }
