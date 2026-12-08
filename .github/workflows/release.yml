@@ -492,6 +492,7 @@ jobs:
         id: sync
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAGES_DEPENDENCIES_PREPARED: '1'
         run: node scripts/playground-pages.mjs --mode=sync-lockfile
 
   changes:
