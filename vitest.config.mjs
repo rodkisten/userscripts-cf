@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 import scripts from "./build/userscript-manifests.mjs";
 
 const runtime = [
+  "runtime-dom-query-diagnostics",
   "react-runtime-context",
   "runtime-cleanup-scope",
   "runtime-clipboard",
