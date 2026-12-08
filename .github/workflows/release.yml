@@ -448,6 +448,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.sync.outputs.sha }}
+      deploy: ${{ steps.detect.outputs.deploy }}
+      reason: ${{ steps.detect.outputs.reason }}
     steps:
       - name: Authenticate Rod GitHub App
         id: app-token
@@ -486,31 +488,6 @@ jobs:
           PAGES_DEPENDENCIES_PREPARED: '1'
         run: node scripts/playground-pages.mjs --mode=sync-lockfile
 
-  changes:
-    needs: dependencies
-    runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.detect.outputs.deploy }}
-      reason: ${{ steps.detect.outputs.reason }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          ref: ${{ needs.dependencies.outputs.sha }}
-
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@rodkisten"
-
-      - name: Install dependencies for change detection
-        env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-        run: pnpm install --frozen-lockfile
-
       - name: Detect preview changes and explicit triggers
         id: detect
         env:
@@ -527,8 +504,8 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    needs: [dependencies, changes]
-    if: needs.changes.outputs.deploy == 'true'
+    needs: dependencies
+    if: needs.dependencies.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
