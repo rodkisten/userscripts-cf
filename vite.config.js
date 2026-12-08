@@ -33,6 +33,7 @@ import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { runtimeHelpers } from "./build/runtime-helpers.mjs";
 import { rodDiagnosticsPlugin } from "./build/rod-diagnostics.mjs";
+import { domQueryDiagnosticsPlugin } from "./build/dom-query-transform.mjs";
 import { rodAstPlugin } from "./build/rod-ast.mjs";
 import { inlineCSSModules } from "./build/css-modules.mjs";
 import { inlineSVG } from "./build/svg.mjs";
@@ -46,6 +47,7 @@ export default defineConfig({
   publicDir: false,
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   plugins: [
+    ...(process.env.ROD_DOM_DIAGNOSTICS === "1" ? [domQueryDiagnosticsPlugin()] : []),
     ...(process.env.ROD_AST === "1" ? [rodAstPlugin({ strict: true })] : []),
     ...(process.env.ROD_STRIP_API_DOCS === "1" ? [stripLocalApiDocs()] : []),
     tailwindcss(),
