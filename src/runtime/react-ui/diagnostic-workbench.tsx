@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { ObjectInspector } from "./src/ObjectInspector";
+import { StackFrameInspector } from "./stack-frame-inspector.js";
 import { NetworkInspector } from "./network-inspector.js";
 import { DomInspector } from "./dom-inspector.js";
 import { useMemo, useState, useRef } from "react";
@@ -259,6 +260,7 @@ export function DiagnosticWorkbench({
               </Button>
             ))}
           </div>
+          {tab === "stack" && active.stack && <StackFrameInspector key={active.id} stack={safeDiagnosticText(active.stack)} />}
           {structured && <div className="devtools-filters">
             <Button size="sm" variant={detailMode === "tree" ? "default" : "outline"} onClick={() => setDetailMode("tree")}>Objeto</Button>
             <Button size="sm" variant={detailMode === "text" ? "default" : "outline"} onClick={() => setDetailMode("text")}>JSON</Button>
