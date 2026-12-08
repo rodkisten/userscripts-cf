@@ -59,7 +59,7 @@ jobs:
           script: |
             const body = context.payload.comment.body;
             const runSync = body.includes('- [x] 🔄 **Sincronizar Branch**');
-            const runPrettier = body.includes('- [x] 🎨 **Rodar Prettier**');
+            const runPrettier = body.includes('- [x] 🎨 **Rodar Oxfmt**');
             const runLockfile = body.includes('- [x] 📦 **Atualizar Lockfile**');
 
             if (!runSync && !runPrettier && !runLockfile) {
@@ -235,5 +235,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               comment_id: comment.id,
-              body: comment.body.replace('- [x] 🎨 **Rodar Prettier**', '- [ ] 🎨 **Rodar Prettier**'),
+              body: comment.body.replace('- [x] 🎨 **Rodar Oxfmt**', '- [ ] 🎨 **Rodar Oxfmt**'),
             });
