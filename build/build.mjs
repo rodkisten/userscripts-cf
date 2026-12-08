@@ -38,6 +38,7 @@ import { installSandbox } from "./contexts.js";
 import { bundleRuntime } from "./bundle-runtime.mjs";
 import { dockWorld } from "./dock-world.mjs";
 import { createVendorPlan, publishVendors } from "./vendor.mjs";
+import { vendorCacheMetrics } from "./vendor-minify.mjs";
 import { diagnosticPrelude } from "./diagnostics.mjs";
 import { analyzeRuntimeGraph } from "./runtime-graph.mjs";
 import { packageIcon } from "./package-icons.mjs";
@@ -909,10 +910,14 @@ if (!isMerge) {
 
     timings.sort((a, b) => b.ms - a.ms);
     const wallMs = Math.round(performance.now() - startedAt);
+    const vendorCache = vendorCacheMetrics();
+    const requests = vendorCache.hits + vendorCache.misses;
+    const hitRate = requests ? vendorCache.hits / requests : 0;
+    reportTable(log, "Vendor transform cache", [{ ...vendorCache, hitRate: (hitRate * 100).toFixed(1) + "%" }]);
     reportTable(log, "Build duration by target", timings);
     await fs.writeFile(
       path.join(out, "build-timings.json"),
-      JSON.stringify({ concurrency, wallMs, targets: timings }, null, 2) + "\n",
+      JSON.stringify({ concurrency, wallMs, targets: timings, vendorCache: { ...vendorCache, hitRate } }, null, 2) + "\n",
     );
     if (process.env.GITHUB_STEP_SUMMARY) {
       await fs.appendFile(
@@ -920,6 +925,8 @@ if (!isMerge) {
         [
           "\n### Bundle build timings",
           `Wall time: ${wallMs} ms · concurrency: ${concurrency}`,
+          "",
+          `Vendor cache: ${vendorCache.hits}/${requests} hits · ${(hitRate * 100).toFixed(1)}% · ${vendorCache.evictions} evictions`,
           "",
           "| Target | Duration (ms) |",
           "|---|---:|",
