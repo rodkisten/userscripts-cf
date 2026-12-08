@@ -2,28 +2,28 @@
   "schemaVersion": 1,
   "scripts": {
     "x2": {
-      "version": "0.1.1"
+      "version": "1.0.0"
     },
     "inspektor": {
-      "version": "8.0.8"
+      "version": "9.0.0"
     },
     "rod-dock": {
-      "version": "8.0.1"
+      "version": "9.0.0"
     },
     "github": {
-      "version": "8.0.6"
+      "version": "9.0.0"
     },
     "instagram-saved": {
-      "version": "8.0.5"
+      "version": "9.0.0"
     },
     "rodx-studio": {
-      "version": "8.0.7"
+      "version": "9.0.0"
     },
     "gonewild": {
-      "version": "8.0.1"
+      "version": "9.0.0"
     },
     "source-code": {
-      "version": "8.0.1"
+      "version": "9.0.0"
     }
   },
   "disabledScripts": {
