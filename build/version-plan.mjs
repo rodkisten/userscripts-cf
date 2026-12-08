@@ -30,7 +30,7 @@ export function createVersionPlan({
   const normalizedChanges = normalizeFiles(changedFiles);
   const sourceChanges = normalizedChanges.filter((file) => !/^(?:docs|dist|\.github)\//.test(file));
   const allForProjectChange = sourceChanges.some((file) =>
-    /^(?:userscripts\.config\.js|distribution\.config\.js|package\.json|package-lock\.json)$/.test(file),
+    /^(?:userscripts\.config\.js|distribution\.config\.js|package\.json|package-lock\.json|pnpm-lock\.yaml)$/.test(file),
   );
   const scripts = {};
   for (const definition of defs) {
@@ -50,6 +50,13 @@ export function createVersionPlan({
       changedFiles: directChanges,
       modules: graphFiles.size,
     };
+  }
+  const affected = Object.values(scripts).filter(({ bump }) => bump);
+  if (affected.length > 0 && affected.length === defs.length) {
+    for (const script of affected) {
+      script.bump = "major";
+      script.next = bumpVersion(script.current, "major");
+    }
   }
   return {
     schemaVersion: 1,
