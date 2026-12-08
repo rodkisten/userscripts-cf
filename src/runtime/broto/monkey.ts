@@ -51,7 +51,8 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
 }
 
 /** Executes an explicitly instrumented query and returns its original result. */
-export function observeDomQuery<T>(scope: string, method: DomQueryMethod, selector: string, query: () => T): T {
+export function observeDomQuery<T>(scope: string, method: DomQueryMethod, selector: unknown, query: () => T): T {
+  if (typeof selector !== "string") return query();
   let result: T;
   try {
     result = query();
@@ -64,4 +65,20 @@ export function observeDomQuery<T>(scope: string, method: DomQueryMethod, select
   const empty = result == null || (typeof result === "object" && "length" in result && result.length === 0);
   report(scope, method, selector, empty ? "missing" : "recovered");
   return result;
+}
+
+/** Calls the original method with its receiver, reporting only native DOM targets. */
+export function invokeDomQuery<T>(
+  scope: string,
+  method: DomQueryMethod,
+  receiver: unknown,
+  original: (selector: string) => T,
+  selector: string,
+): T {
+  const query = () => Reflect.apply(original, receiver, [selector]) as T;
+  const nativeTarget =
+    (typeof Document !== "undefined" && receiver instanceof Document) ||
+    (typeof Element !== "undefined" && receiver instanceof Element) ||
+    (typeof ShadowRoot !== "undefined" && receiver instanceof ShadowRoot);
+  return nativeTarget ? observeDomQuery(scope, method, selector, query) : query();
 }
