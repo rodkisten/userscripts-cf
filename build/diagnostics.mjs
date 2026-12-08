@@ -49,7 +49,9 @@ export function diagnosticPrelude(target, version, scripts) {
     let hydrated = false;
 
     // Keep a bounded, document-lifetime journal for inspectors that mount later.
-    const runtimeJournal = [];
+    const runtimeJournal = new Array(400);
+    let journalCursor = 0;
+    let journalSize = 0;
     root.document.addEventListener(diagnosticEvent, (event) => {
       try {
         const detail = event.detail;
@@ -61,15 +63,19 @@ export function diagnosticPrelude(target, version, scripts) {
           return;
         const serialized = JSON.stringify(detail);
         if (serialized.length > 24000) return;
-        runtimeJournal.push(serialized);
-        if (runtimeJournal.length > 400) runtimeJournal.shift();
+        runtimeJournal[journalCursor] = serialized;
+        journalCursor = (journalCursor + 1) % runtimeJournal.length;
+        journalSize = Math.min(journalSize + 1, runtimeJournal.length);
       } catch {}
     });
     root.document.addEventListener("rod-diagnostics:replay-request", () => {
       try {
+        const records = new Array(journalSize);
+        const start = (journalCursor - journalSize + runtimeJournal.length) % runtimeJournal.length;
+        for (let i = 0; i < journalSize; i++) records[i] = runtimeJournal[(start + i) % runtimeJournal.length];
         root.document.dispatchEvent(
           new CustomEvent("rod-diagnostics:replay", {
-            detail: JSON.stringify(runtimeJournal),
+            detail: JSON.stringify(records),
           }),
         );
       } catch {}
@@ -77,10 +83,6 @@ export function diagnosticPrelude(target, version, scripts) {
 
     // Índice O(1) sincronizado com state.history para evitar .find() lineares
     const historyIndex = new Map();
-    for (let i = 0; i < state.history.length; i++) {
-      const rec = state.history[i];
-      if (rec?.fingerprint) historyIndex.set(rec.fingerprint, rec);
-    }
 
     const trimAndSortHistory = () => {
       state.history.sort((a, b) => (a.lastSeen < b.lastSeen ? 1 : a.lastSeen > b.lastSeen ? -1 : 0));
