@@ -30,6 +30,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
   actions: write
   pull-requests: write
   issues: write
@@ -294,30 +295,24 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: 📦 ━━ Setup pnpm ━━
-        uses: pnpm/action-setup@v4
-
-      - name: 🟢 ━━ Setup Node.js 24 ━━
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: 📦 ━━ Install cleanup dependencies ━━
-        run: pnpm install --frozen-lockfile
-
       - name: Remove closed PR preview from Cloudflare
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PREVIEW_UPLOAD_TOKEN: ${{ secrets.PREVIEW_UPLOAD_TOKEN }}
-        run: node scripts/cloudflare-pr-preview.mjs --mode=cleanup
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .state)"
+          if [[ "$state" != closed ]]; then
+            echo "PR reopened; skipping cleanup."
+            exit 0
+          fi
+          : "${PREVIEW_UPLOAD_TOKEN:?Missing preview upload token}"
+          curl --fail-with-body --silent --show-error --retry 3 \
+            -X DELETE -H "Authorization: Bearer $PREVIEW_UPLOAD_TOKEN" \
+            "https://userscripts.preview.migos.club/_publish/$PR_NUMBER"
+          echo "Removed preview for PR #$PR_NUMBER" >> "$GITHUB_STEP_SUMMARY"
 
   audits:
     name: "🔎 Audit · ${{ matrix.block }}"
