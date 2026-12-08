@@ -1,0 +1,49 @@
+import type { DomQueryDiagnostic } from "./monkey.js";
+
+export const DOM_ISSUE_EVENT = "rod-dock:dom-issue";
+export const DOM_ISSUE_REPLAY = "rod-dock:dom-issue-replay";
+const history = new Map<string, DomQueryDiagnostic>();
+let listening = false;
+
+export function domIssueKey(issue: DomQueryDiagnostic): string {
+  return JSON.stringify([issue.scope, issue.method, issue.selector]);
+}
+
+export function readDomIssue(raw: unknown): DomQueryDiagnostic | null {
+  if (typeof raw !== "string" || raw.length > 16000) return null;
+  try {
+    const item = JSON.parse(raw) as DomQueryDiagnostic;
+    if (!item || typeof item.scope !== "string" || item.scope.length > 512 ||
+        !item.scope.startsWith("src/userscripts/") ||
+        typeof item.selector !== "string" || item.selector.length > 2048 ||
+        !["closest", "querySelector", "querySelectorAll", "getElementById", "getElementsByClassName", "getElementsByTagName", "getElementsByName"].includes(item.method) ||
+        !["missing", "invalid", "recovered"].includes(item.status) ||
+        !Number.isSafeInteger(item.occurrences) || item.occurrences < 0 ||
+        !Number.isFinite(item.timestamp)) return null;
+    return item;
+  } catch { return null; }
+}
+
+function dispatch(issue: DomQueryDiagnostic): void {
+  document.dispatchEvent(new CustomEvent(DOM_ISSUE_EVENT, { detail: JSON.stringify(issue) }));
+}
+
+export function publishDomIssue(issue: DomQueryDiagnostic): void {
+  if (typeof document === "undefined") return;
+  try {
+    const key = domIssueKey(issue);
+    history.delete(key);
+    history.set(key, issue);
+    if (history.size > 256) {
+      const oldest = history.keys().next().value;
+      if (oldest !== undefined) history.delete(oldest);
+    }
+    if (!listening) {
+      document.addEventListener(DOM_ISSUE_REPLAY, () => {
+        for (const entry of history.values()) dispatch(entry);
+      });
+      listening = true;
+    }
+    dispatch(issue);
+  } catch { /* Best effort, local only. */ }
+}
