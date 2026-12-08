@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Network Inspector Pro (v7.0 - Full cURL & Fetch + Cookies/CSRF)
 // @namespace    http://tampermonkey.net/
-// @version      7.1
+// @version      7.2
 // @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com exportação completa de cURL e fetch() incluindo cookies e headers
 // @match        *://*/*
 // @run-at       document-start
@@ -25,6 +25,13 @@
   let filterType = 'ALL';
   let hookStatus = 'Inicializando...';
 
+  let shadowRoot = null;
+  let badgeEl = null;
+  let panelEl = null;
+  let listContainer = null;
+  let detailContainer = null;
+  const injectionMs = Math.round(performance.now());
+  const injectionState = document.readyState;
   const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ============================================================================
@@ -424,7 +431,7 @@
     win.__netHookInstalled = true;
     let patchedCount = 0;
 
-    installWorkerHook(win);
+    // Install the primary transport hooks before optional worker instrumentation.
 
     // FETCH
     if (typeof win.fetch === 'function') {
@@ -719,8 +726,9 @@
       patchedCount++;
     }
 
+    try { installWorkerHook(win); } catch (error) { console.warn('[NetInspector] Worker hook unavailable', error); }
     if (label === 'main') {
-      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount})` : 'FALHOU';
+      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount}) · ${injectionMs}ms · ${injectionState}` : 'FALHOU';
     }
     return true;
   }
@@ -794,11 +802,7 @@
   // ============================================================================
   // 7. INTERFACE FLUTUANTE (v7.0 - cURL + fetch() COM COOKIES & HEADERS)
   // ============================================================================
-  let shadowRoot = null;
-  let badgeEl = null;
-  let panelEl = null;
-  let listContainer = null;
-  let detailContainer = null;
+
 
   function formatPretty(str) {
     if (!str) return '';
@@ -1244,7 +1248,7 @@
 
       <div class="ni-panel" id="ni-panel">
         <div class="ni-toolbar">
-          <span class="ni-title">📡 NetInspector v7</span>
+          <span class="ni-title">📡 NetInspector v7.2</span>
           <span class="ni-hook-status" id="ni-hook-status">${escapeHtml(hookStatus)}</span>
           <input type="text" class="ni-input" id="ni-search" value="graphql" placeholder="Filtrar operação, URL ou body..." />
           <select class="ni-select" id="ni-type">
@@ -1359,16 +1363,16 @@
     renderList();
   }
 
-  if (document.body || document.documentElement) mountUI();
+  if (document.body) mountUI();
   window.addEventListener('DOMContentLoaded', () => {
     mountUI();
     patchAllIframes();
   });
 
   const bodyObserver = new MutationObserver(() => {
-    if (!document.getElementById('__ni-host') && (document.body || document.documentElement)) {
+    if (!document.getElementById('__ni-host') && document.body) {
       mountUI();
     }
   });
-  bodyObserver.observe(document.documentElement, { childList: true });
+  bodyObserver.observe(document, { childList: true, subtree: true });
 })();
