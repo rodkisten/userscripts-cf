@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useEffect, useMemo, useState } from "react";
+import { SourceInspector } from "./source-inspector.js";
 import { SelectorPlayground } from "./selector-playground.js";
 import { Button } from "./uai/button.js";
 import { DOM_ISSUE_EVENT, DOM_ISSUE_REPLAY, domIssueKey, readDomIssue } from "../broto/dom-issue-transport.js";
@@ -78,7 +79,7 @@ export function DomInspector() {
       {active && <div className="devtools-detail">
         <div className="devtools-detail-header"><strong>{labels[active.status]}</strong><small>×{active.occurrences}</small></div>
         <pre className="diagnostic-stack">{active.selector}</pre>
-        <small className="devtools-muted">Origem</small><code style={{overflowWrap:"anywhere"}}>{active.scope}</code>
+        <SourceInspector key={active.scope} scope={active.scope} />
         <small className="devtools-muted">Operação · {active.method}</small>
         <IssueFrequency issue={active} />
         <small className="devtools-muted">Primeiro evento · {new Date(active.firstSeen).toLocaleTimeString()}</small>
