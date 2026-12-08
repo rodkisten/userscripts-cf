@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Network Inspector Pro (Safari CSP-Free + Iframe Hook)
 // @namespace    http://tampermonkey.net/
-// @version      4.0
+// @version      4.1
 // @description  Intercepta fetch, XHR, sendBeacon e WebSocket direto no contexto da página e em iframes
 // @match        *://*/*
 // @run-at       document-start
@@ -18,7 +18,7 @@
   const logs = [];
   let selectedLogId = null;
   let isPanelOpen = false;
-  let filterText = '';
+  let filterText = 'graphql';
   let filterType = 'ALL';
   let hookStatus = 'Inicializando...';
 
@@ -742,7 +742,7 @@
           cursor: pointer;
         }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
-        .ni-body { display: flex; flex: 1; overflow: hidden; }
+        .ni-body { display: flex; flex: 1; overflow: auto; }
         .ni-list { width: 45%; border-right: 1px solid #334155; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         .ni-detail { width: 55%; display: flex; flex-direction: column; overflow: hidden; background: #0b1120; }
         @media (max-width: 680px) {
@@ -778,10 +778,10 @@
         .ni-detail-header { padding: 8px 10px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; flex-direction: column; gap: 6px; }
         .ni-detail-url { word-break: break-all; font-weight: 600; color: #93c5fd; font-size: 11px; }
         .ni-detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .ni-detail-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px; }
+        .ni-detail-body { flex: 1; overflow-y: scroll; -webkit-overflow-scrolling: touch; padding: 8px 10px; }
         details { margin-bottom: 8px; border: 1px solid #1e293b; border-radius: 6px; background: #0f172a; }
-        summary { padding: 6px 8px; cursor: pointer; font-weight: 600; color: #cbd5e1; background: #1e293b88; }
-        pre { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font-size: 11px; color: #a7f3d0; max-height: 240px; overflow-y: auto; }
+        summary { padding: 6px 8px; cursor: pointer; font-weight: 600; color: #cbd5e1; background: #1e293b88; overflow: auto; }
+        pre { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font-size: 11px; color: #a7f3d0; max-height: 240px; overflow-y: scroll; }
       </style>
 
       <div class="ni-fab" id="ni-fab">
