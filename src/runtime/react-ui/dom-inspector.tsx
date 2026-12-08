@@ -27,6 +27,19 @@ function useIssues() {
   return issues;
 }
 
+function IssueFrequency({ issue }: { issue: DomQueryDiagnostic }) {
+  const end = Math.floor(issue.timestamp / 60000);
+  const values = Array.from({ length: 30 }, (_, index) =>
+    issue.buckets.find(bucket => bucket.minute === end - 29 + index)?.count ?? 0);
+  const peak = Math.max(1, ...values);
+  return <div aria-label="Ocorrências nos 30 minutos até o último evento">
+    <svg viewBox="0 0 150 32" width="100%" height="32" role="img" aria-label="Frequência por minuto">
+      {values.map((count, index) => <rect key={index} x={index * 5} y={32 - Math.max(1, count / peak * 30)} width="3" height={Math.max(1, count / peak * 30)} rx="1" fill="currentColor" opacity={count ? 0.85 : 0.12}><title>{count} ocorrências</title></rect>)}
+    </svg>
+    <small className="devtools-muted">30 min · pico {peak === 1 && !values.some(Boolean) ? 0 : peak}/min</small>
+  </div>;
+}
+
 export function DomInspector() {
   const issues = useIssues();
   const [filter, setFilter] = useState<Filter>("all");
@@ -66,6 +79,8 @@ export function DomInspector() {
         <pre className="diagnostic-stack">{active.selector}</pre>
         <small className="devtools-muted">Origem</small><code style={{overflowWrap:"anywhere"}}>{active.scope}</code>
         <small className="devtools-muted">Operação · {active.method}</small>
+        <IssueFrequency issue={active} />
+        <small className="devtools-muted">Primeiro evento · {new Date(active.firstSeen).toLocaleTimeString()}</small>
         <small className="devtools-muted">Último evento · {new Date(active.timestamp).toLocaleTimeString()}</small>
         <div className="devtools-filters">
           <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(active.selector).then(() => setCopyStatus("Copiado"), () => setCopyStatus("Falha ao copiar")); }}>Copiar seletor</Button>
