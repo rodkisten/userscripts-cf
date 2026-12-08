@@ -239,9 +239,8 @@ jobs:
           pnpm run build
           echo "build_fallback=false" >> "$GITHUB_OUTPUT"
 
-      - name: 🔍 Verify Installable Userscript Metadata
-        run: |
-          node --input-type=module -e 'import fs from "node:fs"; const manifest=JSON.parse(fs.readFileSync("dist/manifest.json","utf8")); if(!manifest.scripts.length) throw Error("No scripts built"); for(const script of manifest.scripts) {const source=fs.readFileSync(`dist/${script.file}`,"utf8"); if(!source.startsWith("// ==UserScript==")) throw Error(`Missing metadata: ${script.file}`)}'
+      - name: 🔍 Verify distribution metadata & hashes
+        run: node build/verify-distribution.mjs
 
       # Formatting is handled separately and must not block publishing.
       - name: 🛡️ Guard Against Superseded Automatic Release
