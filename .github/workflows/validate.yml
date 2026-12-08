@@ -683,7 +683,7 @@ jobs:
             Marque uma das opções abaixo para executar tarefas automáticas diretamente na branch \`${headBranch}\`:
 
             - [ ] 🔄 **Sincronizar Branch** — *Atualiza com \`${baseBranch}\` (faz rebase automático se houver conflito)*
-            - [ ] 🎨 **Rodar Prettier** — *Formata automaticamente todo o código e faz commit*
+            - [ ] 🎨 **Rodar Oxfmt** — *Formata automaticamente todo o código e faz commit*
             - [ ] 📦 **Atualizar Lockfile** — *Executa \`pnpm install --no-frozen-lockfile\` e atualiza as dependências*
 
             ---
