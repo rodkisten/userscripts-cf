@@ -54,6 +54,7 @@ function globalStateClassesPlugin() {
       rule.selector = rule.selector.replace(CLASS_SELECTOR_RE, (match, name) =>
         STATE_CLASSES.has(name) ? `:global(${match})` : match,
       );
+      },
     },
   };
 }
@@ -110,7 +111,9 @@ export function inlineCSSModules() {
      * Carrega o arquivo CSS real, executa o pipeline de transformação e retorna o
      * código JavaScript exportando a string CSS final e o mapa de classes.
      */
-    async load(id) {
+    load: {
+      filter: { id: /\.(?:module|shadow)\.css\.js$/ },
+      async handler(id) {
       if (!id.endsWith(".module.css.js") && !id.endsWith(".shadow.css.js")) return;
 
       // Remove o sufixo virtual `.js` para obter o caminho real do arquivo `.css` no disco
