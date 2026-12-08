@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CodeEditor } from "./uai/code-editor.js";
 import { Button } from "./uai/button.js";
 
 export function parseSourceLocation(scope: string) {
@@ -10,20 +11,21 @@ export function parseSourceLocation(scope: string) {
   return { file: match[1], line, column };
 }
 
-export function SourceInspector({ scope }: { scope: string }) {
+export function SourceInspector({ scope, revision, snippet }: { scope: string; revision?: string; snippet?: string }) {
   const [status,setStatus] = useState("");
   const location = parseSourceLocation(scope);
   const fixture = location?.file.startsWith("src/userscripts/studio-playground/");
-  const href = location && !fixture ? "https://github.com/rodkisten/userscripts-cf/blob/main/" + location.file.split("/").map(encodeURIComponent).join("/") + "#L" + location.line : null;
+  const href = location && !fixture ? "https://github.com/rodkisten/userscripts-cf/blob/" + (revision && /^[a-f0-9]{40}$/i.test(revision) ? revision : "main") + "/" + location.file.split("/").map(encodeURIComponent).join("/") + "#L" + location.line : null;
   return <section className="devtools-detail" aria-label="Source Inspector">
     <div className="devtools-title"><strong>Source</strong><small>{fixture ? "Fixture" : location ? "AST · Original" : "Origem bruta"}</small></div>
     <code style={{overflowWrap:"anywhere"}}>{location?.file ?? scope}</code>
     {location && <small>Linha {location.line} · Coluna {location.column}</small>}
     <div className="devtools-filters">
       <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(scope).then(()=>setStatus("Copiado"),()=>setStatus("Falha ao copiar")); }}>Copiar localização</Button>
-      {href && <a href={href} target="_blank" rel="noopener noreferrer">Abrir no GitHub (main)</a>}
+      {href && <a href={href} target="_blank" rel="noopener noreferrer">Abrir no GitHub ({revision?.slice(0,7) ?? "main"})</a>}
     </div>
+    {snippet && <CodeEditor value={snippet} onChange={() => {}} disabled theme="material-darker" toolbar={false} lineWrapping language="javascript" ariaLabel="Trecho original da consulta" />}
     <small role="status">{status}</small>
-    <small className="devtools-muted">{fixture ? "Localização simulada pelo Studio." : "A linha é registrada na compilação; a branch main pode ter mudado desde o build."}</small>
+    <small className="devtools-muted">{fixture ? "Localização simulada pelo Studio." : "A linha é registrada na compilação; sem SHA, a branch main pode ter mudado."}</small>
   </section>;
 }
