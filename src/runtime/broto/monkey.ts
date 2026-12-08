@@ -3,6 +3,8 @@ export type DomQueryMethod = "querySelector" | "querySelectorAll" | "closest" | 
 
 export interface DomQueryDiagnostic {
   readonly scope: string;
+  readonly revision?: string;
+  readonly snippet?: string;
   readonly method: DomQueryMethod;
   readonly selector: string;
   readonly status: "missing" | "invalid" | "recovered";
@@ -21,10 +23,10 @@ const lastEmitted = new Map<string, number>();
 let recent: number[] = [];
 let reporting = false;
 
-function safeReport(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"]): void {
+function safeReport(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"], source?: { revision?: string; snippet?: string }): void {
   if (reporting) return;
   reporting = true;
-  try { report(scope, method, selector, status); } catch { /* Observability must not affect execution. */ } finally { reporting = false; }
+  try { report(scope, method, selector, status, source); } catch { /* Observability must not affect execution. */ } finally { reporting = false; }
 }
 
 export function subscribeDomQueries(listener: Listener): () => void {
@@ -36,7 +38,7 @@ export function inspectDomQueries(): readonly DomQueryDiagnostic[] {
   return [...journal.values()];
 }
 
-function report(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"]): void {
+function report(scope: string, method: DomQueryMethod, selector: string, status: DomQueryDiagnostic["status"], source?: { revision?: string; snippet?: string }): void {
   if (selector.startsWith("[data-optional")) return;
   const key = JSON.stringify([scope, method, selector]);
   const previous = journal.get(key);
@@ -49,7 +51,7 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
     if (last?.minute === minute) buckets[buckets.length - 1] = { minute, count: last.count + 1 };
     else buckets.push({ minute, count: 1 });
   }
-  const event = Object.freeze({ scope, method, selector, status, timestamp, firstSeen: previous?.firstSeen ?? timestamp, buckets: Object.freeze(buckets), occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
+  const event = Object.freeze({ ...source, scope, method, selector, status, timestamp, firstSeen: previous?.firstSeen ?? timestamp, buckets: Object.freeze(buckets), occurrences: status === "recovered" ? previous?.occurrences ?? 0 : (previous?.occurrences ?? 0) + 1 });
   journal.delete(key);
   journal.set(key, event);
   if (journal.size > 256) {
@@ -70,7 +72,7 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
 }
 
 /** Executes an explicitly instrumented query and returns its original result. */
-export function observeDomQuery<T>(scope: string, method: DomQueryMethod, selector: unknown, query: () => T): T {
+export function observeDomQuery<T>(scope: string, method: DomQueryMethod, selector: unknown, query: () => T, source?: { revision?: string; snippet?: string }): T {
   if (typeof selector !== "string") return query();
   let result: T;
   try {
@@ -78,7 +80,7 @@ export function observeDomQuery<T>(scope: string, method: DomQueryMethod, select
   } catch (error) {
     try {
       if (error && typeof error === "object" && "name" in error && error.name === "SyntaxError") {
-        safeReport(scope, method, selector, "invalid");
+        safeReport(scope, method, selector, "invalid", source);
       }
     } catch { /* Preserve the original exception. */ }
     throw error;
@@ -86,7 +88,7 @@ export function observeDomQuery<T>(scope: string, method: DomQueryMethod, select
   try {
     const collection = method === "querySelectorAll" || method.startsWith("getElementsBy");
     const empty = result == null || (collection && typeof result === "object" && "length" in result && result.length === 0);
-    safeReport(scope, method, selector, empty ? "missing" : "recovered");
+    safeReport(scope, method, selector, empty ? "missing" : "recovered", source);
   } catch { /* Preserve the original result. */ }
   return result;
 }
@@ -98,9 +100,10 @@ export function invokeDomQuery<T>(
   receiver: unknown,
   original: (selector: string) => T,
   selector: string,
+  source?: { revision?: string; snippet?: string },
 ): T {
   const query = () => Reflect.apply(original, receiver, [selector]) as T;
-  return isNativeTarget(receiver) ? observeDomQuery(scope, method, selector, query) : query();
+  return isNativeTarget(receiver) ? observeDomQuery(scope, method, selector, query, source) : query();
 }
 
 /** Use the native Node brand getter, which also accepts nodes from other realms. */
