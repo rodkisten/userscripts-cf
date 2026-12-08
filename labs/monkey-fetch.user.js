@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Network Inspector Pro (GraphQL + Safari + Worker Hook)
+// @name         Network Inspector Pro (v6.0 - GraphQL OpName + Replay + Safari)
 // @namespace    http://tampermonkey.net/
-// @version      5.0
-// @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com filtro GraphQL padrão e scroll corrigido
+// @version      6.0
+// @description  Intercepta fetch, XHR, Web Workers, sendBeacon e WebSocket com nome de operação GraphQL, Replay e Pause
 // @match        *://*/*
 // @run-at       document-start
 // @grant        none
@@ -14,10 +14,11 @@
   if (window.__netInspectorInitialized) return;
   window.__netInspectorInitialized = true;
 
-  const MAX_LOGS = 300;
+  const MAX_LOGS = 400;
   const logs = [];
   let selectedLogId = null;
   let isPanelOpen = false;
+  let isPaused = false;
   let filterText = 'graphql';
   let filterType = 'ALL';
   let hookStatus = 'Inicializando...';
@@ -25,8 +26,40 @@
   const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   // ============================================================================
-  // 1. PARSER DE URL GRAPHQL (DECODIFICA variables, features, fieldToggles)
+  // 1. PARSERS GRAPHQL (OPERATION NAME + QUERY PARAMS)
   // ============================================================================
+  function extractGraphQLOperationName(rawUrl, reqBody) {
+    // 1. Tenta extrair do padrão /graphql/<hash>/<OperationName> (ex: X/Twitter)
+    try {
+      const u = new URL(rawUrl, location.origin);
+      const match = u.pathname.match(/\/graphql\/[^/]+\/([^/?#]+)/i);
+      if (match && match[1]) {
+        return decodeURIComponent(match[1]);
+      }
+      const queryOp = u.searchParams.get('operationName');
+      if (queryOp) return queryOp;
+    } catch {}
+
+    // 2. Tenta extrair de body JSON ({ operationName: "..." } ou batch array)
+    if (typeof reqBody === 'string' && reqBody.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(reqBody);
+        if (parsed && typeof parsed.operationName === 'string') {
+          return parsed.operationName;
+        }
+      } catch {}
+    } else if (typeof reqBody === 'string' && reqBody.trim().startsWith('[')) {
+      try {
+        const arr = JSON.parse(reqBody);
+        if (Array.isArray(arr) && arr[0]?.operationName) {
+          return `${arr[0].operationName} (+${arr.length - 1})`;
+        }
+      } catch {}
+    }
+
+    return null;
+  }
+
   function extractGraphQLParamsFromUrl(rawUrl) {
     try {
       const u = new URL(rawUrl, location.origin);
@@ -82,12 +115,17 @@
   }
 
   function addLog(entry) {
+    if (isPaused) return;
+
     if (!entry.reqBody || entry.reqBody.startsWith('[Não capturado')) {
       const decodedQuery = extractGraphQLParamsFromUrl(entry.url);
       if (decodedQuery) {
         entry.reqBody = decodedQuery;
       }
     }
+
+    entry.gqlOp = extractGraphQLOperationName(entry.url, entry.reqBody);
+
     logs.unshift(entry);
     if (logs.length > MAX_LOGS) logs.pop();
     updateBadge();
@@ -98,6 +136,9 @@
     const item = logs.find((l) => l.id === id);
     if (!item) return;
     Object.assign(item, patch);
+    if (!item.gqlOp) {
+      item.gqlOp = extractGraphQLOperationName(item.url, item.reqBody);
+    }
     if (isPanelOpen) {
       renderList();
       if (selectedLogId === item.id) renderDetail(item);
@@ -528,7 +569,7 @@
     }
 
     if (label === 'main') {
-      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount} hooks)` : 'FALHOU';
+      hookStatus = patchedCount > 0 ? `ATIVO (${patchedCount})` : 'FALHOU';
     }
     return true;
   }
@@ -600,7 +641,7 @@
   }
 
   // ============================================================================
-  // 6. INTERFACE FLUTUANTE COM SCROLL CORRIGIDO PARA QUERIES GIGANTES
+  // 6. INTERFACE FLUTUANTE (v6.0 - GRAPHQL OPNAME + REPLAY + PAUSE + SCROLL)
   // ============================================================================
   let shadowRoot = null;
   let badgeEl = null;
@@ -659,12 +700,37 @@
     ta.remove();
   }
 
+  async function replayRequest(item, btn) {
+    if (btn) btn.textContent = 'Enviando...';
+    const init = {
+      method: ['GET', 'HEAD'].includes(item.method) ? 'GET' : item.method,
+      headers: { ...(item.reqHeaders || {}) },
+      credentials: 'include',
+    };
+    if (!['GET', 'HEAD'].includes(init.method) && item.reqBody && !item.reqBody.startsWith('[')) {
+      init.body = item.reqBody;
+    }
+    try {
+      await window.fetch(item.url, init);
+      if (btn) {
+        btn.textContent = 'Reenviado!';
+        setTimeout(() => (btn.textContent = 'Reenviar'), 1200);
+      }
+    } catch {
+      if (btn) {
+        btn.textContent = 'Falhou';
+        setTimeout(() => (btn.textContent = 'Reenviar'), 1200);
+      }
+    }
+  }
+
   function getFilteredLogs() {
     return logs.filter((item) => {
       if (filterType !== 'ALL' && item.kind !== filterType) return false;
       if (filterText) {
         const q = filterText.toLowerCase();
         return (
+          (item.gqlOp || '').toLowerCase().includes(q) ||
           item.url.toLowerCase().includes(q) ||
           (item.reqBody || '').toLowerCase().includes(q) ||
           (item.resBody || '').toLowerCase().includes(q)
@@ -699,19 +765,23 @@
 
     listContainer.innerHTML = filtered
       .map((item) => {
-        let shortUrl = item.url;
-        try {
-          const u = new URL(item.url, location.origin);
-          shortUrl = u.pathname;
-        } catch (e) {}
+        let labelText = item.gqlOp || '';
+        if (!labelText) {
+          try {
+            const u = new URL(item.url, location.origin);
+            labelText = u.pathname;
+          } catch {
+            labelText = item.url;
+          }
+        }
 
         const active = item.id === selectedLogId ? 'active' : '';
+        const opClass = item.gqlOp ? 'ni-gql-op' : '';
         return `
           <div class="ni-row ${active}" data-id="${item.id}">
             <span class="ni-badge-kind kind-${item.kind}">${item.kind}</span>
-            <span class="ni-method">${escapeHtml(item.method)}</span>
             <span class="ni-status ${getStatusClass(item.status)}">${escapeHtml(item.status)}</span>
-            <span class="ni-url" title="${escapeHtml(shortUrl)}">${escapeHtml(shortUrl)}</span>
+            <span class="ni-url ${opClass}" title="${escapeHtml(item.url)}">${escapeHtml(labelText)}</span>
             <span class="ni-time">${item.duration !== null ? item.duration + 'ms' : '...'}</span>
           </div>
         `;
@@ -737,16 +807,23 @@
       ? JSON.stringify(item.resHeaders, null, 2)
       : '(Nenhum header capturado)';
 
+    const opBadge = item.gqlOp
+      ? `<span class="ni-op-pill">GraphQL: ${escapeHtml(item.gqlOp)}</span>`
+      : '';
+
     detailContainer.innerHTML = `
       <div class="ni-detail-header">
-        <div class="ni-detail-url-box">
-          <strong>[${escapeHtml(item.frame)}] ${escapeHtml(item.method)}</strong> ${escapeHtml(item.url)}
+        <div class="ni-detail-meta">
+          ${opBadge}
+          <span class="ni-meta-tag">[${escapeHtml(item.frame)}] ${escapeHtml(item.method)}</span>
         </div>
+        <div class="ni-detail-url-box">${escapeHtml(item.url)}</div>
         <div class="ni-detail-actions">
-          <button class="ni-btn" id="ni-copy-url">Copiar URL</button>
-          <button class="ni-btn" id="ni-copy-curl">Copiar cURL</button>
-          <button class="ni-btn" id="ni-copy-req">Copiar Req/Query</button>
-          <button class="ni-btn" id="ni-copy-res">Copiar Res</button>
+          <button class="ni-btn ni-btn-primary" id="ni-replay">Reenviar</button>
+          <button class="ni-btn" id="ni-copy-url">URL</button>
+          <button class="ni-btn" id="ni-copy-curl">cURL</button>
+          <button class="ni-btn" id="ni-copy-req">Req/Query</button>
+          <button class="ni-btn" id="ni-copy-res">Response</button>
         </div>
       </div>
       <div class="ni-detail-body">
@@ -769,6 +846,7 @@
       </div>
     `;
 
+    detailContainer.querySelector('#ni-replay').onclick = (e) => replayRequest(item, e.target);
     detailContainer.querySelector('#ni-copy-url').onclick = (e) => copyText(item.url, e.target);
     detailContainer.querySelector('#ni-copy-curl').onclick = (e) => copyText(buildCurl(item), e.target);
     detailContainer.querySelector('#ni-copy-req').onclick = (e) => copyText(formatPretty(item.reqBody) || '', e.target);
@@ -825,8 +903,8 @@
           position: fixed;
           bottom: 12px;
           right: 12px;
-          width: min(960px, calc(100vw - 24px));
-          height: min(600px, calc(100vh - 36px));
+          width: min(980px, calc(100vw - 24px));
+          height: min(620px, calc(100vh - 36px));
           background: #0f172a;
           color: #e2e8f0;
           border: 1px solid #334155;
@@ -843,8 +921,8 @@
           display: flex;
           flex-wrap: wrap;
           align-items: center;
-          gap: 8px;
-          padding: 8px 12px;
+          gap: 6px;
+          padding: 8px 10px;
           background: #1e293b;
           border-bottom: 1px solid #334155;
         }
@@ -859,7 +937,7 @@
         }
         .ni-input {
           flex: 1;
-          min-width: 120px;
+          min-width: 110px;
           background: #0f172a;
           border: 1px solid #475569;
           color: #f8fafc;
@@ -872,11 +950,13 @@
           background: #334155;
           color: #f1f5f9;
           border: 1px solid #475569;
-          padding: 5px 9px;
+          padding: 5px 8px;
           border-radius: 6px;
           font-size: 11px;
           cursor: pointer;
         }
+        .ni-btn-primary { background: #1d4ed8; border-color: #2563eb; }
+        .ni-btn-warn { background: #92400e; border-color: #b45309; }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
 
         .ni-body {
@@ -923,13 +1003,13 @@
         .kind-WS { background: #047857; color: #d1fae5; }
         .kind-BEACON { background: #b45309; color: #fef3c7; }
         .kind-PERF { background: #475569; color: #f1f5f9; }
-        .ni-method { font-weight: 700; min-width: 38px; color: #cbd5e1; flex-shrink: 0; }
         .ni-status { font-weight: 700; min-width: 32px; flex-shrink: 0; }
         .st-ok { color: #4ade80; }
         .st-err { color: #f87171; }
         .st-warn { color: #facc15; }
         .st-info { color: #38bdf8; }
         .ni-url { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; }
+        .ni-gql-op { color: #7dd3fc; font-weight: 600; }
         .ni-time { color: #94a3b8; font-size: 10px; flex-shrink: 0; }
         .ni-empty { padding: 20px; text-align: center; color: #64748b; }
 
@@ -942,6 +1022,16 @@
           flex-direction: column;
           gap: 6px;
         }
+        .ni-detail-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .ni-op-pill {
+          background: #0369a1;
+          color: #e0f2fe;
+          padding: 2px 7px;
+          border-radius: 4px;
+          font-weight: 700;
+          font-size: 11px;
+        }
+        .ni-meta-tag { color: #94a3b8; font-size: 11px; font-weight: 600; }
         .ni-detail-url-box {
           max-height: 76px;
           overflow-y: auto;
@@ -1002,9 +1092,9 @@
 
       <div class="ni-panel" id="ni-panel">
         <div class="ni-toolbar">
-          <span class="ni-title">📡 NetInspector</span>
+          <span class="ni-title">📡 NetInspector v6</span>
           <span class="ni-hook-status" id="ni-hook-status">${escapeHtml(hookStatus)}</span>
-          <input type="text" class="ni-input" id="ni-search" value="graphql" placeholder="Filtrar URL, request ou response..." />
+          <input type="text" class="ni-input" id="ni-search" value="graphql" placeholder="Filtrar operação, URL ou body..." />
           <select class="ni-select" id="ni-type">
             <option value="ALL">Todos</option>
             <option value="FETCH">Fetch</option>
@@ -1013,6 +1103,8 @@
             <option value="BEACON">Beacon</option>
             <option value="PERF">Perf/SW</option>
           </select>
+          <button class="ni-btn" id="ni-pause">Pausar</button>
+          <button class="ni-btn" id="ni-export">Exportar</button>
           <button class="ni-btn ni-btn-danger" id="ni-clear">Limpar</button>
           <button class="ni-btn" id="ni-close">✕</button>
         </div>
@@ -1081,6 +1173,18 @@
         renderList();
       }
     }
+
+    const pauseBtn = shadowRoot.getElementById('ni-pause');
+    pauseBtn.onclick = () => {
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? 'Retomar' : 'Pausar';
+      pauseBtn.classList.toggle('ni-btn-warn', isPaused);
+    };
+
+    shadowRoot.getElementById('ni-export').onclick = (e) => {
+      const exported = JSON.stringify(getFilteredLogs(), null, 2);
+      copyText(exported, e.target);
+    };
 
     shadowRoot.getElementById('ni-close').onclick = () => togglePanel(false);
     shadowRoot.getElementById('ni-clear').onclick = () => {
