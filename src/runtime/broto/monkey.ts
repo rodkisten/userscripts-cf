@@ -88,12 +88,18 @@ export function invokeDomQuery<T>(
   selector: string,
 ): T {
   const query = () => Reflect.apply(original, receiver, [selector]) as T;
-  let nativeTarget = false;
+  return isNativeTarget(receiver) ? observeDomQuery(scope, method, selector, query) : query();
+}
+
+/** Use the native Node brand getter, which also accepts nodes from other realms. */
+function isNativeTarget(receiver: unknown): boolean {
   try {
-    nativeTarget =
-    (typeof Document !== "undefined" && receiver instanceof Document) ||
-    (typeof Element !== "undefined" && receiver instanceof Element) ||
-    (typeof ShadowRoot !== "undefined" && receiver instanceof ShadowRoot);
-  } catch { /* Exotic receivers must retain their original behavior. */ }
-  return nativeTarget ? observeDomQuery(scope, method, selector, query) : query();
+    if (typeof Node === "undefined") return false;
+    const getter = Object.getOwnPropertyDescriptor(Node.prototype, "nodeType")?.get;
+    if (!getter) return false;
+    const kind: unknown = Reflect.apply(getter, receiver, []);
+    return kind === 1 || kind === 9 || kind === 11;
+  } catch {
+    return false;
+  }
 }
