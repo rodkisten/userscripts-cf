@@ -55,13 +55,26 @@ export async function postAddMember(
   }
   const data: unknown = await response.json().catch(() => null);
   const error = graphqlError(data);
-  if (!response.ok || error) {
+  if (!response.ok) {
     throw new Error(
       error ||
         `X HTTP ${response.status}. A sessão pode exigir o Bearer [REDACTED]; nenhuma alteração foi confirmada.`,
     );
   }
-  if (!data || typeof data !== "object" || (graphql && !("data" in data))) {
+  if (graphql) {
+    const result = data as { data?: { list?: { id_str?: string; rest_id?: string } }; errors?: { code?: number; path?: unknown[] }[] } | null;
+    const list = result?.data?.list;
+    const ancillaryOnly = Array.isArray(result?.errors) && result.errors.every((entry) =>
+      entry.code === 214 && entry.path?.[0] === "list" &&
+      ["default_banner_media_results", "custom_banner_media_results"].includes(String(entry.path[1])),
+    );
+    if ((list?.id_str ?? list?.rest_id) !== listId || (error && !ancillaryOnly)) {
+      throw new Error(error || "O X não confirmou a inclusão. Verifique a lista antes de repetir.");
+    }
+    return;
+  }
+  if (error) throw new Error(error);
+  if (!data || typeof data !== "object") {
     throw new Error("O X não confirmou a inclusão. Verifique a lista antes de repetir.");
   }
 }
