@@ -39,7 +39,7 @@ concurrency:
   group: userscripts-validate-${{ github.event.pull_request.number || github.ref }}
   # Bot pushes queue validation without interrupting an active run.
   # Use the event sender, not the PR author (who may be human).
-  cancel-in-progress: ${{ github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') && !endsWith(github.event.sender.login || '', '[bot]') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') && !endsWith(github.event.sender.login || '', '[bot]') }}
 
 jobs:
   validate:
@@ -153,8 +153,25 @@ jobs:
           restore-keys: |
             ts-incremental-v1-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
 
+      - name: 🧭 Detect vendor tooling impact
+        id: vendor-impact
+        if: steps.install.outcome == 'success'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed=true
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null && git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- build/ tests/vendor.test.mjs vitest.vendor.config.mjs package.json pnpm-lock.yaml vite.config.js distribution.config.js userscripts.config.js .github/workflows/validate.yml .github/workflows/rod-vendor.yml; then
+              changed=false
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
       - name: 🧪 Verify vendor tooling
-        if: steps.install.outcome == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request' || inputs.scope == 'all')
+        if: steps.install.outcome == 'success' && steps.vendor-impact.outputs.changed == 'true'
         uses: rodkisten/github/console-run@main
         with:
           command: pnpm exec vitest run --config vitest.vendor.config.mjs
