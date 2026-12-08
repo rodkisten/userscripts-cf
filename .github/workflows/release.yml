@@ -120,7 +120,7 @@ jobs:
           node-version: "24"
           package-manager: pnpm
           install: "false"
-          cache: "false"
+          cache: "true"
           script: ":"
 
       # The release workflow can recover from package.json updates merged without
