@@ -54,7 +54,6 @@ function globalStateClassesPlugin() {
       rule.selector = rule.selector.replace(CLASS_SELECTOR_RE, (match, name) =>
         STATE_CLASSES.has(name) ? `:global(${match})` : match,
       );
-      },
     },
   };
 }
@@ -114,68 +113,69 @@ export function inlineCSSModules() {
     load: {
       filter: { id: /\.(?:module|shadow)\.css\.js$/ },
       async handler(id) {
-      if (!id.endsWith(".module.css.js") && !id.endsWith(".shadow.css.js")) return;
+        if (!id.endsWith(".module.css.js") && !id.endsWith(".shadow.css.js")) return;
 
-      // Remove o sufixo virtual `.js` para obter o caminho real do arquivo `.css` no disco
-      const cssPath = id.slice(0, -3);
+        // Remove o sufixo virtual `.js` para obter o caminho real do arquivo `.css` no disco
+        const cssPath = id.slice(0, -3);
 
-      // Registra o arquivo atual e os arquivos compartilhados do design system no grafo
-      // de dependências do watcher para garantir rebuilds incrementais corretos.
-      this.addWatchFile(cssPath);
-      this.addWatchFile(TOKENS_PATH);
-      this.addWatchFile(CORE_PATH);
+        // Registra o arquivo atual e os arquivos compartilhados do design system no grafo
+        // de dependências do watcher para garantir rebuilds incrementais corretos.
+        this.addWatchFile(cssPath);
+        this.addWatchFile(TOKENS_PATH);
+        this.addWatchFile(CORE_PATH);
 
-      const shadowScoped = cssPath.endsWith(".shadow.css");
-      const rawCSS = await fs.readFile(cssPath, "utf8");
-      const processor = shadowScoped ? shadowProcessor : moduleProcessor;
+        const shadowScoped = cssPath.endsWith(".shadow.css");
+        const rawCSS = await fs.readFile(cssPath, "utf8");
+        const processor = shadowScoped ? shadowProcessor : moduleProcessor;
 
-      // Passada única de PostCSS (injeção de base + !important + :global)
-      const processed = await processor.process(rawCSS, { from: cssPath });
+        // Passada única de PostCSS (injeção de base + !important + :global)
+        const processed = await processor.process(rawCSS, { from: cssPath });
 
-      // Arquivos `.shadow.css` são injetados dentro de um ShadowRoot, que já garante
-      // isolamento de estilos nativo — não precisam de hash de classe nem `!important`.
-      if (shadowScoped) {
+        // Arquivos `.shadow.css` são injetados dentro de um ShadowRoot, que já garante
+        // isolamento de estilos nativo — não precisam de hash de classe nem `!important`.
+        if (shadowScoped) {
+          const result = transform({
+            filename: cssPath,
+            code: Buffer.from(processed.css),
+            targets: SAFARI_15_TARGET,
+            minify: true,
+          });
+          return `export const css = ${JSON.stringify(result.code.toString())}; export default {};`;
+        }
+
+        // Para `.module.css` (injetados no DOM da página host), gera classes com hash único
+        // para evitar colisão com o CSS do site alvo e minifica via Rust (lightningcss).
         const result = transform({
           filename: cssPath,
           code: Buffer.from(processed.css),
           targets: SAFARI_15_TARGET,
           minify: true,
+          cssModules: CSS_MODULES_CONFIG,
         });
-        return `export const css = ${JSON.stringify(result.code.toString())}; export default {};`;
-      }
 
-      // Para `.module.css` (injetados no DOM da página host), gera classes com hash único
-      // para evitar colisão com o CSS do site alvo e minifica via Rust (lightningcss).
-      const result = transform({
-        filename: cssPath,
-        code: Buffer.from(processed.css),
-        targets: SAFARI_15_TARGET,
-        minify: true,
-        cssModules: CSS_MODULES_CONFIG,
-      });
-
-      // Mapeia `{ nomeOriginal: "rodx_nomeOriginal_hash" }` para exportação default
-      const classes = Object.fromEntries(
-        Object.entries(result.exports || {}).map(([key, value]) => [key, value.name]),
-      );
-
-      // Segunda etapa de otimização: mescla regras idênticas não-adjacentes
-      // (especialmente útil após a injeção dos estilos base compartilhados).
-      const originalCSS = result.code.toString();
-
-      // @INFO: removed because lightningcss already does it
-      // const optimized = deduplicateCSS(originalCSS);
-      // const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);
-
-      /*
-      if (savedBytes > 0) {
-        console.info(
-          `[css-dedup] ${path.basename(cssPath)}: ${optimized.merged} merged rules, ${savedBytes} bytes saved`,
+        // Mapeia `{ nomeOriginal: "rodx_nomeOriginal_hash" }` para exportação default
+        const classes = Object.fromEntries(
+          Object.entries(result.exports || {}).map(([key, value]) => [key, value.name]),
         );
-      }
-      */
 
-      return `export const css = ${JSON.stringify(originalCSS)}; export default ${JSON.stringify(classes)};`;
+        // Segunda etapa de otimização: mescla regras idênticas não-adjacentes
+        // (especialmente útil após a injeção dos estilos base compartilhados).
+        const originalCSS = result.code.toString();
+
+        // @INFO: removed because lightningcss already does it
+        // const optimized = deduplicateCSS(originalCSS);
+        // const savedBytes = Buffer.byteLength(originalCSS) - Buffer.byteLength(optimized.css);
+
+        /*
+        if (savedBytes > 0) {
+          console.info(
+            `[css-dedup] ${path.basename(cssPath)}: ${optimized.merged} merged rules, ${savedBytes} bytes saved`,
+          );
+        }
+        */
+
+        return `export const css = ${JSON.stringify(originalCSS)}; export default ${JSON.stringify(classes)};`;
+      },
     },
   };
 }
