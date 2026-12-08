@@ -2,11 +2,41 @@ import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 import { getX2Bootstrap } from "@/userscripts/x2/shared/api/bootstrap.js";
 import { csrfToken, xSessionHeaders } from "@/userscripts/x2/shared/api/session.js";
 import { graphqlError } from "@/userscripts/x2/shared/api/errors.js";
-import { parseAccountLists } from "@/userscripts/x2/shared/api/account-lists.js";
+import { LIST_ID } from "@/userscripts/x2/shared/api/validators.js";
 import { findCursor } from "@/userscripts/x2/shared/api/pagination.js";
 import { HANDLE } from "@/userscripts/x2/shared/api/validators.js";
 import { GQL_FEATURES } from "@/userscripts/x2/shared/api/features.js";
 import { queryX } from "@/userscripts/x2/shared/api/client.js";
+
+export function parseMembershipLists(raw: unknown) {
+  const found = new Map<string, { id: string; name: string }>();
+  const stack = [raw];
+  let visited = 0;
+  while (stack.length && visited++ < 30000) {
+    const value = stack.pop();
+    if (!value || typeof value !== "object") {
+      continue;
+    }
+    if (Array.isArray(value)) {
+      for (const entry of value) {
+        stack.push(entry);
+      }
+      continue;
+    }
+    const row = value as Record<string, unknown>;
+    const id = row.rest_id ?? row.id_str;
+    if (
+      typeof id === "string" &&
+      LIST_ID.test(id) &&
+      typeof row.name === "string" &&
+      (row.__typename === "List" || "member_count" in row || "subscriber_count" in row)
+    ) {
+      found.set(id, { id, name: row.name });
+    }
+    stack.push(...Object.values(row));
+  }
+  return [...found.values()];
+}
 
 export async function readProfileMemberships(
   http: X2Http,
@@ -66,7 +96,7 @@ export async function readProfileMemberships(
       if (!response.ok || error || !raw?.data) {
         throw new Error(error || "Memberships: HTTP " + response.status);
       }
-      for (const list of parseAccountLists(raw)) {
+      for (const list of parseMembershipLists(raw)) {
         lists.set(list.id, list);
       }
       const next = findCursor(raw);
@@ -103,7 +133,7 @@ export async function readProfileMemberships(
       if (!response.ok || !Array.isArray(raw?.lists)) {
         throw new Error("Memberships indisponível: " + String(error) + " / HTTP " + response.status);
       }
-      for (const list of parseAccountLists(raw.lists)) {
+      for (const list of parseMembershipLists(raw.lists)) {
         lists.set(list.id, list);
       }
       const next = String(raw.next_cursor_str ?? "0");
