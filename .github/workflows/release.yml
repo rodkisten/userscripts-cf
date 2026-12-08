@@ -206,6 +206,15 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: ♻️ Restore incremental TypeScript state
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_tests) }}
+        uses: actions/cache@v4
+        with:
+          path: .cache/typecheck
+          key: ts-incremental-v1-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-${{ hashFiles('src/**', 'tests/**') }}
+          restore-keys: |
+            ts-incremental-v1-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-
+
       - name: 🧪 Typecheck & architecture guards
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_tests) }}
         uses: rodkisten/github/console-run@main
