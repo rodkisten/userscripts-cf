@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { ObjectInspector } from "./src/ObjectInspector";
+import { ObjectInspector } from "./uai/object-inspector.js";
 import { StackFrameInspector } from "./stack-frame-inspector.js";
 import { NetworkInspector } from "./network-inspector.js";
 import { DomInspector } from "./dom-inspector.js";
@@ -166,6 +166,7 @@ export function DiagnosticWorkbench({
         <small role="status">{captureTestStatus}</small>
       </div>
       <div className="devtools-actions">
+        <Button size="sm" variant="outline" onClick={() => setFrozen(entries)}>Pausar</Button>
         <Button
           size="sm"
           variant="outline"
@@ -175,7 +176,7 @@ export function DiagnosticWorkbench({
             if (listRef.current) listRef.current.scrollTop = 0;
           }}
         >
-          Atualizar logs{frozen ? ` (${entries.length})` : ""}
+          Retomar / atualizar{frozen ? ` (${entries.length})` : ""}
         </Button>
         <Button
           size="sm"
@@ -267,7 +268,7 @@ export function DiagnosticWorkbench({
           </div>}
           {structured && detailMode === "tree" ? (
             <div className="devtools-code">
-              <ObjectInspector key={active.id + tab} data={structured.value} options={{ expandDepth: 2, inspectDepth: 12, inspectItems: 1000, theme: "dark" }} />
+              <ObjectInspector key={active.id + tab} data={structured.value} options={{ expandDepth: 2, inspectDepth: 12, inspectItems: 1000 }} />
             </div>
           ) : code ? (
             <div className="devtools-code">
