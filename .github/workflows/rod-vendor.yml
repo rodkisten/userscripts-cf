@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: read
 concurrency:
   group: rod-vendor-${{ github.ref }}
   cancel-in-progress: ${{ github.event.sender.type != 'Bot' && !endsWith(github.actor, '[bot]') }}
@@ -27,5 +28,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: '@rodkisten'
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --config vitest.vendor.config.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+      - uses: rodkisten/github/console-run@main
+        with:
+          command: pnpm exec vitest run --config vitest.vendor.config.mjs
