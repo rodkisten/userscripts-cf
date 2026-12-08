@@ -429,15 +429,24 @@ export function diagnosticPrelude(target, version, scripts) {
     const send = (payload) => {
       const message = { ...payload, sender: tabId, id: tabId + ":" + ++sequence };
       const serialized = JSON.stringify(message);
+      let broadcast = false;
       try {
-        channel?.postMessage(message);
+        if (channel) {
+          channel.postMessage(message);
+          broadcast = true;
+        }
       } catch {}
+      // Keep the DOM bridge for isolated userscript worlds.
       try {
         root.document.dispatchEvent(new CustomEvent(bridgeEvent, { detail: serialized }));
       } catch {}
-      try {
-        root.localStorage.setItem(signalKey, serialized);
-      } catch {}
+      // History snapshots still synchronize through storage events. Keep control
+      // messages on the legacy bus for peers without BroadcastChannel.
+      if (!broadcast || message.type !== "capture") {
+        try {
+          root.localStorage.setItem(signalKey, serialized);
+        } catch {}
+      }
     };
 
     const clearLocalState = (atTimestamp) => {
