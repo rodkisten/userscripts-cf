@@ -18,7 +18,7 @@
   const logs = [];
   let selectedLogId = null;
   let isPanelOpen = false;
-  let filterText = 'graphql'; // Filtro GraphQL ativo por padrão
+  let filterText = 'graphql';
   let filterType = 'ALL';
   let hookStatus = 'Inicializando...';
 
@@ -82,7 +82,6 @@
   }
 
   function addLog(entry) {
-    // Se não houver reqBody explícito (ex: GET GraphQL), extrai os query params decodificados
     if (!entry.reqBody || entry.reqBody.startsWith('[Não capturado')) {
       const decodedQuery = extractGraphQLParamsFromUrl(entry.url);
       if (decodedQuery) {
@@ -106,7 +105,7 @@
   }
 
   // ============================================================================
-  // 3. HOOK DE WEB WORKERS (CAPTURA FETCH/XHR DE DENTRO DE WORKERS COMO NO X)
+  // 3. HOOK DE WEB WORKERS (CAPTURA FETCH/XHR DE DENTRO DE WORKERS)
   // ============================================================================
   function installWorkerHook(win) {
     if (typeof win.Worker !== 'function' || win.Worker.__niPatched) return;
@@ -583,7 +582,7 @@
                   method: entry.initiatorType.toUpperCase(),
                   url: entry.name,
                   reqHeaders: {},
-                  reqBody: null, // addLog preencherá automaticamente via extractGraphQLParamsFromUrl!
+                  reqBody: null,
                   resHeaders: {},
                   resBody: '[Sem acesso ao Response Body neste contexto (Service Worker / Cache)]',
                   status: entry.responseStatus || 'SW/CACHE',
@@ -703,7 +702,6 @@
         let shortUrl = item.url;
         try {
           const u = new URL(item.url, location.origin);
-          // Mostra o caminho limpo (ex: /i/api/graphql/Hash/OperationName) sem a query gigante na lista
           shortUrl = u.pathname;
         } catch (e) {}
 
@@ -881,7 +879,6 @@
         }
         .ni-btn-danger { background: #7f1d1d; border-color: #991b1b; }
 
-        /* Split Body com min-height: 0 para garantir scroll interno no Safari/Flexbox */
         .ni-body {
           display: flex;
           flex: 1;
@@ -936,7 +933,6 @@
         .ni-time { color: #94a3b8; font-size: 10px; flex-shrink: 0; }
         .ni-empty { padding: 20px; text-align: center; color: #64748b; }
 
-        /* Header de Detalhes com altura máxima e scroll próprio para URLs GraphQL gigantes */
         .ni-detail-header {
           flex-shrink: 0;
           padding: 8px 10px;
@@ -962,7 +958,6 @@
         }
         .ni-detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-        /* Corpo rolável livremente para JSONs e queries grandes */
         .ni-detail-body {
           flex: 1;
           min-height: 0;
