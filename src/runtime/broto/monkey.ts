@@ -62,7 +62,7 @@ function report(scope: string, method: DomQueryMethod, selector: string, status:
     }
   }
   recent = recent.filter((time) => timestamp - time < 1000);
-  if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) return;
+  if (recent.length >= 15 || (previous?.status === status && timestamp - (lastEmitted.get(key) ?? -Infinity) < 10000)) { publishDomIssue(event, false); return; }
   lastEmitted.set(key, timestamp);
   publishDomIssue(event);
   recent.push(timestamp);
