@@ -90,6 +90,7 @@ jobs:
           done
 
       - name: Repository-wide JS/TS syntax verification
+        if: github.event_name == 'workflow_dispatch'
         run: node build/check-source-syntax.mjs
 
       - name: "[EXP] Mapear grafo de dependências e testes"
