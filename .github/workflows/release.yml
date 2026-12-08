@@ -206,11 +206,23 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: 🧪 Typecheck, Build & Test
+      - name: 🧪 Typecheck & architecture guards
         if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
         uses: rodkisten/github/console-run@main
         with:
-          command: pnpm test
+          command: node build/typecheck.mjs
+
+      - name: 🏗️ Build versioned bundles
+        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        uses: rodkisten/github/console-run@main
+        with:
+          command: node build/build.mjs
+
+      - name: 🧪 Runtime & lab tests
+        if: steps.source.outputs.skip != 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
+        uses: rodkisten/github/console-run@main
+        with:
+          command: pnpm run test:checks
 
       - name: 🏗️ Build Userscripts (Tests & Typecheck Non-Blocking)
         id: manual-build
@@ -356,7 +368,7 @@ jobs:
                 ? '🚫 **Cancelled (Superseded)**'
                 : '❌ **Failed**';
 
-            let qaStatusText = '✅ Executed (`pnpm test` + typecheck)';
+            let qaStatusText = '✅ Executed (typecheck, guards, build, runtime and lab tests)';
             if (skipTests) {
               qaStatusText = typecheckStatus === 'failed'
                 ? '⚡ Skipped tests (⚠️ typecheck warnings ignored)'
