@@ -1004,7 +1004,7 @@ export function createCoreRuntime(
           onDispose(() => {
             host.document.dispatchEvent(
               new host.CustomEvent(DOCK_REGISTRY_EVENT, {
-                detail: { type: "unregister", id: definition.id },
+                detail: { type: "unregister", id: definition.id, module },
               }),
             );
           });
@@ -1344,7 +1344,7 @@ export function createCoreRuntime(
       if (clipboard) {
         host.document.dispatchEvent(
           new host.CustomEvent(DOCK_REGISTRY_EVENT, {
-            detail: { type: "unregister", id: clipboardModule.id },
+            detail: { type: "unregister", id: clipboardModule.id, module: clipboardModule },
           }),
         );
       }
