@@ -6,10 +6,12 @@ import type { ReactElement } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import themeCss from "./theme.css?inline";
 import { registerShadowStyles } from "./shadow-styles";
-import * as Checkbox from "@radix-ui/react-checkbox";
+import * as Switch from "@radix-ui/react-switch";
+import * as Collapsible from "@radix-ui/react-collapsible";
+import { ChevronDown, Settings2 } from "lucide-react";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import * as Dialog from "@radix-ui/react-dialog";
-import { DockPerformance, type DockTimings } from "./dock-performance.js";
+import { DockMetric, DockPerformance, type DockTimings } from "./dock-performance.js";
 import { DockPanel, DockSearch } from "@/runtime/react-ui/dock-primitives.js";
 import {
   matches,
@@ -328,21 +330,6 @@ const css = `
     margin-block: 10px;
   }
 
-  .module {
-    margin: 10px 0;
-    padding: 10px 12px;
-    border: 1px solid var(--rd-border-subtle);
-    border-radius: var(--rd-radius-lg);
-    background: var(--rd-bg-surface);
-  }
-
-  .module summary {
-    cursor: pointer;
-    font-size: var(--rd-font-base);
-    font-weight: 600;
-    user-select: none;
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -378,38 +365,6 @@ const css = `
     margin-top: 2px;
   }
 
-  .checkbox {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid var(--rd-border-strong);
-    border-radius: 4px;
-    background: var(--rd-bg-control);
-    color: var(--rd-text-primary);
-    width: 16px;
-    height: 16px;
-    cursor: pointer;
-  }
-
-  .checkbox[data-state="checked"] {
-    background: var(--rd-accent);
-    color: var(--primary-foreground, #fff);
-  }
-  .checkbox:focus-visible { outline: 2px solid var(--rd-accent-soft); }
-
-  .dock-perf { display: grid; gap: 12px; padding-top: 12px; }
-  .dock-perf-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-  .dock-perf-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--rd-border-subtle); border-radius: var(--rd-radius-md); background: var(--rd-bg-surface); }
-  .dock-perf-card small { color: var(--rd-text-secondary); font-size: var(--rd-font-xs); }
-  .dock-perf-card strong { font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-  .dock-perf h4 { margin: 4px 0 0; font-size: var(--rd-font-base); }
-  .dock-perf-event { display: grid; gap: 5px; }
-  .dock-perf-event > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: var(--rd-font-sm); }
-  .dock-perf-track { height: 5px; border-radius: 999px; background: var(--rd-bg-control); overflow: hidden; }
-  .dock-perf-track span { display: block; height: 100%; background: var(--rd-accent-soft); border-radius: inherit; }
-  .dock-perf button { border: 1px solid var(--rd-border-strong); border-radius: var(--rd-radius-sm); background: var(--rd-bg-control); padding: 8px 12px; }
   .devtools { display: grid; gap: 12px; }
   .devtools-health { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .devtools-health-card { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--rd-border-subtle); border-radius: 8px; background: var(--rd-bg-surface); }
@@ -597,7 +552,20 @@ function DockView({ controller }: { controller: DockController }) {
               </Tabs.Trigger>
             ))}
           </Tabs.List>
-        <Tabs.Content value="overview"><section className="dock-perf"><div className="dock-perf-grid"><div className="dock-perf-card"><small>Registered modules</small><strong>{modules.length}</strong></div><div className="dock-perf-card"><small>Catalog scripts</small><strong>{scripts.length}</strong></div><div className="dock-perf-card"><small>Runtime boot</small><strong>{timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms"}</strong></div><div className="dock-perf-card"><small>Diagnostic records</small><strong>{diagnostics.length}</strong></div></div><div className="actions"><Button size="sm" variant="outline" onClick={() => setView("performance")}>Startup timeline</Button><Button size="sm" variant="outline" onClick={() => setView("diagnostics")}>Inspect logs</Button></div></section></Tabs.Content>
+        <Tabs.Content value="overview">
+          <section className="grid gap-4 pt-4">
+            <div className="grid grid-cols-2 gap-2">
+              <DockMetric label="Registered modules" value={modules.length} />
+              <DockMetric label="Catalog scripts" value={scripts.length} />
+              <DockMetric label="Runtime boot" value={timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms"} />
+              <DockMetric label="Diagnostic records" value={diagnostics.length} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setView("performance")}>Startup timeline</Button>
+              <Button size="sm" variant="outline" onClick={() => setView("diagnostics")}>Inspect logs</Button>
+            </div>
+          </section>
+        </Tabs.Content>
         <Tabs.Content value="performance"><DockPerformance timings={timings} /></Tabs.Content>
         <Tabs.Content value="diagnostics">
           {open && view === "diagnostics" && (
@@ -606,7 +574,7 @@ function DockView({ controller }: { controller: DockController }) {
             </Suspense>
           )}
         </Tabs.Content>
-        <Tabs.Content value="scripts">
+        <Tabs.Content value="scripts" className="grid gap-3 pt-4">
         <Button
           variant="outline"
           type="button"
@@ -616,11 +584,12 @@ function DockView({ controller }: { controller: DockController }) {
             setSettingsOpen(true);
           }}
         >
-          Preferências
+          <Settings2 /> Preferências
         </Button>
 
-        <details className="module">
-          <summary>Scripts ({scripts.length})</summary>
+        <Collapsible.Root defaultOpen className="rounded-lg border border-solid border-border p-3">
+          <Collapsible.Trigger asChild><Button variant="ghost" className="w-full justify-between">Scripts ({scripts.length})<ChevronDown /></Button></Collapsible.Trigger>
+          <Collapsible.Content>
           <DockSearch
             placeholder="Buscar script..."
             variant="spaced"
@@ -649,23 +618,25 @@ function DockView({ controller }: { controller: DockController }) {
                           : (runtimeStatus.get(script.id) ?? "Permitido · sem inicializar")}
                     </small>
                   </span>
-                  <Checkbox.Root
-                    className="checkbox"
+                  <Switch.Root
+                    className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-0 bg-muted p-0.5 outline-none data-[state=checked]:bg-primary focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={`Ativar ${script.name ?? script.id}`}
                     checked={enabled}
-                    onCheckedChange={(checked) => toggleScript(script.id, checked === true)}
+                    onCheckedChange={(checked) => toggleScript(script.id, checked)}
                   >
-                    <Checkbox.Indicator>✓</Checkbox.Indicator>
-                  </Checkbox.Root>
+                    <Switch.Thumb className="block size-4 rounded-full bg-muted-foreground transition-transform data-[state=checked]:translate-x-4 data-[state=checked]:bg-primary-foreground" />
+                  </Switch.Root>
                 </label>
               );
             })}
           </div>
-        </details>
+          </Collapsible.Content>
+        </Collapsible.Root>
 
         {visibleModules.map((module) => (
-          <details className="module" key={module.id}>
-            <summary>{module.name}</summary>
+          <Collapsible.Root className="rounded-lg border border-solid border-border p-3" key={module.id}>
+            <Collapsible.Trigger asChild><Button variant="ghost" className="w-full justify-between">{module.name}<ChevronDown /></Button></Collapsible.Trigger>
+            <Collapsible.Content>
             <div className="actions">
               {module.actions.map((action) => (
                 <Button
@@ -747,7 +718,8 @@ function DockView({ controller }: { controller: DockController }) {
                 </Button>
               ))}
             </div>
-          </details>
+            </Collapsible.Content>
+          </Collapsible.Root>
         ))}
         </Tabs.Content>
         </Tabs.Root>
