@@ -1,26 +1,37 @@
-import React from 'react'
-import { CodeEditor, ALL_BUILTIN_EXTENSIONS, useCodeEditorValue, type EditorDiagnostic, type EditorLinkDecoration, type HeadlessCodeEditorInstance } from './rodmirror'
+import React from "react";
+import {
+  CodeEditor,
+  ALL_BUILTIN_EXTENSIONS,
+  useCodeEditorValue,
+  type EditorDiagnostic,
+  type EditorLinkDecoration,
+  type HeadlessCodeEditorInstance,
+} from "./rodmirror";
 
 // ============================================================================
 // 7. KITCHEN SINK EXAMPLE (LINGUAGENS, DIAGNOSTICS & LINKS CLICÁVEIS)
 // ============================================================================
 
 type LangShowcase = {
-  code: string
-  diagnostics: EditorDiagnostic[]
-  links: EditorLinkDecoration[]
-}
+  code: string;
+  diagnostics: EditorDiagnostic[];
+  links: EditorLinkDecoration[];
+};
 
 /** Helper para calcular offsets exatos de substrings no snippet de demonstração */
-function spanOf(code: string, needle: string, occurrence = 0): [number, number] {
-  let idx = -1
-  let from = 0
+function spanOf(
+  code: string,
+  needle: string,
+  occurrence = 0,
+): [number, number] {
+  let idx = -1;
+  let from = 0;
   for (let i = 0; i <= occurrence; i++) {
-    idx = code.indexOf(needle, from)
-    if (idx < 0) return [0, 0]
-    from = idx + needle.length
+    idx = code.indexOf(needle, from);
+    if (idx < 0) return [0, 0];
+    from = idx + needle.length;
   }
-  return [idx, idx + needle.length]
+  return [idx, idx + needle.length];
 }
 
 function buildShowcase(): Record<string, LangShowcase> {
@@ -37,7 +48,7 @@ export async function bootCluster(cfg: ClusterConfig) {
   const timeout: number = "3000ms"
   const deprecatedFlag = true
   return client.connect({ timeout })
-}`
+}`;
 
   const jsCode = `// JavaScript • Links para MDN & Diagnostics de runtime
 export async function syncWorkers(endpoints) {
@@ -46,7 +57,7 @@ export async function syncWorkers(endpoints) {
   )
   const total = undeclaredCounter + results.length
   return total
-}`
+}`;
 
   const jsonCode = `{
   "$schema": "https://orb.dev/schemas/worker.json",
@@ -54,7 +65,7 @@ export async function syncWorkers(endpoints) {
   "runtime": "cloudflare-workers",
   "maxRetries": "invalid-number",
   "experimentalFlags": true
-}`
+}`;
 
   const goCode = `// Go • Tab em \\t + Links pkg.go.dev + Erros de compilação
 package main
@@ -68,7 +79,7 @@ func StartWorker(ctx context.Context) error {
 	unusedPort := 8080
 	fmt.Println("Listening on", ctx)
 	return nil
-}`
+}`;
 
   const rustCode = `// Rust • Tab em 4 espaços + Links doc.rust-lang.org + Borrow/Type errors
 use std::collections::HashMap;
@@ -78,7 +89,7 @@ fn compute_weights(items: Vec<&str>) -> HashMap<String, usize> {
     let count: usize = "not_a_number";
     map.insert(String::from("total"), count);
     map
-}`
+}`;
 
   const zshCode = `#!/usr/bin/env zsh
 # Zsh • Builtins (zstyle, autoload, setopt) + ShellCheck diagnostics & docs
@@ -91,7 +102,7 @@ deploy_node() {
   local target=$1
   rm -rf $UNQUOTED_PATH/cache
   print -P "%F{green}Deployed to \${target}%f"
-}`
+}`;
 
   const bashCode = `#!/usr/bin/env bash
 # Bash • set -euo pipefail + Diagnostics
@@ -101,221 +112,333 @@ declare -a NODES=("us-east" "sa-east")
 for node in "\${NODES[@]}"; do
   echo "Probing $node"
   cd /var/nonexistent_dir
-done`
+done`;
 
   const shellCode = `#!/bin/sh
 # POSIX sh • Portabilidade & Avisos
 APP_ENV="\${APP_ENV:-production}"
 if [ "$APP_ENV" == "production" ]; then
   echo "Running in prod"
-fi`
+fi`;
 
   const build = (
     code: string,
-    diags: Array<[string, EditorDiagnostic['severity'], string, string, number?]>,
+    diags: Array<
+      [string, EditorDiagnostic["severity"], string, string, number?]
+    >,
     linkDefs: Array<[string, string, string, number?]>,
   ): LangShowcase => ({
     code,
     diagnostics: diags.map(([needle, severity, codeId, message, occ], idx) => {
-      const [start, end] = spanOf(code, needle, occ ?? 0)
-      return { id: `diag-${idx}`, start, end, severity, code: codeId, message }
+      const [start, end] = spanOf(code, needle, occ ?? 0);
+      return { id: `diag-${idx}`, start, end, severity, code: codeId, message };
     }),
     links: linkDefs.map(([needle, href, title, occ], idx) => {
-      const [start, end] = spanOf(code, needle, occ ?? 0)
-      return { id: `link-${idx}`, start, end, href, title }
+      const [start, end] = spanOf(code, needle, occ ?? 0);
+      return { id: `link-${idx}`, start, end, href, title };
     }),
-  })
+  });
 
   return {
     typescript: build(
       tsCode,
       [
-        ['"3000ms"', 'error', 'TS2322', "Type 'string' is not assignable to type 'number'."],
-        ['deprecatedFlag', 'warning', 'TS6133', "'deprecatedFlag' is declared but its value is never read."],
+        [
+          '"3000ms"',
+          "error",
+          "TS2322",
+          "Type 'string' is not assignable to type 'number'.",
+        ],
+        [
+          "deprecatedFlag",
+          "warning",
+          "TS6133",
+          "'deprecatedFlag' is declared but its value is never read.",
+        ],
       ],
       [
-        ['createClient', 'https://docs.example.dev/sdk/create-client', 'Docs: createClient(region: string)'],
-        ['ClusterConfig', 'https://docs.example.dev/types/cluster-config', 'Interface: ClusterConfig', 1],
+        [
+          "createClient",
+          "https://docs.example.dev/sdk/create-client",
+          "Docs: createClient(region: string)",
+        ],
+        [
+          "ClusterConfig",
+          "https://docs.example.dev/types/cluster-config",
+          "Interface: ClusterConfig",
+          1,
+        ],
       ],
     ),
     javascript: build(
       jsCode,
       [
-        ['undeclaredCounter', 'error', 'ReferenceError', "'undeclaredCounter' is not defined in current scope."],
+        [
+          "undeclaredCounter",
+          "error",
+          "ReferenceError",
+          "'undeclaredCounter' is not defined in current scope.",
+        ],
       ],
       [
-        ['Promise.all', 'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise/all', 'MDN: Promise.all()'],
-        ['fetch', 'https://developer.mozilla.org/docs/Web/API/Window/fetch', 'MDN: fetch()'],
+        [
+          "Promise.all",
+          "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+          "MDN: Promise.all()",
+        ],
+        [
+          "fetch",
+          "https://developer.mozilla.org/docs/Web/API/Window/fetch",
+          "MDN: fetch()",
+        ],
       ],
     ),
     json: build(
       jsonCode,
       [
-        ['"invalid-number"', 'error', 'SCHEMA_TYPE', 'Expected type "integer" for property "maxRetries".'],
-        ['"experimentalFlags"', 'warning', 'DEPRECATED', 'Property "experimentalFlags" is deprecated in v2.'],
+        [
+          '"invalid-number"',
+          "error",
+          "SCHEMA_TYPE",
+          'Expected type "integer" for property "maxRetries".',
+        ],
+        [
+          '"experimentalFlags"',
+          "warning",
+          "DEPRECATED",
+          'Property "experimentalFlags" is deprecated in v2.',
+        ],
       ],
       [
-        ['"https://orb.dev/schemas/worker.json"', 'https://orb.dev/schemas/worker.json', 'Abrir JSON Schema oficial'],
+        [
+          '"https://orb.dev/schemas/worker.json"',
+          "https://orb.dev/schemas/worker.json",
+          "Abrir JSON Schema oficial",
+        ],
       ],
     ),
     go: build(
       goCode,
       [
-        ['unusedPort', 'error', 'CompilerError', 'unusedPort declared and not used'],
+        [
+          "unusedPort",
+          "error",
+          "CompilerError",
+          "unusedPort declared and not used",
+        ],
       ],
       [
-        ['context.Context', 'https://pkg.go.dev/context#Context', 'Go pkg: context.Context'],
-        ['fmt.Println', 'https://pkg.go.dev/fmt#Println', 'Go pkg: fmt.Println'],
+        [
+          "context.Context",
+          "https://pkg.go.dev/context#Context",
+          "Go pkg: context.Context",
+        ],
+        [
+          "fmt.Println",
+          "https://pkg.go.dev/fmt#Println",
+          "Go pkg: fmt.Println",
+        ],
       ],
     ),
     rust: build(
       rustCode,
       [
-        ['"not_a_number"', 'error', 'E0308', 'mismatched types: expected `usize`, found `&str`'],
+        [
+          '"not_a_number"',
+          "error",
+          "E0308",
+          "mismatched types: expected `usize`, found `&str`",
+        ],
       ],
       [
-        ['HashMap', 'https://doc.rust-lang.org/std/collections/struct.HashMap.html', 'std::collections::HashMap', 1],
-        ['Vec', 'https://doc.rust-lang.org/std/vec/struct.Vec.html', 'std::vec::Vec'],
+        [
+          "HashMap",
+          "https://doc.rust-lang.org/std/collections/struct.HashMap.html",
+          "std::collections::HashMap",
+          1,
+        ],
+        [
+          "Vec",
+          "https://doc.rust-lang.org/std/vec/struct.Vec.html",
+          "std::vec::Vec",
+        ],
       ],
     ),
     zsh: build(
       zshCode,
       [
-        ['$UNQUOTED_PATH/cache', 'error', 'SC2115', 'Use "${UNQUOTED_PATH:?}" to ensure this never expands to /cache.'],
-        ['AUTO_CD', 'info', 'ZSH_OPT', 'Allows changing directory without typing cd.'],
+        [
+          "$UNQUOTED_PATH/cache",
+          "error",
+          "SC2115",
+          'Use "${UNQUOTED_PATH:?}" to ensure this never expands to /cache.',
+        ],
+        [
+          "AUTO_CD",
+          "info",
+          "ZSH_OPT",
+          "Allows changing directory without typing cd.",
+        ],
       ],
       [
-        ['compinit', 'https://zsh.sourceforge.io/Doc/Release/Completion-System.html', 'Zsh Manual: Completion System', 1],
-        ['zstyle', 'https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html#The-zsh_002fzutil-Module', 'Zsh Manual: zstyle'],
+        [
+          "compinit",
+          "https://zsh.sourceforge.io/Doc/Release/Completion-System.html",
+          "Zsh Manual: Completion System",
+          1,
+        ],
+        [
+          "zstyle",
+          "https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html#The-zsh_002fzutil-Module",
+          "Zsh Manual: zstyle",
+        ],
       ],
     ),
     bash: build(
       bashCode,
       [
-        ['cd /var/nonexistent_dir', 'warning', 'SC2164', "Use 'cd ... || exit' in case cd fails."],
+        [
+          "cd /var/nonexistent_dir",
+          "warning",
+          "SC2164",
+          "Use 'cd ... || exit' in case cd fails.",
+        ],
       ],
       [
-        ['pipefail', 'https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html', 'GNU Bash Manual: set -o pipefail'],
+        [
+          "pipefail",
+          "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+          "GNU Bash Manual: set -o pipefail",
+        ],
       ],
     ),
     sh: build(
       shellCode,
       [
-        ['==', 'error', 'SC3014', "In POSIX sh, '==' in place of '=' is undefined."],
+        [
+          "==",
+          "error",
+          "SC3014",
+          "In POSIX sh, '==' in place of '=' is undefined.",
+        ],
       ],
       [
-        ['[ "$APP_ENV" == "production" ]', 'https://pubs.opengroup.org/onlinepubs/9699919799/utilities/test.html', 'POSIX.1-2017: test utility'],
+        [
+          '[ "$APP_ENV" == "production" ]',
+          "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/test.html",
+          "POSIX.1-2017: test utility",
+        ],
       ],
     ),
-  }
+  };
 }
 
-const SHOWCASE_DATA = buildShowcase()
+const SHOWCASE_DATA = buildShowcase();
 
 function EditorStatusBar({
   editor,
   language,
   diagnostics,
 }: {
-  editor: HeadlessCodeEditorInstance | null
-  language: string
-  diagnostics: EditorDiagnostic[]
+  editor: HeadlessCodeEditorInstance | null;
+  language: string;
+  diagnostics: EditorDiagnostic[];
 }) {
-  const code = useCodeEditorValue(editor)
-  const lines = code ? code.split('\n').length : 0
-  const errors = diagnostics.filter((d) => d.severity === 'error').length
-  const warnings = diagnostics.filter((d) => d.severity !== 'error').length
-  const usingCustomApi = editor?.isUsingCustomHighlights() ?? false
+  const code = useCodeEditorValue(editor);
+  const lines = code ? code.split("\n").length : 0;
+  const errors = diagnostics.filter((d) => d.severity === "error").length;
+  const warnings = diagnostics.filter((d) => d.severity !== "error").length;
+  const usingCustomApi = editor?.isUsingCustomHighlights() ?? false;
 
   return (
     <div
       style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '12px',
-        justifyContent: 'space-between',
-        padding: '7px 12px',
-        fontSize: '12px',
-        color: '#9ca3af',
-        background: '#111318',
-        borderTop: '1px solid #262932',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px",
+        justifyContent: "space-between",
+        padding: "7px 12px",
+        fontSize: "12px",
+        color: "#9ca3af",
+        background: "#111318",
+        borderTop: "1px solid #262932",
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
       }}
     >
-      <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-        <span style={{ color: '#e5e7eb', fontWeight: 600 }}>
+      <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+        <span style={{ color: "#e5e7eb", fontWeight: 600 }}>
           {language.toUpperCase()}
         </span>
-        <span style={{ color: errors > 0 ? '#f87171' : '#6b7280' }}>
-          ● {errors} {errors === 1 ? 'erro' : 'erros'}
+        <span style={{ color: errors > 0 ? "#f87171" : "#6b7280" }}>
+          ● {errors} {errors === 1 ? "erro" : "erros"}
         </span>
-        <span style={{ color: warnings > 0 ? '#fbbf24' : '#6b7280' }}>
-          ▲ {warnings} {warnings === 1 ? 'aviso' : 'avisos'}
+        <span style={{ color: warnings > 0 ? "#fbbf24" : "#6b7280" }}>
+          ▲ {warnings} {warnings === 1 ? "aviso" : "avisos"}
         </span>
       </div>
-      <div style={{ display: 'flex', gap: '12px' }}>
-        <span style={{ color: usingCustomApi ? '#34d399' : '#fbbf24' }}>
-          {usingCustomApi ? 'CSS.highlights (0-DOM)' : 'Span Fallback'}
+      <div style={{ display: "flex", gap: "12px" }}>
+        <span style={{ color: usingCustomApi ? "#34d399" : "#fbbf24" }}>
+          {usingCustomApi ? "CSS.highlights (0-DOM)" : "Span Fallback"}
         </span>
         <span>
           {lines}L · {code.length}C
         </span>
       </div>
     </div>
-  )
+  );
 }
 
 export default function App() {
   const [editorInstance, setEditorInstance] =
-    React.useState<HeadlessCodeEditorInstance | null>(null)
+    React.useState<HeadlessCodeEditorInstance | null>(null);
 
-  const [language, setLanguage] = React.useState<string>('typescript')
-  const [showDiagnostics, setShowDiagnostics] = React.useState(true)
-  const [showLinks, setShowLinks] = React.useState(true)
+  const [language, setLanguage] = React.useState<string>("typescript");
+  const [showDiagnostics, setShowDiagnostics] = React.useState(true);
+  const [showLinks, setShowLinks] = React.useState(true);
   const [lastClickedLink, setLastClickedLink] =
-    React.useState<EditorLinkDecoration | null>(null)
+    React.useState<EditorLinkDecoration | null>(null);
   const [hoveredDiag, setHoveredDiag] = React.useState<{
-    diag: EditorDiagnostic
-    rect: DOMRect
-  } | null>(null)
+    diag: EditorDiagnostic;
+    rect: DOMRect;
+  } | null>(null);
 
-  const currentShowcase = SHOWCASE_DATA[language] ?? SHOWCASE_DATA.typescript
-  const activeDiagnostics = showDiagnostics ? currentShowcase.diagnostics : []
-  const activeLinks = showLinks ? currentShowcase.links : []
+  const currentShowcase = SHOWCASE_DATA[language] ?? SHOWCASE_DATA.typescript;
+  const activeDiagnostics = showDiagnostics ? currentShowcase.diagnostics : [];
+  const activeLinks = showLinks ? currentShowcase.links : [];
 
   const handleLanguageChange = (nextLang: string) => {
-    setLanguage(nextLang)
-    setLastClickedLink(null)
-    setHoveredDiag(null)
-    const next = SHOWCASE_DATA[nextLang]
+    setLanguage(nextLang);
+    setLastClickedLink(null);
+    setHoveredDiag(null);
+    const next = SHOWCASE_DATA[nextLang];
     if (next && editorInstance) {
-      editorInstance.updateCode(next.code)
+      editorInstance.updateCode(next.code);
     }
-  }
+  };
 
   return (
     <div
       style={{
-        minHeight: '100vh',
-        background: '#0b0d11',
-        color: '#e5e7eb',
-        padding: '24px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        minHeight: "100vh",
+        background: "#0b0d11",
+        color: "#e5e7eb",
+        padding: "24px",
+        fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
       <div
         style={{
-          maxWidth: '880px',
-          margin: '0 auto',
-          display: 'grid',
-          gap: '16px',
+          maxWidth: "880px",
+          margin: "0 auto",
+          display: "grid",
+          gap: "16px",
         }}
       >
         <header>
-          <h1 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
+          <h1 style={{ fontSize: "18px", fontWeight: 600, margin: 0 }}>
             Scanner O(n) + CSS Custom Highlight API + Decorations
           </h1>
-          <p style={{ fontSize: '13px', color: '#9ca3af', margin: '4px 0 0' }}>
+          <p style={{ fontSize: "13px", color: "#9ca3af", margin: "4px 0 0" }}>
             Zero mutação de <code>innerHTML</code> durante a digitação. Passe o
             mouse nos sublinhados ondulados (erros) ou clique nos símbolos
             sublinhados (links de documentação).
@@ -325,28 +448,28 @@ export default function App() {
         {/* Controles */}
         <div
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '12px',
-            alignItems: 'center',
-            padding: '12px',
-            background: '#13161d',
-            border: '1px solid #262932',
-            borderRadius: '8px',
-            fontSize: '13px',
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "12px",
+            alignItems: "center",
+            padding: "12px",
+            background: "#13161d",
+            border: "1px solid #262932",
+            borderRadius: "8px",
+            fontSize: "13px",
           }}
         >
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             Linguagem:
             <select
               value={language}
               onChange={(e) => handleLanguageChange(e.target.value)}
               style={{
-                background: '#1c202b',
-                color: '#e5e7eb',
-                border: '1px solid #323746',
-                borderRadius: '4px',
-                padding: '4px 8px',
+                background: "#1c202b",
+                color: "#e5e7eb",
+                border: "1px solid #323746",
+                borderRadius: "4px",
+                padding: "4px 8px",
               }}
             >
               <optgroup label="Default Extensions">
@@ -364,7 +487,7 @@ export default function App() {
             </select>
           </label>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <input
               type="checkbox"
               checked={showDiagnostics}
@@ -373,7 +496,7 @@ export default function App() {
             Diagnostics (Erros/Avisos)
           </label>
 
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <input
               type="checkbox"
               checked={showLinks}
@@ -387,25 +510,25 @@ export default function App() {
         {lastClickedLink && (
           <div
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '10px 14px',
-              borderRadius: '8px',
-              background: 'rgba(56, 189, 248, 0.10)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              fontSize: '13px',
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              padding: "10px 14px",
+              borderRadius: "8px",
+              background: "rgba(56, 189, 248, 0.10)",
+              border: "1px solid rgba(56, 189, 248, 0.35)",
+              fontSize: "13px",
             }}
           >
             <div>
-              <strong>Link Decoration acionado:</strong>{' '}
-              <span style={{ color: '#38bdf8' }}>{lastClickedLink.title}</span>{' '}
+              <strong>Link Decoration acionado:</strong>{" "}
+              <span style={{ color: "#38bdf8" }}>{lastClickedLink.title}</span>{" "}
               {lastClickedLink.href && (
                 <a
                   href={lastClickedLink.href}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ color: '#93c5fd', marginLeft: '8px' }}
+                  style={{ color: "#93c5fd", marginLeft: "8px" }}
                 >
                   Abrir documentação ↗
                 </a>
@@ -415,10 +538,10 @@ export default function App() {
               type="button"
               onClick={() => setLastClickedLink(null)}
               style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#9ca3af',
-                cursor: 'pointer',
+                background: "transparent",
+                border: "none",
+                color: "#9ca3af",
+                cursor: "pointer",
               }}
             >
               ✕
@@ -429,11 +552,11 @@ export default function App() {
         {/* Editor Principal */}
         <div
           style={{
-            position: 'relative',
-            border: '1px solid #262932',
-            borderRadius: '8px',
-            overflow: 'hidden',
-            background: '#0f1117',
+            position: "relative",
+            border: "1px solid #262932",
+            borderRadius: "8px",
+            overflow: "hidden",
+            background: "#0f1117",
           }}
         >
           <CodeEditor
@@ -450,12 +573,12 @@ export default function App() {
               setHoveredDiag(diag && rect ? { diag, rect } : null)
             }
             style={{
-              minHeight: '250px',
-              padding: '16px',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              fontSize: '16px',
+              minHeight: "250px",
+              padding: "16px",
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              fontSize: "16px",
               lineHeight: 1.6,
-              caretColor: '#38bdf8',
+              caretColor: "#38bdf8",
               tabSize: 2,
             }}
           />
@@ -470,44 +593,42 @@ export default function App() {
         {activeDiagnostics.length > 0 && (
           <div
             style={{
-              display: 'grid',
-              gap: '6px',
-              padding: '12px',
-              borderRadius: '8px',
-              background: '#13161d',
-              border: '1px solid #262932',
-              fontSize: '12px',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              display: "grid",
+              gap: "6px",
+              padding: "12px",
+              borderRadius: "8px",
+              background: "#13161d",
+              border: "1px solid #262932",
+              fontSize: "12px",
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
             }}
           >
-            <div style={{ color: '#9ca3af', fontWeight: 600 }}>
+            <div style={{ color: "#9ca3af", fontWeight: 600 }}>
               PROBLEMAS DETECTADOS ({activeDiagnostics.length})
             </div>
             {activeDiagnostics.map((d) => (
               <div
                 key={d.id}
                 style={{
-                  display: 'flex',
-                  gap: '8px',
-                  alignItems: 'baseline',
+                  display: "flex",
+                  gap: "8px",
+                  alignItems: "baseline",
                   color:
-                    d.severity === 'error'
-                      ? '#fca5a5'
-                      : d.severity === 'warning'
-                        ? '#fcd34d'
-                        : '#7dd3fc',
+                    d.severity === "error"
+                      ? "#fca5a5"
+                      : d.severity === "warning"
+                        ? "#fcd34d"
+                        : "#7dd3fc",
                 }}
               >
                 <span>
-                  {d.severity === 'error'
-                    ? '✖'
-                    : d.severity === 'warning'
-                      ? '⚠'
-                      : 'ℹ'}
+                  {d.severity === "error"
+                    ? "✖"
+                    : d.severity === "warning"
+                      ? "⚠"
+                      : "ℹ"}
                 </span>
-                {d.code && (
-                  <span style={{ opacity: 0.75 }}>[{d.code}]</span>
-                )}
+                {d.code && <span style={{ opacity: 0.75 }}>[{d.code}]</span>}
                 <span>{d.message}</span>
               </div>
             ))}
@@ -518,28 +639,28 @@ export default function App() {
         {hoveredDiag && (
           <div
             style={{
-              position: 'fixed',
+              position: "fixed",
               left: Math.max(12, hoveredDiag.rect.left),
               top: Math.max(12, hoveredDiag.rect.top - 42),
               zIndex: 50,
-              padding: '6px 10px',
-              borderRadius: '6px',
-              background: '#1e222d',
+              padding: "6px 10px",
+              borderRadius: "6px",
+              background: "#1e222d",
               border: `1px solid ${
-                hoveredDiag.diag.severity === 'error' ? '#ef4444' : '#f59e0b'
+                hoveredDiag.diag.severity === "error" ? "#ef4444" : "#f59e0b"
               }`,
-              color: '#f3f4f6',
-              fontSize: '12px',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
-              pointerEvents: 'none',
+              color: "#f3f4f6",
+              fontSize: "12px",
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+              pointerEvents: "none",
             }}
           >
-            {hoveredDiag.diag.code ? `[${hoveredDiag.diag.code}] ` : ''}
+            {hoveredDiag.diag.code ? `[${hoveredDiag.diag.code}] ` : ""}
             {hoveredDiag.diag.message}
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }
