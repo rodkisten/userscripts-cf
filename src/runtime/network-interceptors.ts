@@ -579,129 +579,144 @@ export function observePageXHR(
     };
 
     const patchedOpen = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: any[]) {
-      metadata.set(this, { method: String(method).toUpperCase(), url: String(url), requestHeaders: {} });
-      return open.call(this, method, url, ...(rest as [any, any]));
+      const result = open.call(this, method, url, ...(rest as [any, any]));
+      try {
+        metadata.set(this, { method: String(method).toUpperCase(), url: String(url), requestHeaders: {} });
+      } catch {
+        metadata.delete(this);
+      }
+      return result;
     };
 
     const patchedSetRequestHeader = function (this: XMLHttpRequest, name: string, value: string) {
-      const info = metadata.get(this);
-      if (info) {
+      const result = setRequestHeader.call(this, name, value);
+      try {
+        const info = metadata.get(this);
+        if (info) {
         const key = name.toLowerCase();
         info.requestHeaders[key] = info.requestHeaders[key]
           ? `${info.requestHeaders[key]}, ${value}`
           : String(value);
-      }
-      return setRequestHeader.call(this, name, value);
+        }
+      } catch {}
+      return result;
     };
 
     const patchedSend = function (this: XMLHttpRequest, ...args: any[]) {
-      const info = metadata.get(this) || { method: "GET", url: "", requestHeaders: {} };
-      const start = performance.now();
-      const bodyLimit = getEffectiveLimit();
-      const requestContentType = info.requestHeaders["content-type"] || null;
-
-      const requestBodyPromise =
-        bodyLimit > 0 && args[0] !== undefined && args[0] !== null
-          ? serializeAnyBody(args[0], requestContentType, bodyLimit)
-          : Promise.resolve({ body: null, truncated: false });
-
-      void requestBodyPromise.catch(() => {});
-      this.addEventListener(
-        "loadend",
-        async () => {
-          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
-          const responseContentType = this.getResponseHeader("content-type") || null;
-          const responseHeaders: Record<string, string> = {};
-
-          try {
-            const rawHeaders = this.getAllResponseHeaders();
-            for (const line of rawHeaders.split(/\r?\n/)) {
-              const colon = line.indexOf(":");
-              if (colon <= 0) continue;
-              const name = line.slice(0, colon).trim().toLowerCase();
-              const value = line.slice(colon + 1).trim();
-              responseHeaders[name] = responseHeaders[name] ? `${responseHeaders[name]}, ${value}` : value;
-            }
-          } catch {}
-
-          const limit = getEffectiveLimit();
-          let body: string | null = null;
-          let truncated = false;
-
-          try {
-            if (limit > 0) {
-              if (this.responseType === "" || this.responseType === "text") {
-                const raw = String(this.responseText ?? "");
-                body = limit === Infinity ? raw : raw.slice(0, limit);
-                truncated = raw.length > limit;
-              } else if (this.responseType === "json" && this.response !== null) {
-                const serialized = JSON.stringify(this.response);
-                body = limit === Infinity ? serialized : serialized.slice(0, limit);
-                truncated = serialized.length > limit;
-              } else if (this.responseType === "arraybuffer" && this.response instanceof ArrayBuffer) {
-                const encoded = bufferToTextOrDataUrl(this.response.slice(0, limit), responseContentType);
-                body = limit === Infinity ? encoded : encoded.slice(0, limit);
-                truncated = encoded.length > limit;
-              } else if (this.responseType === "blob" && this.response instanceof Blob) {
-                const buf = await this.response.slice(0, limit).arrayBuffer();
-                const encoded = bufferToTextOrDataUrl(buf, this.response.type || responseContentType);
-                body = limit === Infinity ? encoded : encoded.slice(0, limit);
-                truncated = encoded.length > limit;
-              } else if (this.responseType === "document" && this.response) {
-                const serialized = new XMLSerializer().serializeToString(this.response);
-                body = limit === Infinity ? serialized : serialized.slice(0, limit);
-                truncated = serialized.length > limit;
-              }
-            }
-          } catch {}
-
-          const event: XHRObserverEvent = {
-            transport: "xhr",
-            url: info.url,
-            responseUrl: this.responseURL || info.url,
-            method: info.method,
-            requestBody: reqData.body,
-            requestTruncated: reqData.truncated,
-            requestContentType,
-            requestHeaders: info.requestHeaders,
-            responseHeaders,
-            status: this.status,
-            durationMs: Math.round(performance.now() - start),
-            responseContentType,
-            body,
-            truncated,
-            ...(this.status === 0 ? { error: "Network error or aborted XHR" } : {}),
-          };
-
-          for (const listener of [...listeners]) {
+      let onLoadEnd: (() => void) | undefined;
+      try {
+        const info = metadata.get(this) || { method: "GET", url: "", requestHeaders: {} };
+        const start = performance.now();
+        const bodyLimit = getEffectiveLimit();
+        const requestContentType = info.requestHeaders["content-type"] || null;
+  
+        const requestBodyPromise =
+          bodyLimit > 0 && args[0] !== undefined && args[0] !== null
+            ? serializeAnyBody(args[0], requestContentType, bodyLimit)
+            : Promise.resolve({ body: null, truncated: false });
+  
+        void requestBodyPromise.catch(() => {});
+        const capture = async () => {
+            const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
+            const responseContentType = this.getResponseHeader("content-type") || null;
+            const responseHeaders: Record<string, string> = {};
+  
             try {
-              if (listener.maxBodyCharacters <= 0) {
-                listener.callback({
-                  ...event,
-                  body: null,
-                  requestBody: undefined,
-                  truncated: false,
-                  requestTruncated: false,
-                });
-              } else if (listener.maxBodyCharacters === Infinity) {
-                listener.callback(event);
-              } else {
-                listener.callback({
-                  ...event,
-                  body: event.body ? event.body.slice(0, listener.maxBodyCharacters) : event.body,
-                  requestBody: event.requestBody?.slice(0, listener.maxBodyCharacters),
-                  requestTruncated:
-                    event.requestTruncated || (event.requestBody?.length ?? 0) > listener.maxBodyCharacters,
-                  truncated: event.truncated || (event.body?.length ?? 0) > listener.maxBodyCharacters,
-                });
+              const rawHeaders = this.getAllResponseHeaders();
+              for (const line of rawHeaders.split(/\r?\n/)) {
+                const colon = line.indexOf(":");
+                if (colon <= 0) continue;
+                const name = line.slice(0, colon).trim().toLowerCase();
+                const value = line.slice(colon + 1).trim();
+                responseHeaders[name] = responseHeaders[name] ? `${responseHeaders[name]}, ${value}` : value;
               }
             } catch {}
-          }
-        },
-        { once: true },
-      );
-
-      return send.apply(this, args);
+  
+            const limit = getEffectiveLimit();
+            let body: string | null = null;
+            let truncated = false;
+  
+            try {
+              if (limit > 0) {
+                if (this.responseType === "" || this.responseType === "text") {
+                  const raw = String(this.responseText ?? "");
+                  body = limit === Infinity ? raw : raw.slice(0, limit);
+                  truncated = raw.length > limit;
+                } else if (this.responseType === "json" && this.response !== null) {
+                  const serialized = JSON.stringify(this.response);
+                  body = limit === Infinity ? serialized : serialized.slice(0, limit);
+                  truncated = serialized.length > limit;
+                } else if (this.responseType === "arraybuffer" && this.response instanceof ArrayBuffer) {
+                  const encoded = bufferToTextOrDataUrl(this.response.slice(0, limit), responseContentType);
+                  body = limit === Infinity ? encoded : encoded.slice(0, limit);
+                  truncated = encoded.length > limit;
+                } else if (this.responseType === "blob" && this.response instanceof Blob) {
+                  const buf = await this.response.slice(0, limit).arrayBuffer();
+                  const encoded = bufferToTextOrDataUrl(buf, this.response.type || responseContentType);
+                  body = limit === Infinity ? encoded : encoded.slice(0, limit);
+                  truncated = encoded.length > limit;
+                } else if (this.responseType === "document" && this.response) {
+                  const serialized = new XMLSerializer().serializeToString(this.response);
+                  body = limit === Infinity ? serialized : serialized.slice(0, limit);
+                  truncated = serialized.length > limit;
+                }
+              }
+            } catch {}
+  
+            const event: XHRObserverEvent = {
+              transport: "xhr",
+              url: info.url,
+              responseUrl: this.responseURL || info.url,
+              method: info.method,
+              requestBody: reqData.body,
+              requestTruncated: reqData.truncated,
+              requestContentType,
+              requestHeaders: info.requestHeaders,
+              responseHeaders,
+              status: this.status,
+              durationMs: Math.round(performance.now() - start),
+              responseContentType,
+              body,
+              truncated,
+              ...(this.status === 0 ? { error: "Network error or aborted XHR" } : {}),
+            };
+  
+            for (const listener of [...listeners]) {
+              try {
+                if (listener.maxBodyCharacters <= 0) {
+                  listener.callback({
+                    ...event,
+                    body: null,
+                    requestBody: undefined,
+                    truncated: false,
+                    requestTruncated: false,
+                  });
+                } else if (listener.maxBodyCharacters === Infinity) {
+                  listener.callback(event);
+                } else {
+                  listener.callback({
+                    ...event,
+                    body: event.body ? event.body.slice(0, listener.maxBodyCharacters) : event.body,
+                    requestBody: event.requestBody?.slice(0, listener.maxBodyCharacters),
+                    requestTruncated:
+                      event.requestTruncated || (event.requestBody?.length ?? 0) > listener.maxBodyCharacters,
+                    truncated: event.truncated || (event.body?.length ?? 0) > listener.maxBodyCharacters,
+                  });
+                }
+              } catch {}
+            }
+        };
+        onLoadEnd = () => { void capture().catch(() => {}); };
+        this.addEventListener("loadend", onLoadEnd, { once: true });
+      } catch {}
+      try {
+        return send.apply(this, args);
+      } catch (error) {
+        if (onLoadEnd) {
+          try { this.removeEventListener("loadend", onLoadEnd); } catch {}
+        }
+        throw error;
+      }
     };
 
     prototype.open = patchedOpen;
