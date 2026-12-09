@@ -1,11 +1,15 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { searchSource, nextMatchIndex } from './rodmirror-search'
+import type { Ref } from 'react'
+import { useLayoutEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ALL_BUILTIN_EXTENSIONS } from './rodmirror-languages'
 import { colors } from './rodmirror-palette'
 import { sliceHighlightedRange } from './rodmirror-token-index'
-import { indexLines, getVisibleLines } from './rodmirror-viewport'
+import { indexLines, getVisibleLines, lineAtOffset } from './rodmirror-viewport'
 
 /** Fixed-height source viewport. Full source remains available to the caller for copy/search. */
-export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'text' }: { code: string; lineHeight?: number; language?: string }) {
+export type VirtualPreviewHandle = { scrollToLine: (line: number) => void }
+
+export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'text', ref }: { code: string; lineHeight?: number; language?: string; ref?: Ref<VirtualPreviewHandle> }) {
   const host = useRef<HTMLDivElement>(null)
   const starts = useMemo(() => indexLines(code), [code])
   // Scan once per source/language, not per scroll or per line.
@@ -15,6 +19,19 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const id = language.toLowerCase()
     return ALL_BUILTIN_EXTENSIONS.find(ext => ext.id === id || ext.aliases?.includes(id))?.tokenize(code) ?? []
   }, [code, language])
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState(0)
+  const matches = useMemo(() => searchSource(code, query), [code, query])
+  const current = matches[selected]
+  const activeLine = current ? lineAtOffset(starts, current.start) : -1
+  const scrollToLine = (line: number) => {
+    const node = host.current
+    if (node && Number.isFinite(line)) node.scrollTop = Math.max(0, Math.min(starts.length - 1, Math.floor(line) - 1)) * lineHeight
+  }
+  useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight])
+  useLayoutEffect(() => {
+    if (activeLine >= 0) scrollToLine(activeLine + 1)
+  }, [activeLine, selected, query])
   const [viewport, setViewport] = useState({ top: 0, height: 400 })
   useLayoutEffect(() => {
     const node = host.current
@@ -43,7 +60,14 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
   const rows = []
   for (let i = range.start; i < range.end; i++) {
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : code.length
-    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre' }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span><code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).map((part, j) => <span key={j} style={part.kind ? { color: colors[part.kind] } : undefined}>{part.text}</span>)}</code></div>)
+    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span><code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).map((part, j) => <span key={j} style={part.kind ? { color: colors[part.kind] } : undefined}>{part.text}</span>)}</code></div>)
   }
-  return <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', height: '100%', minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div>
+  return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+    <div role="search" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <input aria-label="Find in source" value={query} onChange={event => { setQuery(event.target.value); setSelected(0) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setSelected(index => nextMatchIndex(index, matches.length, event.shiftKey ? -1 : 1)) } }} />
+      <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, -1))}>Previous</button>
+      <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, 1))}>Next</button>
+      <span aria-live="polite">{matches.length ? selected + 1 : 0}/{matches.length}{matches.length === 5000 ? '+' : ''}</span>
+    </div>
+    <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div>
 }
