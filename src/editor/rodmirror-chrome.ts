@@ -14,6 +14,7 @@ export function attachEditorChrome(root: HTMLElement, editor: HTMLElement, engin
   let frame = 0
   let lastCode: string | undefined
   let lastLine = -1
+  let lineCount = 0
   function draw() {
     frame = 0
     const css = win.getComputedStyle(editor)
@@ -29,14 +30,16 @@ export function attachEditorChrome(root: HTMLElement, editor: HTMLElement, engin
     gutter.style.font = css.font
     gutter.style.lineHeight = height + 'px'
     gutter.style.transform = 'translateY(' + (top - editor.scrollTop) + 'px)'
-    if (numbers && code !== lastCode) {
+    const nextCount = code === lastCode ? lineCount : code.split('\n').length
+    if (numbers && nextCount !== lineCount) {
+      while (gutter.children.length > nextCount) gutter.lastElementChild?.remove()
       const fragment = doc.createDocumentFragment()
-      for (let i = 0, count = code.split('\n').length; i < count; i++) {
+      for (let i = gutter.children.length; i < nextCount; i++) {
         const row = doc.createElement('div')
         row.textContent = String(i + 1)
         fragment.append(row)
       }
-      gutter.replaceChildren(fragment)
+      gutter.append(fragment)
     }
     if (numbers && (code !== lastCode || line !== lastLine)) {
       const previous = gutter.children.item(lastLine) as HTMLElement | null
@@ -49,6 +52,7 @@ export function attachEditorChrome(root: HTMLElement, editor: HTMLElement, engin
       editor.style.backgroundImage = line < 0 ? 'none' : 'linear-gradient(to bottom, transparent ' + y + 'px, rgba(148, 163, 184, .10) ' + y + 'px, rgba(148, 163, 184, .10) ' + (y + height) + 'px, transparent ' + (y + height) + 'px)'
       editor.style.backgroundAttachment = 'scroll'
     }
+    lineCount = nextCount
     lastCode = code
     lastLine = line
   }
