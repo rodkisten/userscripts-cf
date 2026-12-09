@@ -23,10 +23,19 @@ export function attachEditorChrome(
     width: "3.5em",
     zIndex: "1",
   });
-  root.append(gutter);
+  if (numbers) root.prepend(gutter);
+  const rootDisplay = root.style.display;
+  const rootColumns = root.style.gridTemplateColumns;
+  if (numbers) {
+    root.style.display = "grid";
+    root.style.gridTemplateColumns = "auto minmax(0, 1fr)";
+    Object.assign(gutter.style, { position: "relative", width: "3.5em", overflow: "hidden", background: "#0f1117" });
+  }
 
   const original = {
     paddingLeft: editor.style.paddingLeft,
+    minWidth: editor.style.minWidth,
+    overflowX: editor.style.overflowX,
     whiteSpace: editor.style.whiteSpace,
     backgroundImage: editor.style.backgroundImage,
     backgroundAttachment: editor.style.backgroundAttachment,
@@ -34,7 +43,8 @@ export function attachEditorChrome(
 
   editor.style.whiteSpace = "pre";
 
-  if (numbers) editor.style.paddingLeft = "4.5em";
+  editor.style.minWidth = "0";
+  editor.style.overflowX = "auto";
 
   let frame = 0;
   let lastCode: string | undefined;
@@ -61,7 +71,9 @@ export function attachEditorChrome(
 
     gutter.style.font = css.font;
     gutter.style.lineHeight = height + "px";
-    gutter.style.transform = "translateY(" + (top - editor.scrollTop) + "px)";
+    gutter.style.paddingTop = top + "px";
+    gutter.style.maxHeight = editor.clientHeight + "px";
+    gutter.scrollTop = editor.scrollTop;
 
     const nextCount = code === lastCode ? lineCount : code.split("\n").length;
 
@@ -134,6 +146,8 @@ export function attachEditorChrome(
     editor.removeEventListener("input", schedule);
     win.removeEventListener("resize", schedule);
     gutter.remove();
+    root.style.display = rootDisplay;
+    root.style.gridTemplateColumns = rootColumns;
     Object.assign(editor.style, original);
   };
 }
