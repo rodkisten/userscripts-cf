@@ -1,4 +1,4 @@
-import type { TokenKind, LexerToken, EditorDiagnostic, EditorLinkDecoration, LanguageExtension, Options, HistoryRecord, Position, HighlightFn } from './rodmirror-types'
+import type { EditorDiagnostic, EditorLinkDecoration, LanguageExtension, Options, HistoryRecord, Position, HighlightFn } from './rodmirror-types'
 import { DEFAULT_LANGUAGE_EXTENSIONS } from './rodmirror-languages'
 import { shiftRangesOnEdit } from './rodmirror-decorations'
 import { ensureCustomHighlightStyles, supportsCustomHighlightAPI, renderTokensWithSpans } from './rodmirror-renderer'
@@ -43,8 +43,6 @@ export function createHeadlessCodeEditor(
   }
 
   // FIXME extract CustomHighlightPainter — isolar registro e limpeza de `CSS.highlights` em um módulo separado
-  // FIXME extract HitTestDecorationResolver — extrair `getOffsetFromPoint` e resolução de hover/click de links e diagnostics
-  // FIXME extract DOMSelectionManager — extrair `save`, `restore`, `textOffset`, `beforeCursor`, `afterCursor` e `visit`
   // FIXME extract HistoryStack — isolar `history`, `at`, `recordHistory` e `handleUndoRedo`
 
   const extensionMap = new Map<string, LanguageExtension>()
