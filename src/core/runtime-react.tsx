@@ -207,7 +207,11 @@ export function createRuntime(
       }
     }
     for (const id of registry.pruneDisconnected(connectedTargets)) portalDisposers.get(id)?.();
-    syncShadowObservers();
+    // Registry changes already synchronize observers through the subscription.
+    // Recheck unchanged entries only when nodes moved between DOM boundaries.
+    if (registry.getSnapshot() === entries && records.some((record) => record.removedNodes.length > 0 || record.addedNodes.length > 0)) {
+      syncShadowObservers();
+    }
   };
 
   const syncShadowObservers = (): void => {
