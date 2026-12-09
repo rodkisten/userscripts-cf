@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { indexLines, getVisibleLines, lineAtOffset } from '../src/editor/rodmirror-viewport.ts'
+
+describe('RodMirror viewport', () => {
+  it('indexes empty and trailing lines', () => {
+    expect(indexLines('')).toEqual([0])
+    expect(indexLines('a\r\nb\n')).toEqual([0, 3, 5])
+  })
+  it('maps offsets to logical lines', () => {
+    expect(lineAtOffset([0, 3, 5], 4)).toBe(1)
+    expect(lineAtOffset([0, 3, 5], 5)).toBe(2)
+  })
+  it('bounds visible rows for 100,000 lines', () => {
+    const starts = indexLines('x\n'.repeat(99999) + 'x')
+    expect(starts).toHaveLength(100000)
+    const range = getVisibleLines(starts.length, 1000000, 440, 22)
+    expect(range.end - range.start).toBeLessThanOrEqual(45)
+    expect(range.before + (range.end - range.start) * 22 + range.after).toBe(2200000)
+  })
+  it('clamps beyond the end', () => {
+    expect(getVisibleLines(10, 99999, 440, 22)).toEqual({ start: 10, end: 10, before: 220, after: 0 })
+  })
+})
