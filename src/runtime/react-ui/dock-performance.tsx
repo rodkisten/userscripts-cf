@@ -1,4 +1,15 @@
 import { useState } from "react";
+import { Button } from "./uai/button";
+import { Copy, RefreshCw } from "lucide-react";
+
+export function DockMetric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="grid min-w-0 gap-2 rounded-lg border border-solid border-border bg-background p-3">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <strong className="text-xl font-semibold tracking-tight tabular-nums">{value}</strong>
+    </div>
+  );
+}
 
 export type DockTimings = {
   installStart: number;
@@ -28,35 +39,32 @@ export function DockPerformance({ timings }: { timings: DockTimings }) {
   ];
 
   const format = (value: number | undefined) => value === undefined ? "—" : Math.round(value) + " ms";
-  const milestones = rows.filter(([label]) => !label.includes("(duration)"));
+  const milestones = rows.filter(([label]) => !label.includes("(duration)")).sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity));
   const max = Math.max(1, ...milestones.map(([, value]) => value ?? 0));
   return (
-    <section className="dock-perf">
-      <div className="devtools-title"><strong>Performance</strong><small>Navigation timing</small></div>
-      <div className="dock-perf-grid">
+    <section className="grid gap-4 pt-4">
+      <div className="flex items-center justify-between gap-2"><strong>Performance</strong><small className="text-xs text-muted-foreground">Navigation timing</small></div>
+      <div className="grid grid-cols-2 gap-2">
         {[rows[0], rows[1], rows[5], rows[7]].map(([label, value]) => (
-          <div className="dock-perf-card" key={label}>
-            <small>{label.replace(" (duration)", "")}</small>
-            <strong>{format(value)}</strong>
-          </div>
+          <DockMetric key={label} label={label.replace(" (duration)", "")} value={format(value)} />
         ))}
       </div>
-      <h4>Startup timeline</h4>
+      <h4 className="m-0 text-sm font-medium">Startup timeline</h4>
       {milestones.map(([label, value]) => (
-        <div className="dock-perf-event" key={label}>
-          <div><span>{label}</span><strong>{format(value)}</strong></div>
-          <div className="dock-perf-track"><span style={{ width: value === undefined ? "0%" : Math.max(1, value / max * 100) + "%" }} /></div>
+        <div className="grid gap-1.5" key={label}>
+          <div className="flex justify-between gap-2 text-xs"><span className="text-muted-foreground">{label}</span><strong className="font-medium tabular-nums">{format(value)}</strong></div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: value === undefined ? "0%" : Math.max(1, value / max * 100) + "%" }} /></div>
         </div>
       ))}
-      <p className="devtools-muted">Times relative to navigation. Durations are measured separately. Missing browser metrics are shown as —.</p>
-      <div className="actions">
-        <button type="button" onClick={() => refresh((value) => value + 1)}>Refresh</button>
-        <button type="button" onClick={async () => {
+      <p className="m-0 text-xs leading-relaxed text-muted-foreground">Times relative to navigation. Durations are measured separately. Missing browser metrics are shown as —.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" onClick={() => refresh((value) => value + 1)}><RefreshCw />Refresh</Button>
+        <Button variant="outline" size="sm" onClick={async () => {
           try {
             await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows) }, null, 2));
             setCopyStatus("Copied");
           } catch { setCopyStatus("Clipboard unavailable"); }
-        }}>Copy JSON</button>
+        }}><Copy />Copy JSON</Button>
         <small role="status">{copyStatus}</small>
       </div>
     </section>
