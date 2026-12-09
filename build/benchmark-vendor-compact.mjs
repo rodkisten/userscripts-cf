@@ -3,10 +3,10 @@ import { readdir, readFile } from "node:fs/promises";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
 
-async function measure(enabled) {
+async function measure(enabled, joinLines = false) {
   const started = performance.now();
   const result = spawnSync(process.execPath, ["build/build.mjs"], {
-    env: { ...process.env, ROD_VENDOR_COMPACT: enabled ? "1" : "0", ROD_VENDOR_ATTRIBUTION: "0" },
+    env: { ...process.env, ROD_VENDOR_COMPACT: enabled ? "1" : "0", ROD_VENDOR_ATTRIBUTION: "0", ROD_VENDOR_JOIN_LINES: joinLines ? "1" : "0" },
     stdio: "inherit",
   });
   if (result.error) throw result.error;
@@ -23,6 +23,7 @@ async function measure(enabled) {
 
 const baseline = await measure(false);
 const compact = await measure(true);
+const joined = await measure(true, true);
 const rows = Object.entries(baseline.files).map(([name, before]) => {
   const after = compact.files[name];
   if (!after) throw new Error("Missing compact artifact: " + name);
@@ -30,4 +31,10 @@ const rows = Object.entries(baseline.files).map(([name, before]) => {
     gzipSaved: before.gzip - after.gzip, brotliSaved: before.brotli - after.brotli };
 });
 console.table(rows);
-console.info("VENDOR_BENCHMARK", JSON.stringify({ baseline, compact, rows }));
+const joinedRows = Object.entries(compact.files).map(([name, before]) => {
+  const after = joined.files[name];
+  if (!after) throw new Error("Missing joined artifact: " + name);
+  return { name, saved: before.bytes - after.bytes, gzipSaved: before.gzip - after.gzip, brotliSaved: before.brotli - after.brotli };
+});
+console.table(joinedRows);
+console.info("VENDOR_BENCHMARK", JSON.stringify({ baseline, compact, joined, rows, joinedRows }));
