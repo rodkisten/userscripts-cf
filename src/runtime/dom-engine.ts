@@ -60,10 +60,15 @@ export function createDomEngine({
   let disposed = false;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
   let observer: MutationObserver | null = null;
+  // Cache only simple selectors whose matches depend on tree structure and attributes.
+  // Stateful pseudo-classes and escaped/complex selectors use the native path.
+  function cacheable(selector: string): boolean {
+    return (root as Node).nodeType === 9 && /^[a-zA-Z0-9_.*#-]+$/.test(selector);
+  }
   function ensureObserver(): void {
     if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
     observer = new MutationObserver(() => invalidate());
-    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
+    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class"] });
   }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
@@ -124,6 +129,7 @@ export function createDomEngine({
   }
 
   function invalidate(): void {
+    if (!cache.size) return;
     stats.invalidations++;
     cache.clear();
   }
@@ -135,8 +141,9 @@ export function createDomEngine({
   function lookup(selector: string, scopeNode: ParentNode, many: false): Element | null;
   function lookup(selector: string, scopeNode: ParentNode, many: true): Element[];
   function lookup(selector: string, scopeNode: ParentNode, many: boolean): Element | Element[] | null {
-    if (scopeNode === root) ensureObserver();
-    if (scopeNode !== root || !observer || disposed) {
+    const useCache = scopeNode === root && cacheable(selector);
+    if (useCache) ensureObserver();
+    if (!useCache || !observer || disposed) {
       const value = many
         ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
         : checked("querySelector", selector, () => scopeNode.querySelector(selector));
