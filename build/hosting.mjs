@@ -1,5 +1,6 @@
 import { AgentReporter } from "@rodkisten/uai/logger";
 import fs from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -34,6 +35,9 @@ assets["design-system.js"] = await fs.readFile(path.join(dist, "design-system.js
 // Without this asset, Radix Dialog.Content is mounted but has no positioning or visible surface.
 const designCss = await fs.readFile(path.join(dist, "design-system.css"), "utf8").catch(() => null);
 if (designCss) assets["design-system.css"] = designCss;
+const studioHash = createHash("sha256").update(assets["design-system.js"]).update(designCss ?? "").digest("hex").slice(0,16);
+assets["design-system.html"] = assets["design-system.html"].replaceAll("/design-system.js", `/design-system.js?v=${studioHash}`).replaceAll("/design-system.css", `/design-system.css?v=${studioHash}`);
+assets["studio-build.json"] = JSON.stringify({ sha: execFileSync("git", ["rev-parse", "HEAD"], {cwd:root, encoding:"utf8"}).trim(), studioHash });
 assets["playground/ast-errors.html"] = await fs.readFile(
   path.join(root, "playground/ast-errors.html"),
   "utf8",
