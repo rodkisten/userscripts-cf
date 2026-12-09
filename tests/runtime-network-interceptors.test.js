@@ -61,3 +61,18 @@ it("forwards upload streams without cloning or teeing", async () => {
     off();
   }
 });
+
+it("returns the native promise even if observer metadata extraction throws", async () => {
+  const native = Promise.resolve(new Response("ok"));
+  const original = vi.fn(() => native);
+  const host = { fetch: original };
+  const off = observePageFetch(vi.fn(), { host, maxBodyCharacters: 0 });
+  const init = { get headers() { throw new Error("metadata unavailable"); } };
+  try {
+    expect(host.fetch("https://example.com", init)).toBe(native);
+    expect(original).toHaveBeenCalledOnce();
+    expect(await (await native).text()).toBe("ok");
+  } finally {
+    off();
+  }
+});
