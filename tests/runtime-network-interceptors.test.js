@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { createNetworkInterceptors } from "../src/runtime/network-interceptors.js";
+import { createNetworkInterceptors, observePageFetch } from "../src/runtime/network-interceptors.js";
 
 describe("context network interceptors", () => {
   it("modifies request and response without consuming the response body", async () => {
@@ -24,5 +24,21 @@ describe("context network interceptors", () => {
     off();
     await hooks.request("/");
     expect(onError).toHaveBeenCalledOnce();
+  });
+});
+
+describe("bounded page network capture", () => {
+  it("captures a truncated response without consuming the original", async () => {
+    const host = { fetch: async () => new Response("a".repeat(3000)) };
+    const callback = vi.fn();
+    const off = observePageFetch(callback, { host, maxBodyCharacters: 2000 });
+    try {
+      const response = await host.fetch("https://example.com");
+      expect((await response.text()).length).toBe(3000);
+      await vi.waitFor(() => expect(callback).toHaveBeenCalledOnce());
+      expect(callback.mock.calls[0][0]).toMatchObject({ body: "a".repeat(2000), truncated: true });
+    } finally {
+      off();
+    }
   });
 });
