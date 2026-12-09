@@ -1,6 +1,6 @@
 import { replaceSelection } from "./rodmirror-editing";
 import { createHistoryStack } from "./rodmirror-history";
-import { isUndo, isRedo, isCopy } from "./rodmirror-keyboard";
+import { isUndo, isRedo } from "./rodmirror-keyboard";
 import { createCustomHighlightPainter } from "./rodmirror-highlights";
 import type {
   EditorDiagnostic,
@@ -305,17 +305,27 @@ export function createHeadlessCodeEditor(
   function handleSelfClosingCharacters(event: KeyboardEvent) {
     const open = options.autoclose.open;
     const close = options.autoclose.close;
-    if (event.metaKey || (event.ctrlKey && !event.altKey)) return;
+    if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key.length === 1 && open.includes(event.key)) {
-      event.preventDefault();
       const pos = save();
+      const from = Math.min(pos.start, pos.end);
+      const to = Math.max(pos.start, pos.end);
+      const selection = getSelection();
+      if (!editor || !selection.rangeCount || !editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return;
+      // A quote inside an existing string is a literal edit, not a new pair.
+      if (event.key === "\"" || event.key === "'") {
+        const code = toString();
+        const token = resolveExtension(options.language)?.tokenize(code).find(t => t.kind === "string" && t.start < from && from < t.end);
+        if (from === to && (token || code[from] === event.key)) return;
+      }
+      event.preventDefault();
       const wrapText = pos.start === pos.end ? "" : getSelection().toString();
       const text =
         event.key + wrapText + (close[open.indexOf(event.key)] ?? "");
       insert(text);
-      pos.start++;
-      pos.end++;
-      restore(pos);
+      restore({ start: from + 1, end: from + 1 + wrapText.length });
+      syncCodeAndNotify();
+      debounceHighlight();
     }
   }
 
@@ -517,7 +527,12 @@ export function createHeadlessCodeEditor(
           recording = true;
         }
       }
-      if (isLegacy && !isCopy(event)) restore(save());
+      if (event.defaultPrevented && prev !== toString()) {
+        syncCodeAndNotify();
+        debounceHighlight();
+        debounceRecordHistory(event);
+        prev = toString();
+      }
     });
 
     on("compositionend", () => {
