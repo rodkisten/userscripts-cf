@@ -518,6 +518,16 @@ export async function bundleRuntime(root, definitions, options = {}) {
     featureDefines.__ROD_FEATURE_REACT__ === "true",
   );
 
+  // Enforce Dock ownership even when no audit callback is registered.
+  const retainedDockHosts = Object.entries(chunk.modules || {}).filter(
+    ([id, info]) =>
+      (info.renderedLength ?? 0) > 0 &&
+      /(?:^|\/)runtime\/react-ui\/rod-dock\.[jt]sx?$/.test(id.replaceAll("\\", "/").split("?")[0]),
+  );
+  if (!options.dock && retainedDockHosts.length > 0) {
+    throw new Error("[Dock ownership] Headless runtime retained the visual Dock host");
+  }
+
   if (typeof options.onBundleStats === "function") {
     emitBundleStats(root, chunk, featureDefines, reactRootAudit, options.onBundleStats);
   }
