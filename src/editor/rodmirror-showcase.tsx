@@ -437,6 +437,8 @@ export default function App() {
           }}
         >
           <CodeEditor
+            lineNumbers
+            highlightActiveLine
             editorRef={setEditorInstance}
             language={language}
             extensions={ALL_BUILTIN_EXTENSIONS}
