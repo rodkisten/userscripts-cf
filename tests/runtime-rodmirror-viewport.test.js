@@ -37,3 +37,20 @@ describe('Virtual syntax highlighting', () => {
     expect(sliceHighlightedRange(source, [], 2, 10)).toEqual([{ text: source.slice(2, 10) }])
   })
 })
+
+import { searchSource, nextMatchIndex } from '../src/editor/rodmirror-search.ts'
+
+describe('Virtual source search', () => {
+  it('matches literal metacharacters and ignores case', () => {
+    expect(searchSource('A.b a.B axb', 'a.b')).toEqual([{ start: 0, end: 3 }, { start: 4, end: 7 }])
+  })
+  it('bounds matches and wraps navigation', () => {
+    expect(searchSource('aaaa', 'a', 2)).toHaveLength(2)
+    expect(nextMatchIndex(0, 3, -1)).toBe(2)
+    expect(nextMatchIndex(2, 3, 1)).toBe(0)
+    expect(nextMatchIndex(0, 0, 1)).toBe(-1)
+  })
+  it('preserves offsets after astral characters', () => {
+    expect(searchSource('🪞 Rod', 'rod')).toEqual([{ start: 3, end: 6 }])
+  })
+})
