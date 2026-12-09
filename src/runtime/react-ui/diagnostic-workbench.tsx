@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { RodMirrorPreview } from "../../editor/rodmirror-preview.js";
 import { ObjectInspector } from "./uai/object-inspector.js";
 import { StackFrameInspector } from "./stack-frame-inspector.js";
 import { NetworkInspector } from "./network-inspector.js";
@@ -271,7 +272,7 @@ export function DiagnosticWorkbench({
             </div>
           ) : code ? (
             <div className="devtools-code">
-              <pre key={active.id + tab} aria-label={"Diagnóstico " + tab} style={{ margin: 0, padding: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 360, overflow: "auto" }}><code>{code}</code></pre>
+              <div key={active.id + tab} aria-label={"Diagnóstico " + tab} style={{ padding: 8, maxHeight: 360, overflow: "auto" }}><RodMirrorPreview code={code} language={/^[\s]*[\[{]/.test(code) ? "json" : "text"} maxCharacters={18000} /></div>
             </div>
           ) : (
             <p className="devtools-muted">Sem dados nesta aba.</p>
