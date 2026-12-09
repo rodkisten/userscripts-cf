@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "./uai/button";
 import { Copy, RefreshCw } from "lucide-react";
 
@@ -19,7 +19,31 @@ export type DockTimings = {
   runtimeBootMs?: number;
 };
 
+type BrowserSample = { entryType: string; name: string; startTime: number; duration: number };
+function useBrowserSamples() {
+  const [samples, setSamples] = useState<BrowserSample[]>([]);
+  const supported = typeof PerformanceObserver !== "undefined" ? PerformanceObserver.supportedEntryTypes ?? [] : [];
+  useEffect(() => {
+    if (typeof PerformanceObserver === "undefined") return;
+    const observers: PerformanceObserver[] = [];
+    for (const type of ["longtask", "event"]) {
+      if (!PerformanceObserver.supportedEntryTypes?.includes(type)) continue;
+      const observer = new PerformanceObserver((list) => {
+        const next = list.getEntries().map(({ entryType, name, startTime, duration }) => ({ entryType, name, startTime, duration }));
+        setSamples((previous) => [...previous, ...next].slice(-100));
+      });
+      try {
+        observer.observe({ type, buffered: true });
+        observers.push(observer);
+      } catch { observer.disconnect(); }
+    }
+    return () => observers.forEach((observer) => observer.disconnect());
+  }, []);
+  return { samples, supported };
+}
+
 export function DockPerformance({ timings }: { timings: DockTimings }) {
+  const { samples, supported } = useBrowserSamples();
   const [, refresh] = useState(0);
   const [copyStatus, setCopyStatus] = useState("");
 
@@ -49,6 +73,12 @@ export function DockPerformance({ timings }: { timings: DockTimings }) {
           <DockMetric key={label} label={label.replace(" (duration)", "")} value={format(value)} />
         ))}
       </div>
+      <h4 className="m-0 text-sm font-medium">Browser responsiveness</h4>
+      <div className="grid grid-cols-2 gap-2">
+        <DockMetric label="Long tasks (sample)" value={supported.includes("longtask") ? samples.filter((item) => item.entryType === "longtask").length : "Unavailable"} />
+        <DockMetric label="Longest event (sample)" value={supported.includes("event") ? format(samples.filter((item) => item.entryType === "event").reduce<number | undefined>((max, item) => Math.max(max ?? 0, item.duration), undefined)) : "Unavailable"} />
+      </div>
+      <p className="m-0 text-xs text-muted-foreground">Page-wide browser observations, not attributed to individual scripts. Up to 100 recent entries while this panel is open; buffered entries depend on browser support.</p>
       <h4 className="m-0 text-sm font-medium">Startup timeline</h4>
       {milestones.map(([label, value]) => (
         <div className="grid gap-1.5" key={label}>
@@ -61,7 +91,7 @@ export function DockPerformance({ timings }: { timings: DockTimings }) {
         <Button variant="outline" size="sm" onClick={() => refresh((value) => value + 1)}><RefreshCw />Refresh</Button>
         <Button variant="outline" size="sm" onClick={async () => {
           try {
-            await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows) }, null, 2));
+            await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows), browserSamples: samples, supportedEntryTypes: supported }, null, 2));
             setCopyStatus("Copied");
           } catch { setCopyStatus("Clipboard unavailable"); }
         }}><Copy />Copy JSON</Button>
