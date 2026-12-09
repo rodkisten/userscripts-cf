@@ -406,6 +406,13 @@ function emitBundleStats(root, chunk, featureDefines, reactRootAudit, onBundleSt
     totalRenderedModuleBytes,
     includedModuleCount: includedModules.length,
     topModules: includedModules.slice(0, 20),
+    vendorAttribution: {
+      renderedBytes: includedModules.filter((module) => /(?:^|\/)node_modules\//.test(module.id))
+        .reduce((sum, module) => sum + module.renderedBytes, 0),
+      mappedSources: chunk.map?.sources?.length ?? 0,
+      vendorSources: (chunk.map?.sources ?? []).filter((source) =>
+        /(?:^|\/)node_modules\//.test(source.replaceAll("\\", "/"))).length,
+    },
     dockAudit: {
       hostIncluded: includedModules.some((module) => /(?:^|\/)runtime\/react-ui\/rod-dock\.[jt]sx?$/.test(module.id)),
       hostModules: includedModules.filter((module) => /(?:^|\/)runtime\/react-ui\/(?:rod-dock|dock-primitives|diagnostic-workbench|source-inspector)\.[jt]sx?$/.test(module.id)),
@@ -468,6 +475,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
       ],
       build: {
         write: false,
+        sourcemap: process.env.ROD_VENDOR_ATTRIBUTION === "1" ? "hidden" : false,
         lib: { entry: "userscripts-cf-entry" },
         ...(options.vendorPlan
           ? {
