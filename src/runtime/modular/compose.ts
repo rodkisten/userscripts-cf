@@ -33,7 +33,7 @@ export function composeRuntime<
     }
   } catch (error) {
     // Factory errors must not leave already-created features alive.
-    void Promise.allSettled(cleanup.reverse().map((dispose) => dispose()));
+    void Promise.allSettled(cleanup.reverse().map((dispose) => Promise.resolve().then(dispose)));
     throw error;
   }
   return {
@@ -41,7 +41,7 @@ export function composeRuntime<
     async dispose() {
       if (disposed) return;
       disposed = true;
-      const results = await Promise.allSettled(cleanup.reverse().map((dispose) => dispose()));
+      const results = await Promise.allSettled(cleanup.reverse().map((dispose) => Promise.resolve().then(dispose)));
       const errors = results.filter(
         (result): result is PromiseRejectedResult => result.status === "rejected",
       );
