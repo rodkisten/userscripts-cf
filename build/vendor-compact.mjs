@@ -38,6 +38,13 @@ export function compactVendorWhitespace(code, map) {
   parts.push(code.slice(offset));
   const compacted = parts.join("");
   const options = { ecmaVersion: "latest", sourceType: "script" };
+  const outputComments = [];
+  const outputTokens = [...tokenizer(compacted, { ...options, onComment: outputComments })];
+  const signature = (source, entries) => entries.map(entry => source.slice(entry.start, entry.end));
+  if (JSON.stringify(signature(code, tokens)) !== JSON.stringify(signature(compacted, outputTokens)) ||
+      JSON.stringify(signature(code, comments)) !== JSON.stringify(signature(compacted, outputComments))) {
+    throw new Error("Vendor compaction changed tokens or comments");
+  }
   const normalize = (key, value) => ["start", "end", "loc", "range"].includes(key) ? undefined :
     typeof value === "bigint" ? String(value) + "n" : value;
   if (JSON.stringify(parse(code, options), normalize) !== JSON.stringify(parse(compacted, options), normalize)) {
