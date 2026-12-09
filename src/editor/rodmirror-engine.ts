@@ -1,3 +1,4 @@
+import { replaceSelection } from './rodmirror-editing'
 import { createHistoryStack } from './rodmirror-history'
 import { isUndo, isRedo, isCopy } from './rodmirror-keyboard'
 import { createCustomHighlightPainter } from './rodmirror-highlights'
@@ -188,7 +189,7 @@ export function createHeadlessCodeEditor(
 
   const { getSelection, visit, textOffset, save, restore, beforeCursor, afterCursor } = createDOMSelectionManager(() => editor, getDoc, toString)
 
-  const { clearOwnedCustomHighlights, pushCustomRange } = createCustomHighlightPainter(getWin, getDoc, visit)
+  const { clearOwnedCustomHighlights, pushCustomRange, createRangeFromOffsets } = createCustomHighlightPainter(getWin, getDoc, visit)
   const { getOffsetFromPoint, findLinkAtOffset, findDiagnosticAtOffset } = createHitTestDecorationResolver(() => editor, getDoc, textOffset, () => links, () => diagnostics)
 
   // --- Manipulação de Texto & Atalhos ---
@@ -203,14 +204,8 @@ export function createHeadlessCodeEditor(
   }
 
   function insert(text: string) {
-    // FIXME replace deprecated execCommand — migrar para Range.deleteContents() + Range.insertNode()
-    const escaped = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
-    getDoc().execCommand('insertHTML', false, escaped)
+    if (!editor) return
+    replaceSelection(editor, getSelection(), text)
   }
 
   function handleNewLine(event: KeyboardEvent) {
@@ -267,7 +262,7 @@ export function createHeadlessCodeEditor(
     const pos = save()
     if (pos.start !== code.length - 1 || code[code.length - 2] === '\n') return
     restore({ start: code.length - 1, end: code.length })
-    getDoc().execCommand('delete')
+    insert('')
     restore(pos)
     sentinel = false
   }
@@ -403,7 +398,7 @@ export function createHeadlessCodeEditor(
     const pos = save()
     const originalEvent = (event as any).originalEvent ?? event
     originalEvent.clipboardData.setData('text/plain', selection.toString())
-    getDoc().execCommand('delete')
+    insert('')
     const targetPos: Position = {
       start: Math.min(pos.start, pos.end),
       end: Math.min(pos.start, pos.end),
