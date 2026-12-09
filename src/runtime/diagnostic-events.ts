@@ -10,6 +10,7 @@ export type RuntimeDiagnosticDetail = {
   readonly message?: string;
   readonly stack?: string;
   readonly count?: number;
+  readonly durationMs?: number;
   readonly time: string;
   readonly url: string;
 };
@@ -58,6 +59,7 @@ export function readRuntimeDiagnostic(value: unknown): RuntimeDiagnosticDetail |
   if (detail.count !== undefined && (typeof detail.count !== "number" || !Number.isFinite(detail.count))) {
     return null;
   }
+  if (detail.durationMs !== undefined && (typeof detail.durationMs !== "number" || !Number.isFinite(detail.durationMs) || detail.durationMs < 0)) return null;
   return detail as RuntimeDiagnosticDetail;
 }
 
