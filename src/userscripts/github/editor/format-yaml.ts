@@ -1,13 +1,17 @@
 import type { Plugin } from "prettier";
 
+// Version-pinned external ESM; never inline the formatter into a userscript.
+const prettierBase = "https://cdn.jsdelivr.net/npm/prettier@3.10.1";
+const loadExternal = (entry: string) => import(/* @vite-ignore */ `${prettierBase}/${entry}.mjs`);
+
 const loaders = {
-  babel: () => import("prettier/plugins/babel"),
-  estree: () => import("prettier/plugins/estree"),
-  yaml: () => import("prettier/plugins/yaml"),
-  postcss: () => import("prettier/plugins/postcss"),
-  html: () => import("prettier/plugins/html"),
-  markdown: () => import("prettier/plugins/markdown"),
-  graphql: () => import("prettier/plugins/graphql"),
+  babel: () => loadExternal("plugins/babel"),
+  estree: () => loadExternal("plugins/estree"),
+  yaml: () => loadExternal("plugins/yaml"),
+  postcss: () => loadExternal("plugins/postcss"),
+  html: () => loadExternal("plugins/html"),
+  markdown: () => loadExternal("plugins/markdown"),
+  graphql: () => loadExternal("plugins/graphql"),
 };
 
 type ParserPlugin = keyof typeof loaders;
@@ -68,7 +72,7 @@ export async function formatDocument(source: string, filepath: string): Promise<
     throw new Error("Unsupported formatter for this file.");
   }
   const [{ format }, plugins] = await Promise.all([
-    import("prettier/standalone"),
+    loadExternal("standalone"),
     Promise.all(selected.map(loadPlugin)),
   ]);
   return format(source, {
