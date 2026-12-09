@@ -26,42 +26,10 @@ import { WorkspaceButton } from "./WorkspaceButton";
 import { ActivityPanels } from "./ActivityPanels";
 import { useProjectState } from "./useProjectState";
 import workspaceCss from "./workspace.css?inline";
-import {
-  customHighlightStyle,
-  getLanguageExtension,
-  refreshDecorationEffect,
-  searchRefreshEffect,
-} from "./editor";
+import { createHeadlessCodeEditor } from "../../src/editor/rodmirror-engine";
+import { attachEditorChrome } from "../../src/editor/rodmirror-chrome";
 import { VirtualDomTree } from "./VirtualDomTree";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { Annotation, Compartment, EditorState, Transaction } from "@codemirror/state";
-import {
-  EditorView,
-  lineNumbers,
-  highlightActiveLineGutter,
-  highlightSpecialChars,
-  drawSelection,
-  highlightActiveLine,
-  keymap,
-  ViewPlugin,
-  Decoration,
-} from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import {
-  foldGutter,
-  foldKeymap,
-  foldAll,
-  unfoldAll,
-  bracketMatching,
-  indentOnInput,
-} from "@codemirror/language";
-import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
-import {
-  autocompletion,
-  completionKeymap,
-  closeBrackets,
-  closeBracketsKeymap,
-} from "@codemirror/autocomplete";
 import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } from "@tanstack/virtual-core";
 
 // ============================================================================
@@ -69,7 +37,6 @@ import { Virtualizer, observeElementRect, observeElementOffset, elementScroll } 
 // ============================================================================
 
 const ROOT_ID = "__root__";
-const remoteSourceUpdate = Annotation.define<boolean>();
 const LIMITS = { files: 80, depth: 3, bytes: 2500000, timeout: 16000, concurrent: 4 };
 const PRETTIER_BASE = "https://unpkg.com/prettier@3.6.2";
 const EXT_FOR = {
@@ -156,7 +123,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const [toastMsg, setToastMsg] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
-  const [editorMode, setEditorMode] = useState("cm6"); // 'cm6' | 'fallback'
+  const [editorMode, setEditorMode] = useState("rodmirror"); // 'cm6' | 'fallback'
 
   // Search State
   const [searchOpen, setSearchOpen] = useState(false);
@@ -214,7 +181,6 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const searchResultsScrollRef = useRef(null);
 
   const cmViewRef = useRef(null);
-  const compartmentsRef = useRef({ language: new Compartment(), wrap: new Compartment() });
   const projectVersionRef = useRef(0);
   const fetchQueueRef = useRef([]);
   const activeFetchesRef = useRef(0);
@@ -334,9 +300,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           }
 
           if (file.id === activeIdRef.current && !current.dirty && cmViewRef.current) {
-            cmViewRef.current.dispatch({
-              changes: { from: 0, to: cmViewRef.current.state.doc.length, insert: code },
-            });
+            cmViewRef.current.engine.updateCode(code, false);
+        cmViewRef.current.refreshLinks();
           }
           return next;
         });
@@ -413,7 +378,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       });
 
       if (fileId === activeIdRef.current && cmViewRef.current) {
-        cmViewRef.current.dispatch({ effects: refreshDecorationEffect.of(null) });
+        cmViewRef.current.refreshLinks();
       }
       window.setTimeout(runFetchQueue, 0);
     },
@@ -451,8 +416,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       const next = new Map(prev);
       next.set(id, {
         ...current,
-        content: view ? view.state.doc.toString() : fb ? fb.value : current.content,
-        selection: view ? view.state.selection.main.head : fb ? fb.selectionStart || 0 : current.selection,
+        content: view ? view.engine.toString() : fb ? fb.value : current.content,
+        selection: view ? view.engine.save().end : fb ? fb.selectionStart || 0 : current.selection,
         scrollTop: view ? view.scrollDOM.scrollTop : fb ? fb.scrollTop : current.scrollTop,
       });
       return next;
@@ -472,14 +437,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       if (target && cmViewRef.current) {
         const view = cmViewRef.current;
         const lang = resolveLanguage(target, target.lang);
-        view.dispatch({
-          changes: { from: 0, to: view.state.doc.length, insert: target.content },
-          selection: { anchor: Math.min(target.selection || 0, target.content.length) },
-          effects: [
-            compartmentsRef.current.language.reconfigure(getLanguageExtension(lang)),
-            refreshDecorationEffect.of(null),
-          ],
-        });
+        view.engine.updateCode(target.content, false);
+        view.engine.setLanguage(lang);
+        view.engine.restore({start:Math.min(target.selection||0,target.content.length),end:Math.min(target.selection||0,target.content.length)});
+        view.refreshLinks();
         window.requestAnimationFrame(() => {
           if (cmViewRef.current) cmViewRef.current.scrollDOM.scrollTop = target.scrollTop || 0;
         });
@@ -642,15 +603,9 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       if (cmViewRef.current) {
         const view = cmViewRef.current;
         const resolvedLang = resolveLanguage(rootFile, rootFile.lang);
-        view.dispatch({
-          changes: { from: 0, to: view.state.doc.length, insert: code },
-          annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
-          selection: { anchor: 0 },
-          effects: [
-            compartmentsRef.current.language.reconfigure(getLanguageExtension(resolvedLang)),
-            refreshDecorationEffect.of(null),
-          ],
-        });
+        view.engine.updateCode(code, false);
+        view.engine.setLanguage(resolvedLang);
+        view.refreshLinks();
         view.scrollDOM.scrollTop = 0;
       } else if (fallbackTextareaRef.current) {
         fallbackTextareaRef.current.value = code;
@@ -669,185 +624,47 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     if (inspectorTab !== "source" || !editorContainerRef.current) return;
 
-    const resourcePlugin = ViewPlugin.fromClass(
-      class {
-        decorations: ReturnType<typeof Decoration.set>;
-        constructor(editor) {
-          this.decorations = this.build(editor);
-        }
-        update(update) {
-          if (
-            update.docChanged ||
-            update.viewportChanged ||
-            update.transactions.some((tx) => tx.effects.some((effect) => effect.is(refreshDecorationEffect)))
-          ) {
-            this.decorations = this.build(update.view);
-          }
-        }
-        build(editor) {
-          const file = filesRef.current.get(activeIdRef.current);
-          if (!file) return Decoration.none;
-          const shadow = { ...file, content: editor.state.doc.toString() };
-          const refs = referencesFor(shadow, explicitBaseRef.current, defaultBaseUrl);
-          const marks = [];
-          for (const ref of refs) {
-            if (!editor.visibleRanges.some(({ from, to }) => ref.from < to && ref.to > from)) continue;
-            marks.push(
-              Decoration.mark({
-                class: "cm-resource-link",
-                attributes: { "data-resource-url": ref.url, title: `Abrir ${ref.raw} no explorador` },
-              }).range(ref.from, ref.to),
-            );
-          }
-          return marks.length ? Decoration.set(marks, true) : Decoration.none;
-        }
-      },
-      { decorations: (plugin) => plugin.decorations },
-    );
-
-    const searchPlugin = ViewPlugin.fromClass(
-      class {
-        decorations: ReturnType<typeof Decoration.set>;
-        constructor(editor) {
-          this.decorations = this.build(editor);
-        }
-        update(update) {
-          if (
-            update.docChanged ||
-            update.viewportChanged ||
-            update.transactions.some((tx) => tx.effects.some((effect) => effect.is(searchRefreshEffect)))
-          ) {
-            this.decorations = this.build(update.view);
-          }
-        }
-        build(editor) {
-          const { matches, index } = searchStateRef.current;
-          if (!matches.length) return Decoration.none;
-          const marks = [];
-          for (const range of editor.visibleRanges) {
-            for (let i = 0; i < matches.length; i++) {
-              const match = matches[i];
-              if (match.to < range.from) continue;
-              if (match.from > range.to) break;
-              if (match.from >= match.to) continue;
-              marks.push(
-                Decoration.mark({
-                  class: i === index ? "cm-search-current" : "cm-search-match",
-                }).range(match.from, match.to),
-              );
-            }
-          }
-          return marks.length ? Decoration.set(marks, true) : Decoration.none;
-        }
-      },
-      { decorations: (plugin) => plugin.decorations },
-    );
-
+    const host = editorContainerRef.current;
+    const editable = document.createElement("div");
+    editable.style.cssText = "font:12px/1.5 monospace;min-height:100%;height:100%;overflow:auto;padding:8px;color:var(--text);background:var(--bg)";
+    host.append(editable);
+    const engine = createHeadlessCodeEditor({language:filesRef.current.get(activeIdRef.current)?.lang || "html"});
     try {
-      const startState = EditorState.create({
-        doc: filesRef.current.get(activeIdRef.current)?.content || "",
-        extensions: [
-          lineNumbers(),
-          highlightActiveLineGutter(),
-          highlightSpecialChars(),
-          drawSelection(),
-          highlightActiveLine(),
-          history(),
-          foldGutter({
-            markerDOM(open) {
-              const mark = document.createElement("span");
-              mark.textContent = open ? "⌄" : "›";
-              mark.setAttribute("aria-label", open ? "Recolher" : "Expandir");
-              return mark;
-            },
-          }),
-          bracketMatching(),
-          indentOnInput(),
-          customHighlightStyle,
-          closeBrackets(),
-          autocompletion(),
-          highlightSelectionMatches(),
-          compartmentsRef.current.language.of(
-            getLanguageExtension(filesRef.current.get(activeIdRef.current)?.lang || "html"),
-          ),
-          compartmentsRef.current.wrap.of(wordWrap ? EditorView.lineWrapping : []),
-          resourcePlugin,
-          searchPlugin,
-          EditorView.domEventHandlers({
-            click(event) {
-              const el = event.target instanceof Element ? event.target.closest(".cm-resource-link") : null;
-              const url = el?.getAttribute("data-resource-url");
-              if (!url) return false;
-              const owner = filesRef.current.get(activeIdRef.current);
-              const currentDoc = cmViewRef.current?.state.doc.toString() || "";
-              const ref =
-                owner?.refs.find((entry) => entry.url === url) ||
-                referencesFor(
-                  { ...owner, content: currentDoc },
-                  explicitBaseRef.current,
-                  defaultBaseUrl,
-                ).find((entry) => entry.url === url);
-              if (!ref) return false;
-              event.preventDefault();
-              openReference(ref);
-              setSidebarOpen(false);
-              return true;
-            },
-          }),
-          keymap.of([
-            ...defaultKeymap,
-            ...historyKeymap,
-            ...foldKeymap,
-            ...searchKeymap,
-            ...completionKeymap,
-            ...closeBracketsKeymap,
-          ]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged && !update.transactions.some((tr) => tr.annotation(remoteSourceUpdate))) {
-              const newContent = update.state.doc.toString();
-              const id = activeIdRef.current;
-              setFilesMap((prev) => {
-                const file = prev.get(id);
-                if (!file) return prev;
-                const next = new Map(prev);
-                next.set(id, { ...file, content: newContent, dirty: true });
-                return next;
-              });
-              scheduleScan(id, newContent, false);
-            }
-            if (update.docChanged || update.selectionSet) {
-              const head = update.state.selection.main.head;
-              const line = update.state.doc.lineAt(head);
-              setCursorPos({ line: line.number, col: head - line.from + 1 });
-            }
-          }),
-          EditorView.theme(
-            {
-              "&": { backgroundColor: "var(--bg)", color: "var(--text)" },
-              ".cm-content": { minHeight: "100%" },
-              ".cm-cursor": { borderLeftColor: "var(--accent)" },
-              ".cm-focused": { outline: "none" },
-            },
-            { dark: true },
-          ),
-        ],
-      });
-
-      const view = new EditorView({
-        state: startState,
-        parent: editorContainerRef.current,
-      });
-      cmViewRef.current = view;
-      setEditorMode("cm6");
-
-      return () => {
-        view.destroy();
-        cmViewRef.current = null;
+      engine.mount(editable,filesRef.current.get(activeIdRef.current)?.content || "");
+      const detach = attachEditorChrome(host,editable,engine,true,true);
+      const refreshLinks = () => {
+        const file = filesRef.current.get(activeIdRef.current);
+        if (!file) return;
+        engine.setLinks(referencesFor({...file,content:engine.toString()},explicitBaseRef.current,defaultBaseUrl).map(ref=>({start:ref.from,end:ref.to,href:ref.url,title:ref.raw})));
       };
-    } catch (error) {
-      console.error("CodeMirror error:", error);
+      engine.onLinkClick((link,event)=>{
+        const file=filesRef.current.get(activeIdRef.current);
+        if(!file)return;
+        const ref=referencesFor({...file,content:engine.toString()},explicitBaseRef.current,defaultBaseUrl).find(entry=>entry.url===link.href);
+        if(ref){event.preventDefault();openReference(ref);setSidebarOpen(false);}
+      });
+      const cursor = () => {
+        const p=engine.save().end;
+        const before=engine.toString().slice(0,p);
+        setCursorPos({line:before.split("\n").length,col:p-before.lastIndexOf("\n")});
+      };
+      const unsubscribe=engine.subscribe(()=>{
+        const id=activeIdRef.current,newContent=engine.toString();
+        setFilesMap(prev=>{const file=prev.get(id);if(!file)return prev;const next=new Map(prev);next.set(id,{...file,content:newContent,dirty:true});return next;});
+        scheduleScan(id,newContent,false);
+        cursor();
+      });
+      editable.addEventListener("keyup",cursor);
+      editable.addEventListener("click",cursor);
+      cmViewRef.current = {engine,scrollDOM:editable,focus:()=>editable.focus(),requestMeasure:()=>engine.revealCursor(),refreshLinks};
+      refreshLinks();
+      setEditorMode("rodmirror");
+      return ()=>{unsubscribe();detach();engine.destroy();editable.remove();cmViewRef.current=null;};
+    } catch(error) {
+      engine.destroy();editable.remove();
+      console.error("RodMirror error:",error);
       setEditorMode("fallback");
-      showToast("CodeMirror não carregou. Modo texto ativo.");
+      showToast("RodMirror não carregou. Modo texto ativo.");
     }
   }, [defaultBaseUrl, openReference, scheduleScan, showToast, inspectorTab]);
 
@@ -1021,10 +838,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           if (root && !root.dirty && root.content !== html) {
             const view = cmViewRef.current;
             if (activeIdRef.current === ROOT_ID && view) {
-              view.dispatch({
-                changes: { from: 0, to: view.state.doc.length, insert: html },
-                annotations: [remoteSourceUpdate.of(true), Transaction.addToHistory.of(false)],
-              });
+              view.engine.updateCode(html, false);
+        view.refreshLinks();
             } else if (activeIdRef.current === ROOT_ID && fallbackTextareaRef.current) {
               fallbackTextareaRef.current.value = html;
             }
@@ -1089,13 +904,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
       const { from, to } = matchesList[wrappedIdx];
       if (cmViewRef.current) {
-        cmViewRef.current.dispatch({
-          selection: { anchor: from, head: to },
-          effects: [
-            EditorView.scrollIntoView(from, { y: "center", x: "center", yMargin: 65, xMargin: 30 }),
-            searchRefreshEffect.of(null),
-          ],
-        });
+        cmViewRef.current.engine.restore({start:from,end:to});
       } else if (fallbackTextareaRef.current) {
         const fb = fallbackTextareaRef.current;
         fb.setSelectionRange(from, to);
@@ -1113,7 +922,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       setSearchIndex(-1);
       setSearchError("");
       searchStateRef.current = { matches: [], index: -1 };
-      cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
+      cmViewRef.current?.refreshLinks();
       return;
     }
 
@@ -1123,11 +932,11 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         setSearchIndex(-1);
         setSearchError("");
         searchStateRef.current = { matches: [], index: -1 };
-        cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
+        cmViewRef.current?.refreshLinks();
         return;
       }
 
-      const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
+      const code = cmViewRef.current ? cmViewRef.current.engine.toString() : activeFile.content;
       const found = [];
       try {
         const flags = searchCaseSensitive ? "g" : "gi";
@@ -1144,13 +953,13 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         setSearchError("");
         setSearchMatches(found);
 
-        const head = cmViewRef.current ? cmViewRef.current.state.selection.main.head : 0;
+        const head = cmViewRef.current ? cmViewRef.current.engine.save().end : 0;
         const nextIdx = found.findIndex((m) => m.from >= head);
         const chosenIdx = nextIdx >= 0 ? nextIdx : found.length ? 0 : -1;
         setSearchIndex(chosenIdx);
         searchStateRef.current = { matches: found, index: chosenIdx };
 
-        cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
+        cmViewRef.current?.refreshLinks();
         if (chosenIdx >= 0) {
           goToSearchResult(chosenIdx, found);
         }
@@ -1159,7 +968,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         setSearchMatches([]);
         setSearchIndex(-1);
         searchStateRef.current = { matches: [], index: -1 };
-        cmViewRef.current?.dispatch({ effects: searchRefreshEffect.of(null) });
+        cmViewRef.current?.refreshLinks();
       }
     }, 90);
 
@@ -1207,9 +1016,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
     if (cmViewRef.current) {
       const resolved = resolveLanguage(activeFile, newLang);
-      cmViewRef.current.dispatch({
-        effects: compartmentsRef.current.language.reconfigure(getLanguageExtension(resolved)),
-      });
+      cmViewRef.current.engine.setLanguage(resolved);
     }
     scheduleScan(activeId, activeFile.content, true);
   };
@@ -1218,9 +1025,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
     const nextWrap = !wordWrap;
     setWordWrap(nextWrap);
     if (cmViewRef.current) {
-      cmViewRef.current.dispatch({
-        effects: compartmentsRef.current.wrap.reconfigure(nextWrap ? EditorView.lineWrapping : []),
-      });
+      cmViewRef.current.scrollDOM.style.whiteSpace=nextWrap?"pre-wrap":"pre";
     }
   };
 
@@ -1252,7 +1057,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         throw new Error("Prettier indisponível");
       }
 
-      const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
+      const code = cmViewRef.current ? cmViewRef.current.engine.toString() : activeFile.content;
       const formatted = await formatterWindow.prettier.format(code, {
         parser: cfg.parser,
         plugins: formatterWindow.prettierPlugins,
@@ -1265,9 +1070,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
       if (formatted !== code) {
         if (cmViewRef.current) {
-          cmViewRef.current.dispatch({
-            changes: { from: 0, to: cmViewRef.current.state.doc.length, insert: formatted },
-          });
+          cmViewRef.current.engine.updateCode(formatted, false);
+        cmViewRef.current.refreshLinks();
         }
         setFilesMap((prev) => {
           const next = new Map(prev);
@@ -1305,7 +1109,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
   const handleCopyCode = async () => {
     try {
-      const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
+      const code = cmViewRef.current ? cmViewRef.current.engine.toString() : activeFile.content;
       await copyToClipboard(code);
       showToast("Código copiado.");
     } catch (e) {
@@ -1315,7 +1119,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
 
   const handleCopyLink = async () => {
     try {
-      const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : activeFile.content;
+      const code = cmViewRef.current ? cmViewRef.current.engine.toString() : activeFile.content;
       const hash = new URLSearchParams({
         code: encodeBase64UrlUtf8(code),
         lang: resolveLanguage(activeFile, activeFile.lang),
@@ -1333,7 +1137,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
   const handleSaveFile = useCallback(() => {
     const file = filesRef.current.get(activeIdRef.current);
     if (!file) return;
-    const code = cmViewRef.current ? cmViewRef.current.state.doc.toString() : file.content;
+    const code = cmViewRef.current ? cmViewRef.current.engine.toString() : file.content;
     const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -1363,7 +1167,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
       for (const [id, file] of filesRef.current) {
         const { content, ...metadata } = file;
         append("FILE METADATA", metadata);
-        append(id === ROOT_ID ? "HTML SOURCE" : "ASSET SOURCE", id === activeIdRef.current && inspectorTab === "source" ? cmViewRef.current?.state.doc.toString() ?? fallbackTextareaRef.current?.value ?? content : content);
+        append(id === ROOT_ID ? "HTML SOURCE" : "ASSET SOURCE", id === activeIdRef.current && inspectorTab === "source" ? cmViewRef.current?.engine.toString() ?? fallbackTextareaRef.current?.value ?? content : content);
       }
       const url = URL.createObjectURL(new Blob([sections.join("\n\n"), "\n"], { type: "text/plain;charset=utf-8" }));
       const link = document.createElement("a");
@@ -1580,10 +1384,10 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
           >
             <WrapText size={15} /> <span>Wrap</span>
           </WorkspaceButton>
-          <WorkspaceButton type="button" onClick={() => cmViewRef.current && foldAll(cmViewRef.current)}>
+          <WorkspaceButton type="button" disabled title="Folding unavailable in editable mode">
             <ChevronsDownUp size={15} /> <span>Recolher</span>
           </WorkspaceButton>
-          <WorkspaceButton type="button" onClick={() => cmViewRef.current && unfoldAll(cmViewRef.current)}>
+          <WorkspaceButton type="button" disabled title="Folding unavailable in editable mode">
             <ChevronsUpDown size={15} /> <span>Expandir</span>
           </WorkspaceButton>
           <WorkspaceButton type="button" onClick={handleCopyCode}>
@@ -1842,7 +1646,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                       type="button"
                       onClick={() => {
                         const code = cmViewRef.current
-                          ? cmViewRef.current.state.doc.toString()
+                          ? cmViewRef.current.engine.toString()
                           : activeFile.content;
                         loadDomTree(code);
                       }}
@@ -1926,7 +1730,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                                   onClick={() => {
                                     setInspectorTab("source");
                                     const raw = cmViewRef.current
-                                      ? cmViewRef.current.state.doc.toString()
+                                      ? cmViewRef.current.engine.toString()
                                       : activeFile.content;
                                     const serialized = (domSelectedNode as Element).outerHTML;
                                     const marker = `<${(domSelectedNode as Element).localName}`;
@@ -1934,10 +1738,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                                       serialized && serialized.length < 100000 ? raw.indexOf(serialized) : -1;
                                     if (at < 0) at = raw.indexOf(marker);
                                     if (at >= 0 && cmViewRef.current) {
-                                      cmViewRef.current.dispatch({
-                                        selection: { anchor: at, head: at + marker.length },
-                                        scrollIntoView: true,
-                                      });
+                                      cmViewRef.current.engine.restore({start:at,end:at+marker.length});
                                       cmViewRef.current.focus();
                                     }
                                   }}
@@ -2148,8 +1949,8 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                     {virtualizer.getVirtualItems().map((item) => {
                       const match = searchMatches[item.index];
                       if (!match) return null;
-                      const doc = cmViewRef.current?.state.doc;
-                      const line = doc ? doc.lineAt(match.from) : null;
+                      const doc = null;
+                      const line = null;
                       const lineNumber = line
                         ? line.number
                         : activeFile.content.slice(0, match.from).split("\n").length;
@@ -2187,7 +1988,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
                   id="editor"
                   ref={editorContainerRef}
                   aria-label="CodeMirror 6"
-                  style={{ display: editorMode === "cm6" ? "block" : "none" }}
+                  style={{ display: editorMode === "rodmirror" ? "block" : "none" }}
                   data-nowrap={String(!wordWrap)}
                 />
                 {editorMode === "fallback" && (
@@ -2231,7 +2032,7 @@ export default function RodCodeWorkspace({ onBack }: { onBack?: () => void }) {
         <span id="status" role="status">
           {`${activeFile.name} · ${lineCount} linhas · ${activeFile.content.length.toLocaleString(
             "pt-BR",
-          )} caracteres · ${editorMode === "cm6" ? "CM6" : "modo texto"}${
+          )} caracteres · ${editorMode === "rodmirror" ? "RodMirror" : "modo texto"}${
             activeFile.status === "loading" || activeFile.status === "queued"
               ? " · Carregando…"
               : activeFile.status === "error"
