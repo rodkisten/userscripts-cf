@@ -1156,6 +1156,20 @@ export function createCoreRuntime(
     } catch {}
   }
 
+  // Compatible runtimes in the same realm share module ownership, not contexts.
+  const ownershipKey = Symbol.for("rodkisten.userscripts.module-ownership.v1");
+  const ownershipHost = host as unknown as Record<symbol, unknown>;
+  let ownership = ownershipHost[ownershipKey] as Map<string, symbol> | undefined;
+  if (!(ownership instanceof Map)) {
+    ownership = new Map<string, symbol>();
+    try { Object.defineProperty(host, ownershipKey, { value: ownership, configurable: true }); } catch {}
+  }
+  const moduleOwners = ownership;
+  const ownerToken = Symbol("runtime");
+  const releaseModule = (id: string) => {
+    if (moduleOwners.get(id) === ownerToken) moduleOwners.delete(id);
+  };
+
   async function reconcile(): Promise<void> {
     while (!closed) {
       const url = desiredURL;
@@ -1167,6 +1181,8 @@ export function createCoreRuntime(
           await instance.context.dispose();
         } catch (error) {
           captureDiagnostic(error, "module.dispose", id, host);
+        } finally {
+          releaseModule(id);
         }
       }
       for (const definition of definitions) {
@@ -1185,6 +1201,8 @@ export function createCoreRuntime(
           );
           continue;
         }
+        if (moduleOwners.has(definition.id)) continue;
+        moduleOwners.set(definition.id, ownerToken);
         reportLifecycle(definition.id, "module.init", "Starting module initialization");
         let ctx: ReturnType<typeof createContext> | undefined;
         try {
@@ -1197,7 +1215,9 @@ export function createCoreRuntime(
             definition.module.init(context as unknown as ScriptContext),
           );
           if (typeof cleanup === "function") ctx.onDispose(cleanup);
-          if (closed || desiredURL !== url) await ctx.dispose();
+          if (closed || desiredURL !== url) {
+            try { await ctx.dispose(); } finally { releaseModule(definition.id); }
+          }
           else {
             active.set(definition.id, { definition, context: ctx });
             failures.delete(definition.id);
@@ -1211,6 +1231,7 @@ export function createCoreRuntime(
           } catch (cleanupError) {
             captureDiagnostic(cleanupError, "module.cleanup", definition.id, host);
           }
+          releaseModule(definition.id);
           console.error(`${LOG_TAG_SCRIPT_PREFIX}${definition.id}]`, error);
         }
       }
@@ -1280,7 +1301,11 @@ export function createCoreRuntime(
       undoHistory.forEach((undo) => undo());
       await scheduled;
 
-      for (const instance of active.values()) await instance.context.dispose();
+      for (const [id, instance] of active) {
+        try { await instance.context.dispose(); } catch (error) {
+          captureDiagnostic(error, "module.dispose", id, host);
+        } finally { releaseModule(id); }
+      }
       // The toaster is runtime-owned (shared across script contexts), so release it
       // only after every context has completed its own cleanup.
       rod.toaster?.destroy();
