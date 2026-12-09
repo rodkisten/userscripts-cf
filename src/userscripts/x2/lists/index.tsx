@@ -180,7 +180,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       switchingAccount = true;
       queries.clear();
       state.patch({ open: false });
-      location.reload();
+      state.patch({ error: "Sessão do X alterada. Atualize a página para reativar o X2." });
     }
   };
   const accountTimer = window.setInterval(checkAccount, 1000);
