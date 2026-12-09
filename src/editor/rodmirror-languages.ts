@@ -1,4 +1,4 @@
-import type { LanguageExtension } from './rodmirror'
+import type { LanguageExtension } from './rodmirror-types'
 import { createCStyleScanner } from './rodmirror-scanner'
 
 // ============================================================================
