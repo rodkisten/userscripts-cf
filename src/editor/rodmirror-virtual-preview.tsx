@@ -114,6 +114,7 @@ export function RodMirrorVirtualPreview({
   const searchInput = useRef<HTMLInputElement>(null);
   const lineField = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [showTools, setShowTools] = useState(false);
   const [selected, setSelected] = useState(0);
   const matches = useMemo(() => searchSource(code, query), [code, query]);
   const activeIndex = Math.min(selected, Math.max(0, matches.length - 1));
@@ -325,13 +326,15 @@ export function RodMirrorVirtualPreview({
           event.key.toLowerCase() === "f"
         ) {
           event.preventDefault();
-          searchInput.current?.focus();
+          setShowTools(true);
+          requestAnimationFrame(()=>searchInput.current?.focus());
         } else if (
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "g"
         ) {
           event.preventDefault();
-          lineField.current?.focus();
+          setShowTools(true);
+          requestAnimationFrame(()=>lineField.current?.focus());
         }
       }}
       style={{
@@ -342,6 +345,11 @@ export function RodMirrorVirtualPreview({
       }}
     >
       <style>{`.rm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .rm-preview-toolbar button{display:inline-flex;align-items:center;justify-content:center} `}</style>
+      <div style={{display:"flex",alignItems:"center",gap:6,minHeight:32,flexShrink:0}}>
+        <span style={{fontSize:11,color:"var(--rm-muted, #94a3b8)",flex:1}}>{language.toUpperCase()} · {starts.length.toLocaleString()} lines</span>
+        <button type="button" aria-label="Toggle source tools" aria-expanded={showTools} onClick={()=>setShowTools(v=>!v)} style={{padding:"4px 8px",fontSize:12}}>⌕ ···</button>
+      </div>
+      <div hidden={!showTools} style={{display:showTools?"block":"none",flexShrink:0}}>
       <div
         className="rm-preview-toolbar"
         role="search"
@@ -494,6 +502,7 @@ export function RodMirrorVirtualPreview({
         <button type="button" aria-label="Decrease code font size" disabled={fontSize <= 10} onClick={() => { pendingLine.current = visible[geometry ? geometry.rowAt(viewport.top) : Math.floor(viewport.top / lineHeight)] ?? 0; setFontSize(n => n - 1); }}>A−</button>
         <button type="button" aria-label="Increase code font size" disabled={fontSize >= 18} onClick={() => { pendingLine.current = visible[geometry ? geometry.rowAt(viewport.top) : Math.floor(viewport.top / lineHeight)] ?? 0; setFontSize(n => n + 1); }}>A+</button>
         <span role="status">{copyStatus}</span>
+      </div>
       </div>
       <div
         ref={host}
