@@ -27,11 +27,15 @@ export function RodMirrorVirtualPreview({
   lineHeight = 22,
   language = "text",
   ref,
+  defaultWrap = false,
+  onCopyText,
 }: {
   code: string;
   lineHeight?: number;
   language?: string;
   ref?: Ref<VirtualPreviewHandle>;
+  defaultWrap?: boolean;
+  onCopyText?: (value: string) => Promise<boolean>;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const starts = useMemo(() => indexLines(code), [code]);
@@ -78,7 +82,7 @@ export function RodMirrorVirtualPreview({
     () => visibleLineMap(starts.length, collapsed),
     [starts, collapsed],
   );
-  const [wrap, setWrap] = useState(false);
+  const [wrap, setWrap] = useState(defaultWrap);
   const [width, setWidth] = useState(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const geometry = useMemo(
@@ -362,7 +366,7 @@ export function RodMirrorVirtualPreview({
           type="button"
           disabled={!matches.length}
           onClick={() =>
-            setSelected((index) => nextMatchIndex(index, matches.length, -1))
+            setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, -1))
           }
         >
           Previous
@@ -371,7 +375,7 @@ export function RodMirrorVirtualPreview({
           type="button"
           disabled={!matches.length}
           onClick={() =>
-            setSelected((index) => nextMatchIndex(index, matches.length, 1))
+            setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, 1))
           }
         >
           Next
@@ -415,6 +419,10 @@ export function RodMirrorVirtualPreview({
           type="button"
           onClick={async () => {
             try {
+              if (onCopyText) {
+                setCopyStatus(await onCopyText(code) ? "Copied" : "Copy failed");
+                return;
+              }
               const clipboard =
                 host.current?.ownerDocument.defaultView?.navigator.clipboard;
               if (!clipboard) throw new Error("Clipboard unavailable");
