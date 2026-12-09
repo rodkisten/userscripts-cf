@@ -1830,9 +1830,12 @@ export const CodeEditor = React.memo(function CodeEditor({
     engine.onDiagnosticHover((diag, rect) =>
       latestOnDiagnosticHover.current?.(diag, rect),
     )
-    return engine.subscribe(() => {
+    const unsubscribe = engine.subscribe(() => {
       latestOnChange.current?.(engine.getSnapshot())
     })
+    return () => {
+      unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
