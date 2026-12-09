@@ -566,7 +566,7 @@ function DockView({ controller }: { controller: DockController }) {
             </div>
           </section>
         </Tabs.Content>
-        <Tabs.Content value="performance"><DockPerformance timings={timings} /></Tabs.Content>
+        <Tabs.Content value="performance"><DockPerformance timings={timings} live={liveDiagnostics} /></Tabs.Content>
         <Tabs.Content value="diagnostics">
           {open && view === "diagnostics" && (
             <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
