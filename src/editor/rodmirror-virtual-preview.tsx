@@ -69,5 +69,5 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, 1))}>Next</button>
       <span aria-live="polite">{matches.length ? selected + 1 : 0}/{matches.length}{matches.length === 5000 ? '+' : ''}</span>
     </div>
-    <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div>
+    <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div></div>
 }
