@@ -4,7 +4,10 @@ import { ObjectInspector } from "./uai/object-inspector.js";
 import { StackFrameInspector } from "./stack-frame-inspector.js";
 import { NetworkInspector } from "./network-inspector.js";
 import { DomInspector } from "./dom-inspector.js";
-import { useMemo, useState, useRef } from "react";
+import * as ScrollArea from "@radix-ui/react-scroll-area";
+import * as Tabs from "@radix-ui/react-tabs";
+import { Input } from "./uai/input";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import type { DiagnosticRecord } from "@/runtime/diagnostics.js";
 import { getDiagnostics } from "@/runtime/diagnostics.js";
@@ -59,8 +62,12 @@ export function DiagnosticWorkbench({
       (filter === "all" || item.kind === filter) &&
       (item.message + " " + item.source + " " + item.script).toLowerCase().includes(search.toLowerCase()),
   );
+  useEffect(() => {
+    setScrollTop(0);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [scope, filter, search]);
   const rowHeight = 84;
-  const start = Math.max(0, Math.floor(scrollTop / rowHeight) - 4);
+  const start = Math.min(Math.max(0, visible.length - 3), Math.max(0, Math.floor(scrollTop / rowHeight) - 4));
   const active = visible.find((item) => item.id === selected) ?? visible[0];
   const code = !active
     ? ""
@@ -87,11 +94,12 @@ export function DiagnosticWorkbench({
     } catch { return null; }
   }, [code]);
   return (
-    <section className="devtools" aria-label="Central de erros">
-      <div className="devtools-filters">
-        <Button size="sm" variant={panel === "diagnostics" ? "default" : "outline"} onClick={() => setPanel("diagnostics")}>Diagnósticos</Button>
-        <Button size="sm" variant={panel === "network" ? "default" : "outline"} onClick={() => setPanel("network")}>Network</Button>
-      </div>
+    <section className="grid min-w-0 gap-3 pt-3" aria-label="Central de erros">
+      <Tabs.Root value={panel} onValueChange={(value) => setPanel(value as typeof panel)}>
+        <Tabs.List aria-label="Inspector" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+          {(["diagnostics", "network"] as const).map((name) => <Tabs.Trigger key={name} value={name} className="rounded-md border-0 bg-transparent p-2 text-xs text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground">{name === "diagnostics" ? "Diagnósticos" : "Network"}</Tabs.Trigger>)}
+        </Tabs.List>
+      </Tabs.Root>
       {panel === "network" ? <NetworkInspector entries={entries} sanitize={safeDiagnosticText} /> : <>
       <DomInspector />
       <div className="devtools-title">
@@ -140,8 +148,8 @@ export function DiagnosticWorkbench({
           </Button>
         ))}
       </div>
-      <input
-        className="devtools-query"
+      <Input
+        className="w-full"
         aria-label="Buscar diagnósticos"
         placeholder="Buscar erro, origem ou script..."
         value={search}
@@ -194,10 +202,11 @@ export function DiagnosticWorkbench({
         </Button>
         <small role="status">{copyStatus}</small>
       </div>
-      <div
-        className="devtools-list"
+      <ScrollArea.Root className="relative overflow-hidden rounded-lg border border-solid border-border">
+      <ScrollArea.Viewport
+        className="w-full"
         ref={listRef}
-        style={{ height: 252, overflowY: "auto", overflowAnchor: "none", gap: 0, padding: 0 }}
+        style={{ height: 252, overflowAnchor: "none" }}
         onScroll={(event) => {
           setScrollTop(event.currentTarget.scrollTop);
           if (!frozen && event.currentTarget.scrollTop > 0) setFrozen(entries);
@@ -219,20 +228,23 @@ export function DiagnosticWorkbench({
               setSelected(item.id);
               setTab("stack");
             }}
-            className={"devtools-event" + (active?.id === item.id ? " is-selected" : "")}
+            aria-pressed={active?.id === item.id}
+            className="flex w-full items-start gap-2 border-0 border-b border-solid border-border bg-background p-3 text-left hover:bg-muted aria-pressed:bg-muted"
           >
-            <span className={"devtools-severity " + item.kind} aria-hidden="true" />
-            <span className="devtools-event-text">
-              <strong>{item.message}</strong>
-              <small>
+            <span className={`mt-1 size-2 shrink-0 rounded-full ${item.kind === "error" ? "bg-destructive" : item.kind === "warning" || item.kind === "dom-miss" ? "bg-warning" : "bg-muted-foreground"}`} aria-hidden="true" />
+            <span className="grid min-w-0 flex-1 gap-1">
+              <strong className="line-clamp-2 text-xs font-medium break-words">{item.message}</strong>
+              <small className="truncate text-xs text-muted-foreground">
                 {item.script} · {item.source}
               </small>
             </span>
-            <small>×{item.count}</small>
+            <small className="rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">×{item.count}</small>
           </button>
         ))}
         <div style={{ height: Math.max(0, visible.length - start - 12) * rowHeight, flexShrink: 0 }} />
-      </div>
+      </ScrollArea.Viewport>
+      <ScrollArea.Scrollbar orientation="vertical" className="flex w-2 touch-none select-none p-0.5"><ScrollArea.Thumb className="relative flex-1 rounded-full bg-border" /></ScrollArea.Scrollbar>
+      </ScrollArea.Root>
       {active && (
         <div className="devtools-detail">
           <div className="devtools-detail-header">
