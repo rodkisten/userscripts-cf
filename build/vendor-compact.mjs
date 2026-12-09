@@ -22,7 +22,13 @@ export function compactVendorWhitespace(code, map) {
     if (!range || start < range.start || end > range.end) continue;
     const gap = code.slice(start, end);
     if (/^[\t \r\n]+$/.test(gap) && /[\r\n]/.test(gap)) {
-      const value = gap.replace(/[ \t]+(?=\r?\n|$)/g, "");
+      const left = items[i - 1];
+      const right = items[i];
+      // A semicolon already terminates the preceding statement. Never
+      // remove a line terminator next to a comment or an ASI-sensitive token.
+      const join = process.env.ROD_VENDOR_JOIN_LINES === "1" &&
+        left.type?.label === ";" && typeof right.type?.label === "string";
+      const value = join ? "" : gap.replace(/[ \t]+(?=\r?\n|$)/g, "");
       if (value !== gap) edits.push({ start, end, value });
       continue;
     }
