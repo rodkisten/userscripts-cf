@@ -364,10 +364,9 @@ export function PrettyViewerApp({ rawSource, initialLanguage, languageLabel, pag
       <div className="rpv-meta-wrap"><strong className="rpv-title">{trimLocationUrl(pageHref)}</strong><span className="rpv-subtitle">{languageLabel} · RodMirror</span></div>
       <div className="rpv-actions">
         <Button size="sm" onClick={() => setPretty(value => !value)}>{pretty ? "Raw" : "Pretty"}</Button>
-        <Button size="sm" onClick={() => void onCopyText(source)}>Copy</Button>
       </div>
     </header>
-    <div className="rpv-editor-host"><RodMirrorVirtualPreview code={source} language={initialLanguage} /></div>
+    <div className="rpv-editor-host"><RodMirrorVirtualPreview code={source} language={initialLanguage} defaultWrap onCopyText={onCopyText} /></div>
   </section>;
 }
 
