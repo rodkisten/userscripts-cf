@@ -106,6 +106,7 @@ export function RodMirrorVirtualPreview({
     [collapsed],
   );
   const pendingLine = useRef<number | null>(null);
+  const [focusedLine, setFocusedLine] = useState(0);
   const [lineInput, setLineInput] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
@@ -123,6 +124,7 @@ export function RodMirrorVirtualPreview({
       0,
       Math.min(starts.length - 1, Math.floor(line) - 1),
     );
+    setFocusedLine(target);
     const hidden = collapsed.filter(
       (fold) => fold.start < target && fold.end >= target,
     );
@@ -229,6 +231,7 @@ export function RodMirrorVirtualPreview({
       <div
         key={i}
         data-rm-row={row}
+        onClick={() => setFocusedLine(i)}
         style={{
           display: "flex",
           alignItems: "flex-start",
@@ -236,7 +239,7 @@ export function RodMirrorVirtualPreview({
           minHeight: lineHeight,
           lineHeight: lineHeight + "px",
           whiteSpace: wrap ? "pre-wrap" : "pre",
-          background: i === activeLine ? "rgba(148,163,184,.15)" : undefined,
+          background: i === (activeLine >= 0 ? activeLine : focusedLine) ? "rgba(148,163,184,.15)" : undefined,
         }}
       >
         <span
@@ -254,15 +257,17 @@ export function RodMirrorVirtualPreview({
         {foldByLine.has(i) ? (
           <button
             type="button"
+            aria-expanded={!collapsedStarts.has(i)}
+            style={{ flex: "0 0 20px", width: 20, height: lineHeight, minHeight: 0, padding: 0, margin: 0, border: 0, borderRadius: 3, background: "transparent", color: "#94a3b8", fontSize: 12, lineHeight: `${lineHeight}px` }}
             aria-label={
               collapsedStarts.has(i) ? "Expand block" : "Collapse block"
             }
-            onClick={() => toggleFold(i)}
+            onClick={(event) => { event.stopPropagation(); toggleFold(i); }}
           >
             {collapsedStarts.has(i) ? "▸" : "▾"}
           </button>
         ) : (
-          <span style={{ width: "2ch", flexShrink: 0 }} />
+          <span style={{ width: 20, flex: "0 0 20px" }} />
         )}
         <code
           style={
@@ -304,6 +309,7 @@ export function RodMirrorVirtualPreview({
                 {part.text}
               </span>
             ))}
+          {collapsedStarts.has(i) && <span style={{ color: "#94a3b8", marginLeft: 8 }}>… {foldByLine.get(i)!.end - i} lines</span>}
         </code>
       </div>,
     );
@@ -333,6 +339,7 @@ export function RodMirrorVirtualPreview({
       }}
     >
       <div
+        className="rm-preview-toolbar"
         role="search"
         style={{
           display: "flex",
@@ -342,6 +349,8 @@ export function RodMirrorVirtualPreview({
         }}
       >
         <input
+          placeholder="Find…"
+          style={{ fontSize: 16, flex: "1 1 120px", minWidth: 0 }}
           ref={searchInput}
           aria-label="Find in source"
           value={query}
@@ -394,6 +403,7 @@ export function RodMirrorVirtualPreview({
         }}
       >
         <form
+          style={{ display: "flex", gap: 4 }}
           onSubmit={(event) => {
             event.preventDefault();
             const line = Number(lineInput);
@@ -404,6 +414,8 @@ export function RodMirrorVirtualPreview({
           }}
         >
           <input
+            placeholder="Line"
+            style={{ fontSize: 16, width: 76 }}
             ref={lineField}
             aria-label="Go to line"
             type="number"
@@ -480,6 +492,8 @@ export function RodMirrorVirtualPreview({
           flex: 1,
           minHeight: 0,
           fontFamily: "monospace",
+          fontSize: 12,
+          minWidth: 0,
           overflowAnchor: "none",
         }}
       >
