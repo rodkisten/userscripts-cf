@@ -22,4 +22,12 @@ describe("vendor whitespace compaction", () => {
     expect(result.code).toContain('/* @license  MIT */ "a  b"');
     expect(runInNewContext(result.code)).toBe("a  b");
   });
+  it("compacts delimiters without changing regex or template literals", () => {
+    const code = 'const f = (a, b) => [a, b];\nconst r = /a  b/;\nconst t = `a  b`;\nJSON.stringify([f(1, 2), r.source, t]);';
+    const result = compactVendorWhitespace(code, { sources: ["node_modules/pkg/index.js"], mappings: "AAAA;AAAA;AAAA;AAAA" });
+    expect(result.savedBytes).toBeGreaterThan(0);
+    expect(result.code).toContain("/a  b/");
+    expect(result.code).toContain("`a  b`");
+    expect(runInNewContext(result.code)).toBe(runInNewContext(code));
+  });
 });
