@@ -465,7 +465,7 @@ export function createHeadlessCodeEditor(
     }
 
     on('keydown', (event) => {
-      if (event.defaultPrevented) return
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
       prev = toString()
       if (options.preserveIdent) handleNewLine(event)
       else legacyNewLineFix(event)
@@ -479,6 +479,12 @@ export function createHeadlessCodeEditor(
         }
       }
       if (isLegacy && !isCopy(event)) restore(save())
+    })
+
+    on('compositionend', () => {
+      syncCodeAndNotify()
+      debounceHighlight()
+      debounceRecordHistory()
     })
 
     on('input', (event) => {
