@@ -1,3 +1,4 @@
+import { ensureDockRegistry } from "@/runtime/dock-host.js";
 import { createStyleRegistry } from "@/core/style-registry.js";
 import { createUpdateChecker } from "@/core/update-checker.js";
 import { QueryClient } from "@tanstack/query-core";
@@ -434,6 +435,7 @@ export function createCoreRuntime(
     undefined,
     definitions.map((definition) => definition.id),
   );
+  ensureDockRegistry(host.document);
   const rod = initializeRodFeatures(host, options?.mountSharedReact);
   const updaterInstanceRef = { current: null as ReturnType<typeof createUpdateChecker> | null };
 
