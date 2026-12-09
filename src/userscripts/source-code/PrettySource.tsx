@@ -792,9 +792,9 @@ function LegacyPrettyViewerApp({
   );
 }
 
-/** Opt-in renderer during parity testing. Legacy remains the default. */
+/** Opt-in renderer during parity testing. RodMirror is the default; legacy remains available for parity testing. */
 export function PrettyViewerApp(props: PrettyViewerAppProps) {
-  const [experimental, setExperimental] = useState(false);
+  const [experimental, setExperimental] = useState(true);
   return <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#070b14", color: "#dce6ff" }}>
     <div style={{ position: "relative", zIndex: 1000, padding: "4px 10px", alignSelf: "flex-end" }}>
       <Button type="button" size="sm" variant="outline" onClick={() => setExperimental(value => !value)}>{experimental ? "Use CodeMirror" : "Try RodMirror"}</Button>
@@ -804,7 +804,7 @@ export function PrettyViewerApp(props: PrettyViewerAppProps) {
 }
 
 function ExperimentalPrettyViewer({ rawSource, initialLanguage, languageLabel, pageHref, onCopyText }: PrettyViewerAppProps) {
-  const [pretty, setPretty] = useState(false);
+  const [pretty, setPretty] = useState(() => shouldAutoPretty(rawSource));
   const source = useMemo(() => pretty ? formatSourceCode(rawSource, initialLanguage) : rawSource, [pretty, rawSource, initialLanguage]);
   return <section style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
     <header className="rpv-header">
