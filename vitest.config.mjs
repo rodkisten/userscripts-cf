@@ -40,6 +40,8 @@ const tooling = [
   "pr-ci-scope",
   "runtime-react-only-guard",
   "runtime-react-root-audit",
+  "runtime-vendor-compact",
+  "runtime-rodmirror-viewport",
   "version-registry",
   "runtime-store",
 ];

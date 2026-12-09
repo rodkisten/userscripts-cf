@@ -1,3 +1,4 @@
+import RodMirrorShowcase from '../src/editor/rodmirror-showcase';
 /** @jsxImportSource react */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -145,7 +146,8 @@ const MemoizedRodMenuHost = memo(RodMenuHost);
 
 function Studio() {
   const [query, setQuery] = useState("");
-  const [inspectorActive, setInspectorActive] = useState(() => Boolean(location.hash));
+  const [rodMirrorActive, setRodMirrorActive] = useState(() => location.hash === "#rodmirror");
+  const [inspectorActive, setInspectorActive] = useState(() => Boolean(location.hash) && location.hash !== "#rodmirror");
   const [selected, setSelected] = useState("account");
   const [surface, setSurface] = useState<SurfaceType>("bottom-sheet");
   const [device, setDevice] = useState<"phone" | "desktop">("phone");
@@ -306,6 +308,7 @@ function Studio() {
       .catch(() => setCopied(false));
   };
 
+  if (rodMirrorActive) return <><button type="button" onClick={() => { history.replaceState(null, "", location.pathname + location.search); setRodMirrorActive(false); }}>← Playground</button><RodMirrorShowcase /></>;
   if (inspectorActive) return <RodCodeWorkspace onBack={() => { history.replaceState(null, "", location.pathname + location.search); setInspectorActive(false); }} />;
 
   return (
@@ -347,6 +350,7 @@ function Studio() {
         })}
         {filtered.length === 0 && <p className="studio-hint">Nenhum componente encontrado.</p>}
         <button type="button" onClick={() => { setInspectorActive(true); location.hash = "dom-inspector"; }}>🔬 DOM Inspector</button>
+        <button type="button" onClick={() => { setRodMirrorActive(true); location.hash = "rodmirror"; }}>🪞 RodMirror Kitchen Sink</button>
         <div className="studio-side-note">React 19 · Radix · CodeMirror 6</div>
       </aside>
 

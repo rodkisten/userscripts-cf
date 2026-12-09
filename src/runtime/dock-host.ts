@@ -35,17 +35,24 @@ export function createDockClient(document: Document, host: HTMLElement) {
   };
 }
 
-/** Retain synchronous registrations made before the owning React portal exists. */
-export function collectDockModules(document: Document): () => DockModule[] {
+/** Keep registrations alive independently of the visual Dock. */
+export function ensureDockRegistry(document: Document): Map<string, DockModule> {
+  const key = Symbol.for("rodkisten.userscripts.dock.registry.v1");
+  const target = document as unknown as Record<symbol, unknown>;
+  const existing = target[key];
+  if (existing instanceof Map) return existing as Map<string, DockModule>;
   const modules = new Map<string, DockModule>();
   const onRegistration = (event: Event) => {
     const detail = (event as CustomEvent<{ type: string; module?: DockModule; id?: string }>).detail;
     if (detail?.type === "register" && detail.module) modules.set(detail.module.id, detail.module);
-    if (detail?.type === "unregister" && detail.id) modules.delete(detail.id);
+    if (detail?.type === "unregister" && detail.id && (!detail.module || modules.get(detail.id) === detail.module)) modules.delete(detail.id);
   };
+  Object.defineProperty(document, key, { value: modules, configurable: true });
   document.addEventListener("rod-dock:registry", onRegistration);
-  return () => {
-    document.removeEventListener("rod-dock:registry", onRegistration);
-    return [...modules.values()];
-  };
+  return modules;
+}
+
+export function collectDockModules(document: Document): () => DockModule[] {
+  const modules = ensureDockRegistry(document);
+  return () => [...modules.values()];
 }

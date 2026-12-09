@@ -1,3 +1,4 @@
+import { compactVendorWhitespace } from "./vendor-compact.mjs";
 /**
  * @fileoverview Empacotador de runtime por mundo de execução (`sandbox` e `page`).
  *
@@ -290,6 +291,7 @@ function validateSingleChunkOutput(output) {
     if (item.type === "chunk") {
       chunks.push(item);
     } else if (item.type === "asset") {
+      if ((process.env.ROD_VENDOR_ATTRIBUTION === "1" || process.env.ROD_VENDOR_COMPACT === "1") && item.fileName.endsWith(".js.map")) continue;
       totalAssets++;
       if (item.fileName.endsWith(".css")) {
         cssAssets.push(item);
@@ -406,6 +408,18 @@ function emitBundleStats(root, chunk, featureDefines, reactRootAudit, onBundleSt
     totalRenderedModuleBytes,
     includedModuleCount: includedModules.length,
     topModules: includedModules.slice(0, 20),
+    vendorAttribution: {
+      renderedBytes: includedModules.filter((module) => /(?:^|\/)node_modules\//.test(module.id))
+        .reduce((sum, module) => sum + module.renderedBytes, 0),
+      mappedSources: chunk.map?.sources?.length ?? 0,
+      vendorSources: (chunk.map?.sources ?? []).filter((source) =>
+        /(?:^|\/)node_modules\//.test(source.replaceAll("\\", "/"))).length,
+    },
+    dockAudit: {
+      hostIncluded: includedModules.some((module) => /(?:^|\/)runtime\/react-ui\/rod-dock\.[jt]sx?$/.test(module.id)),
+      hostModules: includedModules.filter((module) => /(?:^|\/)runtime\/react-ui\/(?:rod-dock|dock-primitives|diagnostic-workbench|source-inspector)\.[jt]sx?$/.test(module.id)),
+      registryIncluded: includedModules.some((module) => /(?:^|\/)runtime\/dock-host\.[jt]s$/.test(module.id)),
+    },
     featureDefines: parsedDefines,
   });
 }
@@ -463,6 +477,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
       ],
       build: {
         write: false,
+        sourcemap: (process.env.ROD_VENDOR_ATTRIBUTION === "1" || process.env.ROD_VENDOR_COMPACT === "1") ? "hidden" : false,
         lib: { entry: "userscripts-cf-entry" },
         ...(options.vendorPlan
           ? {
@@ -521,7 +536,13 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // compileTarget formata o userscript montado uma única vez por target.
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   // Preserve the bundler's original string escapes across userscript manager injection.
-  let bundled = cssPrelude + chunk.code;
+  let runtimeCode = chunk.code;
+  if (process.env.ROD_VENDOR_COMPACT === "1") {
+    const compacted = compactVendorWhitespace(runtimeCode, chunk.map);
+    runtimeCode = compacted.code;
+    console.info("VENDOR_COMPACT", JSON.stringify({ edits: compacted.edits, savedBytes: compacted.savedBytes, attribution: compacted.attribution, mappedSources: chunk.map?.sources?.length ?? 0 }));
+  }
+  let bundled = cssPrelude + runtimeCode;
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;

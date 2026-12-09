@@ -1,3 +1,4 @@
+import { ensureDockRegistry } from "@/runtime/dock-host.js";
 import { createStyleRegistry } from "@/core/style-registry.js";
 import { createUpdateChecker } from "@/core/update-checker.js";
 import { QueryClient } from "@tanstack/query-core";
@@ -434,6 +435,7 @@ export function createCoreRuntime(
     undefined,
     definitions.map((definition) => definition.id),
   );
+  ensureDockRegistry(host.document);
   const rod = initializeRodFeatures(host, options?.mountSharedReact);
   const updaterInstanceRef = { current: null as ReturnType<typeof createUpdateChecker> | null };
 
@@ -599,7 +601,6 @@ export function createCoreRuntime(
   const stateValues = new Map<string, unknown>();
   const listeners = new Map<string, Set<(value: unknown) => void>>();
   const failures = new Map<string, string>();
-  const undoHistory: Array<() => void> = [];
 
   let desiredURL = host.location.href;
   let scheduled: Promise<void> | null = null;
@@ -1003,7 +1004,7 @@ export function createCoreRuntime(
           onDispose(() => {
             host.document.dispatchEvent(
               new host.CustomEvent(DOCK_REGISTRY_EVENT, {
-                detail: { type: "unregister", id: definition.id },
+                detail: { type: "unregister", id: definition.id, module },
               }),
             );
           });
@@ -1156,6 +1157,34 @@ export function createCoreRuntime(
     } catch {}
   }
 
+  // Compatible runtimes in the same realm share module ownership, not contexts.
+  const ownershipKey = Symbol.for("rodkisten.userscripts.module-ownership.v1");
+  const ownershipHost = host as unknown as Record<symbol, unknown>;
+  let ownership = ownershipHost[ownershipKey] as Map<string, symbol> | undefined;
+  if (!(ownership instanceof Map)) {
+    ownership = new Map<string, symbol>();
+    try { Object.defineProperty(host, ownershipKey, { value: ownership, configurable: true }); } catch {}
+  }
+  const moduleOwners = ownership;
+  const ownerToken = Symbol("runtime");
+  const ownershipEvent = "rod-runtime:module-released:v1";
+  let ownershipDirty = false;
+  const releaseModule = (id: string) => {
+    if (moduleOwners.get(id) !== ownerToken) return;
+    moduleOwners.delete(id);
+    try {
+      host.dispatchEvent(new host.CustomEvent(ownershipEvent, { detail: id }));
+    } catch {}
+  };
+  const onModuleReleased = (event: Event) => {
+    const id = (event as CustomEvent<unknown>).detail;
+    if (closed || typeof id !== "string" || !definitions.some((definition) => definition.id === id)) return;
+    if (failures.get(id) === desiredURL || active.has(id)) return;
+    ownershipDirty = true;
+    void navigate();
+  };
+  host.addEventListener(ownershipEvent, onModuleReleased);
+
   async function reconcile(): Promise<void> {
     while (!closed) {
       const url = desiredURL;
@@ -1167,6 +1196,8 @@ export function createCoreRuntime(
           await instance.context.dispose();
         } catch (error) {
           captureDiagnostic(error, "module.dispose", id, host);
+        } finally {
+          releaseModule(id);
         }
       }
       for (const definition of definitions) {
@@ -1185,6 +1216,8 @@ export function createCoreRuntime(
           );
           continue;
         }
+        if (moduleOwners.has(definition.id)) continue;
+        moduleOwners.set(definition.id, ownerToken);
         reportLifecycle(definition.id, "module.init", "Starting module initialization");
         let ctx: ReturnType<typeof createContext> | undefined;
         try {
@@ -1197,7 +1230,9 @@ export function createCoreRuntime(
             definition.module.init(context as unknown as ScriptContext),
           );
           if (typeof cleanup === "function") ctx.onDispose(cleanup);
-          if (closed || desiredURL !== url) await ctx.dispose();
+          if (closed || desiredURL !== url) {
+            try { await ctx.dispose(); } finally { releaseModule(definition.id); }
+          }
           else {
             active.set(definition.id, { definition, context: ctx });
             failures.delete(definition.id);
@@ -1211,6 +1246,7 @@ export function createCoreRuntime(
           } catch (cleanupError) {
             captureDiagnostic(cleanupError, "module.cleanup", definition.id, host);
           }
+          releaseModule(definition.id);
           console.error(`${LOG_TAG_SCRIPT_PREFIX}${definition.id}]`, error);
         }
       }
@@ -1223,29 +1259,68 @@ export function createCoreRuntime(
     desiredURL = host.location.href;
     if (!scheduled) {
       scheduled = Promise.resolve()
-        .then(reconcile)
+        .then(async () => {
+          do {
+            ownershipDirty = false;
+            await reconcile();
+          } while (!closed && ownershipDirty);
+        })
         .finally(() => {
           scheduled = null;
+          if (!closed && ownershipDirty) void navigate();
         });
     }
     return scheduled;
   }
 
-  for (const method of [HISTORY_PUSH_STATE, HISTORY_REPLACE_STATE] as const) {
-    const original = host.history[method];
-    const wrapper = function (this: History, ...args: Parameters<typeof original>) {
-      const result = original.apply(this, args);
-      void navigate();
-      return result;
+  // One navigation observer per compatible runtime realm.
+  type NavigationRegistry = {
+    listeners: Set<() => Promise<void>>;
+    dispose: () => void;
+  };
+  const navigationKey = Symbol.for("rodkisten.userscripts.navigation.v1");
+  const navigationHost = host as unknown as Record<symbol, unknown>;
+  let navigation = navigationHost[navigationKey] as NavigationRegistry | undefined;
+  if (!navigation) {
+    const listeners = new Set<() => Promise<void>>();
+    const undo: Array<() => void> = [];
+    const notify = () => {
+      for (const listener of [...listeners]) {
+        try { void listener().catch(() => {}); } catch {}
+      }
     };
-    host.history[method] = wrapper as unknown as typeof original;
-    undoHistory.push(() => {
-      if (host.history[method] === wrapper) host.history[method] = original;
-    });
+    for (const method of [HISTORY_PUSH_STATE, HISTORY_REPLACE_STATE] as const) {
+      const original = host.history[method];
+      const wrapper = function (this: History, ...args: Parameters<typeof original>) {
+        const result = original.apply(this, args);
+        notify();
+        return result;
+      };
+      host.history[method] = wrapper as typeof original;
+      undo.push(() => {
+        if (host.history[method] === wrapper) host.history[method] = original;
+      });
+    }
+    host.addEventListener("popstate", notify);
+    host.addEventListener("hashchange", notify);
+    navigation = {
+      listeners,
+      dispose() {
+        host.removeEventListener("popstate", notify);
+        host.removeEventListener("hashchange", notify);
+        undo.forEach((restore) => restore());
+      },
+    };
+    try { Object.defineProperty(host, navigationKey, { value: navigation, configurable: true }); } catch {}
   }
-
-  host.addEventListener("popstate", navigate);
-  host.addEventListener("hashchange", navigate);
+  const navigationRegistry = navigation;
+  navigationRegistry.listeners.add(navigate);
+  const stopNavigation = () => {
+    navigationRegistry.listeners.delete(navigate);
+    if (navigationRegistry.listeners.size !== 0) return;
+    navigationRegistry.dispose();
+    if (navigationHost[navigationKey] === navigationRegistry) delete navigationHost[navigationKey];
+  };
 
   return {
     ready: navigate(),
@@ -1255,6 +1330,7 @@ export function createCoreRuntime(
     },
     async dispose() {
       closed = true;
+      host.removeEventListener(ownershipEvent, onModuleReleased);
       stopNetworkDiagnostics();
       if (options?.removeHelpers) {
         options.removeHelpers(installedHelpers);
@@ -1268,19 +1344,20 @@ export function createCoreRuntime(
       if (clipboard) {
         host.document.dispatchEvent(
           new host.CustomEvent(DOCK_REGISTRY_EVENT, {
-            detail: { type: "unregister", id: clipboardModule.id },
+            detail: { type: "unregister", id: clipboardModule.id, module: clipboardModule },
           }),
         );
       }
       host.removeEventListener("storage", onRulesChange);
       host.document.removeEventListener("rod-script-manager:change", onRulesChange);
-      host.removeEventListener("popstate", navigate);
-      host.removeEventListener("hashchange", navigate);
-
-      undoHistory.forEach((undo) => undo());
+      stopNavigation();
       await scheduled;
 
-      for (const instance of active.values()) await instance.context.dispose();
+      for (const [id, instance] of active) {
+        try { await instance.context.dispose(); } catch (error) {
+          captureDiagnostic(error, "module.dispose", id, host);
+        } finally { releaseModule(id); }
+      }
       // The toaster is runtime-owned (shared across script contexts), so release it
       // only after every context has completed its own cleanup.
       rod.toaster?.destroy();

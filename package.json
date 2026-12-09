@@ -11,6 +11,7 @@
     "check:react-roots": "node build/check-react-root-ownership.mjs",
     "sync:rod-runtime": "node build/sync-rod-runtime.mjs",
     "build:b": "node labs/remote-release/build-worker.mjs B",
+    "bench:vendor": "node build/benchmark-vendor-compact.mjs",
     "bench:parser": "node build/benchmark-source-parser.mjs",
     "test:perf": "vitest run tests/runtime-startup-benchmark.test.js",
     "test": "node build/typecheck.mjs && node build/build.mjs && node build/run-runtime-utility-tests.mjs && node labs/remote-release/build-worker.mjs A && node labs/remote-release/test.mjs",

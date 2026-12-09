@@ -48,6 +48,61 @@ export interface DomEngine {
   dispose(): void;
 }
 
+type CacheObserver = {
+  observer: MutationObserver;
+  listeners: Set<(records: MutationRecord[]) => void>;
+};
+
+// Versioned registries share only observer infrastructure, never engine state.
+function sharedDomRegistry<K extends object, V>(name: string): WeakMap<K, V> {
+  const key = Symbol.for("rodkisten.userscripts.dom.v1." + name);
+  const realm = globalThis as typeof globalThis & { [key: symbol]: unknown };
+  try {
+    const existing = realm[key];
+    if (existing instanceof WeakMap) return existing as WeakMap<K, V>;
+    const registry = new WeakMap<K, V>();
+    Object.defineProperty(realm, key, { value: registry, configurable: true });
+    return registry;
+  } catch {
+    return new WeakMap<K, V>();
+  }
+}
+
+const cacheObservers = sharedDomRegistry<Node, CacheObserver>("cache");
+
+function subscribeCacheObserver(root: Node, invalidate: (records: MutationRecord[]) => void) {
+  let group = cacheObservers.get(root);
+  if (!group) {
+    const listeners = new Set<(records: MutationRecord[]) => void>();
+    const observer = new MutationObserver((records) => {
+      for (const listener of listeners) listener(records);
+    });
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class", "data-testid"] });
+    group = { observer, listeners };
+    cacheObservers.set(root, group);
+  }
+  const shared = group;
+  shared.listeners.add(invalidate);
+  return {
+    synchronize() {
+      const records = shared.observer.takeRecords();
+      if (records.length) {
+        for (const listener of shared.listeners) listener(records);
+      }
+    },
+    disconnect() {
+      shared.listeners.delete(invalidate);
+      if (!shared.listeners.size) {
+        shared.observer.disconnect();
+        cacheObservers.delete(root);
+      }
+    },
+  };
+}
+
+type Waiter = { check: () => void; cancel: () => void };
+const waitGroups = sharedDomRegistry<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>("wait");
+
 // Shared DOM query engine. Strict mode invalidates on mutations before serving cache.
 export function createDomEngine({
   root = document,
@@ -59,11 +114,18 @@ export function createDomEngine({
   const cache = new Map<string, Element | Element[]>();
   let disposed = false;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
-  let observer: MutationObserver | null = null;
+  let observer: ReturnType<typeof subscribeCacheObserver> | null = null;
+  // Cache only simple selectors whose matches depend on tree structure and attributes.
+  // Stateful pseudo-classes and escaped/complex selectors use the native path.
+  function cacheable(selector: string): boolean {
+    return (root as Node).nodeType === 9 && (
+      /^[a-zA-Z0-9_.*#-]+$/.test(selector) ||
+      /^(?:[a-zA-Z][a-zA-Z0-9-]*)?\[data-testid=(?:"[a-zA-Z0-9_-]+"|'[a-zA-Z0-9_-]+')\]$/.test(selector)
+    );
+  }
   function ensureObserver(): void {
     if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
-    observer = new MutationObserver(() => invalidate());
-    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, characterData: true });
+    observer = subscribeCacheObserver(root as Node, invalidateRecords);
   }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
@@ -124,19 +186,43 @@ export function createDomEngine({
   }
 
   function invalidate(): void {
+    if (!cache.size) return;
     stats.invalidations++;
     cache.clear();
   }
 
+  function invalidateRecords(records: MutationRecord[]): void {
+    if (!cache.size) return;
+    if (records.some((record) => record.type !== "attributes")) {
+      invalidate();
+      return;
+    }
+    const attributes = new Set(records.map((record) => record.attributeName));
+    let changed = false;
+    for (const key of cache.keys()) {
+      const selector = key.slice(4);
+      if (
+        (attributes.has("id") && selector.includes("#")) ||
+        (attributes.has("class") && selector.includes(".")) ||
+        (attributes.has("data-testid") && selector.includes("[data-testid="))
+      ) {
+        cache.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) stats.invalidations++;
+  }
+
   function synchronize(): void {
-    if (observer?.takeRecords().length) invalidate();
+    observer?.synchronize();
   }
 
   function lookup(selector: string, scopeNode: ParentNode, many: false): Element | null;
   function lookup(selector: string, scopeNode: ParentNode, many: true): Element[];
   function lookup(selector: string, scopeNode: ParentNode, many: boolean): Element | Element[] | null {
-    if (scopeNode === root) ensureObserver();
-    if (scopeNode !== root || !observer || disposed) {
+    const useCache = scopeNode === root && cacheable(selector);
+    if (useCache) ensureObserver();
+    if (!useCache || !observer || disposed) {
       const value = many
         ? Array.from(checked("querySelectorAll", selector, () => scopeNode.querySelectorAll(selector)))
         : checked("querySelector", selector, () => scopeNode.querySelector(selector));
@@ -181,8 +267,7 @@ export function createDomEngine({
     return lookup(selector, scopeNode, true);
   }
 
-  type Waiter = { check: () => void; cancel: () => void };
-  const waitGroups = new Map<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>();
+  const ownedWaiters = new Set<Waiter>();
 
   function waitFor(
     selector: string,
@@ -221,6 +306,7 @@ export function createDomEngine({
       function finish(value: Element | Error): void {
         if (done) return;
         done = true;
+        ownedWaiters.delete(waiter);
         activeGroup.waiters.delete(waiter);
         if (!activeGroup.waiters.size) {
           activeGroup.observer.disconnect();
@@ -231,6 +317,7 @@ export function createDomEngine({
         if (value instanceof Error) reject(value);
         else resolve(value);
       }
+      ownedWaiters.add(waiter);
       activeGroup.waiters.add(waiter);
       ownSignal?.addEventListener("abort", abort, { once: true });
       if (ownSignal?.aborted) return abort();
@@ -241,9 +328,7 @@ export function createDomEngine({
 
   function dispose(): void {
     disposed = true;
-    for (const group of waitGroups.values()) {
-      for (const waiter of [...group.waiters]) waiter.cancel();
-    }
+    for (const waiter of [...ownedWaiters]) waiter.cancel();
     observer?.disconnect();
     observer = null;
     cache.clear();

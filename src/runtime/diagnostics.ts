@@ -60,6 +60,7 @@ export function observeNetworkDiagnostics(
     const release = () => {
       if (released) return;
       released = true;
+      signal?.removeEventListener("abort", release);
       if (--existing.refs === 0) {
         existing.stop();
         networkObservations.delete(host);
@@ -116,13 +117,11 @@ export function observeNetworkDiagnostics(
   };
   const stopFetch = observePageFetch((event) => capture("fetch", event), {
     host,
-    signal,
-    maxBodyCharacters: 2000,
+    maxBodyCharacters: 0,
   });
   const stopXHR = observePageXHR((event) => capture("xhr", event), {
     host,
-    signal,
-    maxBodyCharacters: 2000,
+    maxBodyCharacters: 0,
   });
   const observation: NetworkObservation = {
     refs: 1,

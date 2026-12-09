@@ -1016,7 +1016,7 @@ export function installRodDock({
       setModules([...currentModules.filter((item) => item.id !== detail.module?.id), detail.module]);
     }
     if (detail?.type === "unregister" && detail.id) {
-      setModules(currentModules.filter((item) => item.id !== detail.id));
+      setModules(currentModules.filter((item) => item.id !== detail.id || (detail.module && item !== detail.module)));
     }
   };
 

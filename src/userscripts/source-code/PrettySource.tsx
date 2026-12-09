@@ -32,6 +32,7 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
+import { RodMirrorVirtualPreview } from "../../editor/rodmirror-virtual-preview.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // VERIFY_EXPORT: Confirm shadcn/ui primitive path and central runtime exports in `origin/main`
 import { Button } from "@/runtime/react-ui/uai/button.js";
@@ -404,7 +405,7 @@ export interface PrettyViewerAppProps {
   onCopyText: (value: string) => Promise<boolean>;
 }
 
-export function PrettyViewerApp({
+function LegacyPrettyViewerApp({
   rawSource,
   initialLanguage,
   languageLabel,
@@ -789,6 +790,32 @@ export function PrettyViewerApp({
       <div ref={editorHostRef} className="rpv-editor-host" />
     </div>
   );
+}
+
+/** Opt-in renderer during parity testing. RodMirror is the default; legacy remains available for parity testing. */
+export function PrettyViewerApp(props: PrettyViewerAppProps) {
+  const [experimental, setExperimental] = useState(true);
+  return <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: "#070b14", color: "#dce6ff" }}>
+    <div style={{ position: "relative", zIndex: 1000, padding: "4px 10px", alignSelf: "flex-end" }}>
+      <Button type="button" size="sm" variant="outline" onClick={() => setExperimental(value => !value)}>{experimental ? "Use CodeMirror" : "Try RodMirror"}</Button>
+    </div>
+    {experimental ? <ExperimentalPrettyViewer {...props} /> : <LegacyPrettyViewerApp {...props} />}
+  </div>;
+}
+
+function ExperimentalPrettyViewer({ rawSource, initialLanguage, languageLabel, pageHref, onCopyText }: PrettyViewerAppProps) {
+  const [pretty, setPretty] = useState(() => shouldAutoPretty(rawSource));
+  const source = useMemo(() => pretty ? formatSourceCode(rawSource, initialLanguage) : rawSource, [pretty, rawSource, initialLanguage]);
+  return <section style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+    <header className="rpv-header">
+      <div className="rpv-meta-wrap"><strong className="rpv-title">{trimLocationUrl(pageHref)}</strong><span className="rpv-subtitle">{languageLabel} · RodMirror preview</span></div>
+      <div className="rpv-actions">
+        <Button size="sm" onClick={() => setPretty(value => !value)}>{pretty ? "Raw" : "Pretty"}</Button>
+        <Button size="sm" onClick={() => void onCopyText(source)}>Copy</Button>
+      </div>
+    </header>
+    <div style={{ flex: 1, minHeight: 0 }}><RodMirrorVirtualPreview code={source} language={initialLanguage} /></div>
+  </section>;
 }
 
 async function waitForDocumentBody(signal: AbortSignal): Promise<HTMLElement | null> {
