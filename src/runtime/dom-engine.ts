@@ -62,7 +62,7 @@ function subscribeCacheObserver(root: Node, invalidate: () => void) {
     const observer = new MutationObserver(() => {
       for (const listener of listeners) listener();
     });
-    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class"] });
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class", "data-testid"] });
     group = { observer, listeners };
     cacheObservers.set(root, group);
   }
@@ -99,7 +99,10 @@ export function createDomEngine({
   // Cache only simple selectors whose matches depend on tree structure and attributes.
   // Stateful pseudo-classes and escaped/complex selectors use the native path.
   function cacheable(selector: string): boolean {
-    return (root as Node).nodeType === 9 && /^[a-zA-Z0-9_.*#-]+$/.test(selector);
+    return (root as Node).nodeType === 9 && (
+      /^[a-zA-Z0-9_.*#-]+$/.test(selector) ||
+      /^(?:[a-zA-Z][a-zA-Z0-9-]*)?\[data-testid=(?:"[a-zA-Z0-9_-]+"|'[a-zA-Z0-9_-]+')\]$/.test(selector)
+    );
   }
   function ensureObserver(): void {
     if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
