@@ -20,6 +20,10 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const id = language.toLowerCase()
     return ALL_BUILTIN_EXTENSIONS.find(ext => ext.id === id || ext.aliases?.includes(id))?.tokenize(code) ?? []
   }, [code, language])
+  const [lineInput, setLineInput] = useState('')
+  const [copyStatus, setCopyStatus] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const lineField = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
   const matches = useMemo(() => searchSource(code, query), [code, query])
@@ -68,12 +72,27 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       return segments
     }).map((part, j) => <span key={j} style={{ color: part.kind ? colors[part.kind] : undefined, backgroundColor: part.match === 'active' ? 'rgba(249,115,22,.45)' : part.match === 'other' ? 'rgba(234,179,8,.25)' : undefined }}>{part.text}</span>)}</code></div>)
   }
-  return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+  return <div onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); searchInput.current?.focus() } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'g') { event.preventDefault(); lineField.current?.focus() } }} style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
     <div role="search" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input aria-label="Find in source" value={query} onChange={event => { setQuery(event.target.value); setSelected(0) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setSelected(index => nextMatchIndex(index, matches.length, event.shiftKey ? -1 : 1)) } }} />
+      <input ref={searchInput} aria-label="Find in source" value={query} onChange={event => { setQuery(event.target.value); setSelected(0) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setSelected(index => nextMatchIndex(index, matches.length, event.shiftKey ? -1 : 1)) } }} />
       <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, -1))}>Previous</button>
       <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, 1))}>Next</button>
       <span aria-live="polite">{matches.length ? selected + 1 : 0}/{matches.length}{matches.length === 5000 ? '+' : ''}</span>
+    </div>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <form onSubmit={event => { event.preventDefault(); const line = Number(lineInput); if (Number.isInteger(line) && line >= 1 && line <= starts.length) { scrollToLine(line); host.current?.focus() } }}>
+        <input ref={lineField} aria-label="Go to line" type="number" min={1} max={starts.length} required value={lineInput} onChange={event => setLineInput(event.target.value)} />
+        <button type="submit">Go</button>
+      </form>
+      <button type="button" onClick={async () => {
+        try {
+          const clipboard = host.current?.ownerDocument.defaultView?.navigator.clipboard
+          if (!clipboard) throw new Error('Clipboard unavailable')
+          await clipboard.writeText(code)
+          setCopyStatus('Copied')
+        } catch { setCopyStatus('Copy failed') }
+      }}>Copy all</button>
+      <span role="status">{copyStatus}</span>
     </div>
     <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div></div>
 }
