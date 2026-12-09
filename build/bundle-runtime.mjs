@@ -540,7 +540,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
   if (process.env.ROD_VENDOR_COMPACT === "1") {
     const compacted = compactVendorWhitespace(runtimeCode, chunk.map);
     runtimeCode = compacted.code;
-    console.info("VENDOR_COMPACT", JSON.stringify({ edits: compacted.edits, savedBytes: compacted.savedBytes }));
+    console.info("VENDOR_COMPACT", JSON.stringify({ edits: compacted.edits, savedBytes: compacted.savedBytes, attribution: compacted.attribution, mappedSources: chunk.map?.sources?.length ?? 0 }));
   }
   let bundled = cssPrelude + runtimeCode;
 
