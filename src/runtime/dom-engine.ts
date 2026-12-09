@@ -85,6 +85,9 @@ function subscribeCacheObserver(root: Node, invalidate: (records: MutationRecord
   };
 }
 
+type Waiter = { check: () => void; cancel: () => void };
+const waitGroups = new WeakMap<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>();
+
 // Shared DOM query engine. Strict mode invalidates on mutations before serving cache.
 export function createDomEngine({
   root = document,
@@ -249,8 +252,7 @@ export function createDomEngine({
     return lookup(selector, scopeNode, true);
   }
 
-  type Waiter = { check: () => void; cancel: () => void };
-  const waitGroups = new Map<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>();
+  const ownedWaiters = new Set<Waiter>();
 
   function waitFor(
     selector: string,
@@ -289,6 +291,7 @@ export function createDomEngine({
       function finish(value: Element | Error): void {
         if (done) return;
         done = true;
+        ownedWaiters.delete(waiter);
         activeGroup.waiters.delete(waiter);
         if (!activeGroup.waiters.size) {
           activeGroup.observer.disconnect();
@@ -299,6 +302,7 @@ export function createDomEngine({
         if (value instanceof Error) reject(value);
         else resolve(value);
       }
+      ownedWaiters.add(waiter);
       activeGroup.waiters.add(waiter);
       ownSignal?.addEventListener("abort", abort, { once: true });
       if (ownSignal?.aborted) return abort();
@@ -309,9 +313,7 @@ export function createDomEngine({
 
   function dispose(): void {
     disposed = true;
-    for (const group of waitGroups.values()) {
-      for (const waiter of [...group.waiters]) waiter.cancel();
-    }
+    for (const waiter of [...ownedWaiters]) waiter.cancel();
     observer?.disconnect();
     observer = null;
     cache.clear();
