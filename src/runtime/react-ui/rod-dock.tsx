@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import * as Dialog from "@radix-ui/react-dialog";
+import { DockPerformance, type DockTimings } from "./dock-performance.js";
 import { DockPanel, DockSearch } from "@/runtime/react-ui/dock-primitives.js";
 import {
   matches,
@@ -47,6 +48,7 @@ export type DockScript = {
 };
 
 type DockController = {
+  timings: DockTimings;
   modules: DockModule[];
   scripts: DockScript[];
   open: boolean;
@@ -466,7 +468,7 @@ function getElementFromPoint(root: Node, x: number, y: number): Element | null {
 }
 
 function DockView({ controller }: { controller: DockController }) {
-  const { scripts, modules, open, setOpen, portal } = controller;
+  const { scripts, modules, open, setOpen, portal, timings } = controller;
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
   const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
@@ -573,6 +575,7 @@ function DockView({ controller }: { controller: DockController }) {
           setOpen(next);
         }}
       >
+        <DockPerformance timings={timings} />
         <div className="devtools-filters" role="group" aria-label="Área da Dock">
           <Button size="sm" variant={view === "diagnostics" ? "default" : "outline"} aria-pressed={view === "diagnostics"} onClick={() => setView("diagnostics")}>Diagnósticos e logs</Button>
           <Button size="sm" variant={view === "scripts" ? "default" : "outline"} aria-pressed={view === "scripts"} onClick={() => setView("scripts")}>Scripts e ações</Button>
@@ -784,7 +787,9 @@ export function installRodDock({
   label = "R",
   registerMenu = gmMenu.GM_registerMenuCommand,
   mountSharedReact,
+  runtimeBootMs,
 }: {
+  runtimeBootMs?: number;
   modules?: DockModule[];
   scripts?: DockScript[];
   label?: string;
@@ -794,6 +799,7 @@ export function installRodDock({
     container: HTMLElement,
   ) => { update: (component: ReactElement) => void; dispose: () => void };
 }) {
+  const timings: DockTimings = { installStart: performance.now(), runtimeBootMs };
   const owned = gmMenu.__rodDockInstance;
   // A document-level host is shared by all targets, including separate realms.
   // A joining runtime must never replace the owner's registry or dispose its UI.
@@ -968,6 +974,7 @@ export function installRodDock({
     const view = (
       <DockView
         controller={{
+          timings,
           modules: currentModules,
           scripts: currentScripts,
           open: isOpen,
@@ -993,6 +1000,7 @@ export function installRodDock({
       refreshErrorDot();
       launcher.classList.remove("launcher--scrolling");
     }
+    if (next && timings.firstOpen === undefined) timings.firstOpen = performance.now();
     if (next) render();
     else if (sharedMount) {
       sharedMount.dispose();
@@ -1059,6 +1067,7 @@ export function installRodDock({
 
   layer.ensure();
 
+  timings.launcherReady = performance.now();
   document.dispatchEvent(new CustomEvent("rod-dock:ready"));
 
   const command =
