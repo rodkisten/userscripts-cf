@@ -395,6 +395,9 @@ export default function App() {
   const [language, setLanguage] = React.useState<string>("typescript");
   const [showDiagnostics, setShowDiagnostics] = React.useState(true);
   const [showLinks, setShowLinks] = React.useState(true);
+  const [fontSize, setFontSize] = React.useState(12);
+  const [flags, setFlags] = React.useState({ lineNumbers: true, highlightActiveLine: true, useCustomHighlights: true, spellcheck: false, catchTab: true, preserveIdent: true, addClosing: true, history: true });
+  const options = React.useMemo(() => ({ useCustomHighlights: flags.useCustomHighlights, spellcheck: flags.spellcheck, catchTab: flags.catchTab, preserveIdent: flags.preserveIdent, addClosing: flags.addClosing, history: flags.history }), [flags]);
   const [lastClickedLink, setLastClickedLink] =
     React.useState<EditorLinkDecoration | null>(null);
   const [hoveredDiag, setHoveredDiag] = React.useState<{
@@ -422,7 +425,9 @@ export default function App() {
         minHeight: "100vh",
         background: "#0b0d11",
         color: "#e5e7eb",
-        padding: "24px",
+        padding: "12px",
+        minWidth: 0,
+        WebkitTextSizeAdjust: "100%",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
@@ -431,7 +436,9 @@ export default function App() {
           maxWidth: "880px",
           margin: "0 auto",
           display: "grid",
-          gap: "16px",
+          gap: "12px",
+          minWidth: 0,
+          gridTemplateColumns: "minmax(0, 1fr)",
         }}
       >
         <header>
@@ -506,6 +513,15 @@ export default function App() {
           </label>
         </div>
 
+        <section style={{ display: "grid", gap: 8, padding: 12, border: "1px solid #262932", borderRadius: 8, fontSize: 12 }}>
+          <strong>Editor props</strong>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {(Object.keys(flags) as (keyof typeof flags)[]).map(key => <button key={key} type="button" aria-pressed={flags[key]} onClick={() => setFlags(old => ({ ...old, [key]: !old[key] }))} style={{ border: "1px solid #475569", borderRadius: 6, padding: "5px 8px", background: flags[key] ? "#373052" : "#13161d", color: "#e5e7eb", fontSize: 11 }}>{key}: {flags[key] ? "on" : "off"}</button>)}
+          </div>
+          <label>Font size: {fontSize}px <input type="range" min={10} max={18} value={fontSize} onChange={event => setFontSize(Number(event.target.value))} /></label>
+          <button type="button" onClick={() => editorInstance?.updateCode(currentShowcase.code)}>Reset example</button>
+        </section>
+
         {/* Banner de feedback quando um link decoration é clicado */}
         {lastClickedLink && (
           <div
@@ -560,8 +576,9 @@ export default function App() {
           }}
         >
           <CodeEditor
-            lineNumbers
-            highlightActiveLine
+            lineNumbers={flags.lineNumbers}
+            highlightActiveLine={flags.highlightActiveLine}
+            options={options}
             editorRef={setEditorInstance}
             language={language}
             extensions={ALL_BUILTIN_EXTENSIONS}
@@ -574,10 +591,13 @@ export default function App() {
             }
             style={{
               minHeight: "250px",
-              padding: "16px",
+              padding: "8px",
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-              fontSize: "16px",
-              lineHeight: 1.6,
+              fontSize,
+              WebkitTextSizeAdjust: "100%",
+              maxWidth: "100%",
+              overflowX: "auto",
+              lineHeight: 1.5,
               caretColor: "#38bdf8",
               tabSize: 2,
             }}
