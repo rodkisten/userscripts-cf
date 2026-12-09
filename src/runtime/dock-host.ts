@@ -45,7 +45,7 @@ export function ensureDockRegistry(document: Document): Map<string, DockModule> 
   const onRegistration = (event: Event) => {
     const detail = (event as CustomEvent<{ type: string; module?: DockModule; id?: string }>).detail;
     if (detail?.type === "register" && detail.module) modules.set(detail.module.id, detail.module);
-    if (detail?.type === "unregister" && detail.id) modules.delete(detail.id);
+    if (detail?.type === "unregister" && detail.id && (!detail.module || modules.get(detail.id) === detail.module)) modules.delete(detail.id);
   };
   Object.defineProperty(document, key, { value: modules, configurable: true });
   document.addEventListener("rod-dock:registry", onRegistration);
