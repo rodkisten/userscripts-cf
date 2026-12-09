@@ -53,7 +53,22 @@ type CacheObserver = {
   listeners: Set<(records: MutationRecord[]) => void>;
 };
 
-const cacheObservers = new WeakMap<Node, CacheObserver>();
+// Versioned registries share only observer infrastructure, never engine state.
+function sharedDomRegistry<K extends object, V>(name: string): WeakMap<K, V> {
+  const key = Symbol.for("rodkisten.userscripts.dom.v1." + name);
+  const realm = globalThis as typeof globalThis & { [key: symbol]: unknown };
+  try {
+    const existing = realm[key];
+    if (existing instanceof WeakMap) return existing as WeakMap<K, V>;
+    const registry = new WeakMap<K, V>();
+    Object.defineProperty(realm, key, { value: registry, configurable: true });
+    return registry;
+  } catch {
+    return new WeakMap<K, V>();
+  }
+}
+
+const cacheObservers = sharedDomRegistry<Node, CacheObserver>("cache");
 
 function subscribeCacheObserver(root: Node, invalidate: (records: MutationRecord[]) => void) {
   let group = cacheObservers.get(root);
@@ -86,7 +101,7 @@ function subscribeCacheObserver(root: Node, invalidate: (records: MutationRecord
 }
 
 type Waiter = { check: () => void; cancel: () => void };
-const waitGroups = new WeakMap<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>();
+const waitGroups = sharedDomRegistry<ParentNode, { observer: MutationObserver; waiters: Set<Waiter> }>("wait");
 
 // Shared DOM query engine. Strict mode invalidates on mutations before serving cache.
 export function createDomEngine({
