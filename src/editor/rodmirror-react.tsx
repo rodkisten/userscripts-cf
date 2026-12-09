@@ -1,3 +1,4 @@
+import { useLatest } from './rodmirror-use-latest'
 import React, {
   useEffect,
   useImperativeHandle,
@@ -53,15 +54,9 @@ export const CodeEditor = React.memo(function CodeEditor({
   editorRef,
   ...divProps
 }: CodeEditorProps) {
-  // FIXME extract useLatestCallback — extrair padrão de ref estável para um hook `useLatest`
-  const latestOnChange = useRef(onChange)
-  latestOnChange.current = onChange
-
-  const latestOnLinkClick = useRef(onLinkClick)
-  latestOnLinkClick.current = onLinkClick
-
-  const latestOnDiagnosticHover = useRef(onDiagnosticHover)
-  latestOnDiagnosticHover.current = onDiagnosticHover
+  const latestOnChange = useLatest(onChange)
+  const latestOnLinkClick = useLatest(onLinkClick)
+  const latestOnDiagnosticHover = useLatest(onDiagnosticHover)
 
   const engineRef = useRef<HeadlessCodeEditorInstance | null>(null)
   if (!engineRef.current) {
