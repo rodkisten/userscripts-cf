@@ -48,6 +48,42 @@ export interface DomEngine {
   dispose(): void;
 }
 
+type CacheObserver = {
+  observer: MutationObserver;
+  listeners: Set<() => void>;
+};
+
+const cacheObservers = new WeakMap<Node, CacheObserver>();
+
+function subscribeCacheObserver(root: Node, invalidate: () => void) {
+  let group = cacheObservers.get(root);
+  if (!group) {
+    const listeners = new Set<() => void>();
+    const observer = new MutationObserver(() => {
+      for (const listener of listeners) listener();
+    });
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class"] });
+    group = { observer, listeners };
+    cacheObservers.set(root, group);
+  }
+  const shared = group;
+  shared.listeners.add(invalidate);
+  return {
+    synchronize() {
+      if (shared.observer.takeRecords().length) {
+        for (const listener of shared.listeners) listener();
+      }
+    },
+    disconnect() {
+      shared.listeners.delete(invalidate);
+      if (!shared.listeners.size) {
+        shared.observer.disconnect();
+        cacheObservers.delete(root);
+      }
+    },
+  };
+}
+
 // Shared DOM query engine. Strict mode invalidates on mutations before serving cache.
 export function createDomEngine({
   root = document,
@@ -59,7 +95,7 @@ export function createDomEngine({
   const cache = new Map<string, Element | Element[]>();
   let disposed = false;
   const stats: DomEngineStats = { hits: 0, misses: 0, invalidations: 0 };
-  let observer: MutationObserver | null = null;
+  let observer: ReturnType<typeof subscribeCacheObserver> | null = null;
   // Cache only simple selectors whose matches depend on tree structure and attributes.
   // Stateful pseudo-classes and escaped/complex selectors use the native path.
   function cacheable(selector: string): boolean {
@@ -67,8 +103,7 @@ export function createDomEngine({
   }
   function ensureObserver(): void {
     if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
-    observer = new MutationObserver(() => invalidate());
-    observer.observe(root as Node, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class"] });
+    observer = subscribeCacheObserver(root as Node, invalidate);
   }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
@@ -135,7 +170,7 @@ export function createDomEngine({
   }
 
   function synchronize(): void {
-    if (observer?.takeRecords().length) invalidate();
+    observer?.synchronize();
   }
 
   function lookup(selector: string, scopeNode: ParentNode, many: false): Element | null;
