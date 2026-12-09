@@ -202,7 +202,7 @@ function buildVirtualEntryCode(root, definitions, options) {
     const item = definitions[i];
     const resolvedEntry = JSON.stringify(path.resolve(root, item.entry));
     // Experimental: defer module evaluation until runtime route reconciliation.
-    if (process.env.ROD_LAZY_STANDALONE === "1" && definitions.length > 1) {
+    if ((process.env.ROD_LAZY_STANDALONE === "1" || process.argv.includes("--lazy-standalone")) && definitions.length > 1) {
       imports[i] = "";
       entries[i] = `{...${JSON.stringify(item)}, module: { async init(ctx) { const loaded = await import(${resolvedEntry}); if (ctx.signal.aborted) return; return loaded.default.init(ctx); } }}`;
     } else {
