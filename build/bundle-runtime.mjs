@@ -406,6 +406,11 @@ function emitBundleStats(root, chunk, featureDefines, reactRootAudit, onBundleSt
     totalRenderedModuleBytes,
     includedModuleCount: includedModules.length,
     topModules: includedModules.slice(0, 20),
+    dockAudit: {
+      hostIncluded: includedModules.some((module) => /(?:^|\/)runtime\/react-ui\/rod-dock\.[jt]sx?$/.test(module.id)),
+      hostModules: includedModules.filter((module) => /(?:^|\/)runtime\/react-ui\/(?:rod-dock|dock-primitives|diagnostic-workbench|source-inspector)\.[jt]sx?$/.test(module.id)),
+      registryIncluded: includedModules.some((module) => /(?:^|\/)runtime\/dock-host\.[jt]s$/.test(module.id)),
+    },
     featureDefines: parsedDefines,
   });
 }
