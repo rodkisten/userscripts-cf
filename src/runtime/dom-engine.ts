@@ -50,17 +50,17 @@ export interface DomEngine {
 
 type CacheObserver = {
   observer: MutationObserver;
-  listeners: Set<() => void>;
+  listeners: Set<(records: MutationRecord[]) => void>;
 };
 
 const cacheObservers = new WeakMap<Node, CacheObserver>();
 
-function subscribeCacheObserver(root: Node, invalidate: () => void) {
+function subscribeCacheObserver(root: Node, invalidate: (records: MutationRecord[]) => void) {
   let group = cacheObservers.get(root);
   if (!group) {
-    const listeners = new Set<() => void>();
-    const observer = new MutationObserver(() => {
-      for (const listener of listeners) listener();
+    const listeners = new Set<(records: MutationRecord[]) => void>();
+    const observer = new MutationObserver((records) => {
+      for (const listener of listeners) listener(records);
     });
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["id", "class", "data-testid"] });
     group = { observer, listeners };
@@ -70,8 +70,9 @@ function subscribeCacheObserver(root: Node, invalidate: () => void) {
   shared.listeners.add(invalidate);
   return {
     synchronize() {
-      if (shared.observer.takeRecords().length) {
-        for (const listener of shared.listeners) listener();
+      const records = shared.observer.takeRecords();
+      if (records.length) {
+        for (const listener of shared.listeners) listener(records);
       }
     },
     disconnect() {
@@ -106,7 +107,7 @@ export function createDomEngine({
   }
   function ensureObserver(): void {
     if (observer || disposed || signal?.aborted || maxEntries <= 0 || typeof MutationObserver !== "function") return;
-    observer = subscribeCacheObserver(root as Node, invalidate);
+    observer = subscribeCacheObserver(root as Node, invalidateRecords);
   }
   const reportedMisses = new Map<string, { at: number; count: number }>();
   const eventHost = host || (root as Document).defaultView || undefined;
@@ -170,6 +171,28 @@ export function createDomEngine({
     if (!cache.size) return;
     stats.invalidations++;
     cache.clear();
+  }
+
+  function invalidateRecords(records: MutationRecord[]): void {
+    if (!cache.size) return;
+    if (records.some((record) => record.type !== "attributes")) {
+      invalidate();
+      return;
+    }
+    const attributes = new Set(records.map((record) => record.attributeName));
+    let changed = false;
+    for (const key of cache.keys()) {
+      const selector = key.slice(4);
+      if (
+        (attributes.has("id") && selector.includes("#")) ||
+        (attributes.has("class") && selector.includes(".")) ||
+        (attributes.has("data-testid") && selector.includes("[data-testid="))
+      ) {
+        cache.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) stats.invalidations++;
   }
 
   function synchronize(): void {
