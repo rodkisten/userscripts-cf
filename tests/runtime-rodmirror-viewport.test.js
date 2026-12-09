@@ -54,3 +54,16 @@ describe('Virtual source search', () => {
     expect(searchSource('🪞 Rod', 'rod')).toEqual([{ start: 3, end: 6 }])
   })
 })
+
+import { overlaySearch } from '../src/editor/rodmirror-search-highlight.ts'
+
+describe('Search highlight overlay', () => {
+  it('clips matches across syntax boundaries without duplicating text', () => {
+    const matches = [{ start: 2, end: 6 }]
+    expect(overlaySearch('abcd', 0, 'keyword', matches, 0)).toEqual([{ text: 'ab', kind: 'keyword' }, { text: 'cd', kind: 'keyword', match: 'active' }])
+    expect(overlaySearch('efgh', 4, 'string', matches, 0)).toEqual([{ text: 'ef', kind: 'string', match: 'active' }, { text: 'gh', kind: 'string' }])
+  })
+  it('distinguishes passive matches', () => {
+    expect(overlaySearch('abc', 0, undefined, [{ start: 0, end: 3 }], 1)[0].match).toBe('other')
+  })
+})
