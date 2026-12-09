@@ -1166,9 +1166,23 @@ export function createCoreRuntime(
   }
   const moduleOwners = ownership;
   const ownerToken = Symbol("runtime");
+  const ownershipEvent = "rod-runtime:module-released:v1";
+  let ownershipDirty = false;
   const releaseModule = (id: string) => {
-    if (moduleOwners.get(id) === ownerToken) moduleOwners.delete(id);
+    if (moduleOwners.get(id) !== ownerToken) return;
+    moduleOwners.delete(id);
+    try {
+      host.dispatchEvent(new host.CustomEvent(ownershipEvent, { detail: id }));
+    } catch {}
   };
+  const onModuleReleased = (event: Event) => {
+    const id = (event as CustomEvent<unknown>).detail;
+    if (closed || typeof id !== "string" || !definitions.some((definition) => definition.id === id)) return;
+    if (failures.get(id) === desiredURL || active.has(id)) return;
+    ownershipDirty = true;
+    void navigate();
+  };
+  host.addEventListener(ownershipEvent, onModuleReleased);
 
   async function reconcile(): Promise<void> {
     while (!closed) {
@@ -1244,9 +1258,15 @@ export function createCoreRuntime(
     desiredURL = host.location.href;
     if (!scheduled) {
       scheduled = Promise.resolve()
-        .then(reconcile)
+        .then(async () => {
+          do {
+            ownershipDirty = false;
+            await reconcile();
+          } while (!closed && ownershipDirty);
+        })
         .finally(() => {
           scheduled = null;
+          if (!closed && ownershipDirty) void navigate();
         });
     }
     return scheduled;
@@ -1276,6 +1296,7 @@ export function createCoreRuntime(
     },
     async dispose() {
       closed = true;
+      host.removeEventListener(ownershipEvent, onModuleReleased);
       stopNetworkDiagnostics();
       if (options?.removeHelpers) {
         options.removeHelpers(installedHelpers);
