@@ -1,9 +1,5 @@
-import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { javascript } from "@codemirror/lang-javascript";
-import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { createHeadlessCodeEditor } from "../src/editor/rodmirror-engine";
+import { attachEditorChrome } from "../src/editor/rodmirror-chrome";
 import { instrumentErrorCallbacks } from "../build/instrument-errors.mjs";
 
 const examples = {
@@ -17,27 +13,19 @@ const $ = (selector) => document.querySelector(selector);
 const language = $("#language");
 const preset = $("#preset");
 const status = $("#status");
-const common = [
-  lineNumbers(),
-  history(),
-  keymap.of([...defaultKeymap, ...historyKeymap]),
-  javascript({ typescript: true, jsx: true }),
-  syntaxHighlighting(defaultHighlightStyle),
-  oneDark,
-  EditorView.lineWrapping,
-];
-const editor = (parent, doc, readOnly = false) =>
-  new EditorView({
-    parent,
-    state: EditorState.create({
-      doc,
-      extensions: [...common, ...(readOnly ? [EditorState.readOnly.of(true)] : [])],
-    }),
-  });
+const editor = (parent, code, readOnly = false) => {
+  const el = document.createElement("div");
+  el.style.cssText = "font:12px/1.5 monospace;min-height:180px;max-height:60vh;overflow:auto;padding:8px";
+  parent.append(el);
+  const engine = createHeadlessCodeEditor({language:"typescript"});
+  engine.mount(el,code);
+  attachEditorChrome(parent,el,engine,true,!readOnly);
+  if(readOnly)el.setAttribute("contenteditable","false");
+  return engine;
+};
 const input = editor($("#input"), examples.js);
 const output = editor($("#output"), "", true);
-const replace = (view, value) =>
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
+const replace = (view, value) => view.updateCode(value,false);
 let last = "";
 let transformVersion = 0;
 function diffLines(before, after) {
@@ -76,7 +64,7 @@ function diffLines(before, after) {
   root.append(fragment);
 }
 async function transform() {
-  const source = input.state.doc.toString();
+  const source = input.toString();
   const lang = language.value;
   const version = ++transformVersion;
   try {
