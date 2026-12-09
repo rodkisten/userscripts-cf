@@ -20,7 +20,14 @@ export function compactVendorWhitespace(code, map) {
     const range = ranges[cursor];
     if (!range || start < range.start || end > range.end) continue;
     const gap = code.slice(start, end);
-    if (/^[ \t]{2,}$/.test(gap)) edits.push({ start, end, value: " " });
+    if (!/^[ \t]+$/.test(gap)) continue;
+    const left = code[start - 1] || "";
+    const right = code[end] || "";
+    // Only remove spaces adjacent to unambiguous delimiters.
+    // Never join operators, identifiers, numbers or comment delimiters.
+    if (/[;,{}()\[\]]/.test(left) || /[;,{}()\[\]]/.test(right)) {
+      edits.push({ start, end, value: "" });
+    } else if (gap.length > 1) edits.push({ start, end, value: " " });
   }
   const parts = [];
   let offset = 0;
@@ -30,6 +37,11 @@ export function compactVendorWhitespace(code, map) {
   }
   parts.push(code.slice(offset));
   const compacted = parts.join("");
-  parse(compacted, { ecmaVersion: "latest", sourceType: "script" });
+  const options = { ecmaVersion: "latest", sourceType: "script" };
+  const normalize = (key, value) => ["start", "end", "loc", "range"].includes(key) ? undefined :
+    typeof value === "bigint" ? String(value) + "n" : value;
+  if (JSON.stringify(parse(code, options), normalize) !== JSON.stringify(parse(compacted, options), normalize)) {
+    throw new Error("Vendor compaction changed AST");
+  }
   return { attribution, code: compacted, edits: edits.length, savedBytes: Buffer.byteLength(code) - Buffer.byteLength(compacted) };
 }
