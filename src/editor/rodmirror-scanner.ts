@@ -1,4 +1,4 @@
-import type { LanguageLexer, LexerToken } from './rodmirror'
+import type { LanguageLexer, LexerToken } from './rodmirror-types'
 
 // ============================================================================
 // 2. SCANNER LEXICAL O(n) POR CHARCODE (ZERO REGEX BACKTRACKING)
