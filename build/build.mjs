@@ -1014,6 +1014,15 @@ if (isFragment) {
 // STEP 4: Auditorias Pós-Build & Relatórios JSON
 await reporter.step("audit bundles, react roots & editor footprint", async (log) => {
   const editorAudit = finalizePostBuildAudits(runtimeFeatureAudit, classAudit);
+  // Formatting is loaded as external ESM only after explicit user interaction.
+  for (const [target, report] of Object.entries(runtimeFeatureAudit.bundles)) {
+    const embeddedFormatter = report.modules.filter(
+      (module) => module.renderedBytes > 0 && /(?:^|\/)node_modules\/prettier\//.test(module.id.replaceAll("\\", "/")),
+    );
+    if (embeddedFormatter.length) {
+      throw new Error(`Embedded Prettier regression in ${target}: ${embeddedFormatter.map((module) => module.id).join(", ")}`);
+    }
+  }
   // Prevent the retired editor engine from returning to any installable bundle.
   for (const [target, report] of Object.entries(editorAudit.bundles)) {
     if (report.families.codemirror.renderedBytes > 0) {
