@@ -1,3 +1,5 @@
+import { Input } from "./uai/input";
+import * as ScrollArea from "@radix-ui/react-scroll-area";
 import { useMemo, useState } from "react";
 import type { DiagnosticEntry } from "./diagnostic-workbench-model.js";
 
@@ -38,21 +40,21 @@ export function NetworkInspector({ entries, sanitize }: { entries: readonly Diag
   const visible = rows.filter(item => (!failed || (item.status !== null && item.status >= 400)) && (item.path + " " + item.method + " " + item.status).toLowerCase().includes(search.toLowerCase()));
   const active = visible.find(item => item.id === selected) ?? visible[0];
   const max = Math.max(1, ...visible.map(item => item.duration ?? 0));
-  return <section className="devtools" aria-label="Network Inspector">
-    <div className="devtools-title"><strong>Network</strong><small>{rows.length} diagnósticos</small></div>
-    <input className="devtools-query" aria-label="Buscar requisições" placeholder="URL, método ou status" value={search} onChange={event => setSearch(event.target.value)} />
+  return <section className="grid min-w-0 gap-3" aria-label="Network Inspector">
+    <div className="flex items-center justify-between gap-2 text-xs"><strong>Network</strong><small>{rows.length} diagnósticos</small></div>
+    <Input className="w-full" aria-label="Buscar requisições" placeholder="URL, método ou status" value={search} onChange={event => setSearch(event.target.value)} />
     <label><input type="checkbox" checked={failed} onChange={event => setFailed(event.target.checked)} /> Somente HTTP 4xx/5xx</label>
-    <div className="devtools-list">
-      {visible.map(item => <button type="button" key={item.id} className={"devtools-event" + (active?.id === item.id ? " is-selected" : "")} onClick={() => setSelected(item.id)}>
-        <span className="devtools-event-text">
+    <ScrollArea.Root className="relative overflow-hidden rounded-lg border border-solid border-border"><ScrollArea.Viewport className="max-h-64 w-full">
+      {visible.map(item => <button type="button" key={item.id} aria-pressed={active?.id === item.id} className="flex w-full gap-2 border-0 border-b border-solid border-border bg-background p-3 text-left hover:bg-muted aria-pressed:bg-muted" onClick={() => setSelected(item.id)}>
+        <span className="grid min-w-0 flex-1 gap-1 text-xs break-words">
           <strong>{item.method} {item.path}</strong>
           <small>{item.simulated ? "Simulado · " : ""}{item.status ?? "Status indisponível"} · {item.duration === null ? "Tempo indisponível" : item.duration + " ms"}</small>
-          {item.duration !== null && <span style={{display:"block",height:5,background:"#27272a",borderRadius:3}}><span style={{display:"block",height:5,width:item.duration/max*100+"%",background:item.status !== null && item.status >= 400 ? "#f87171" : "#60a5fa",borderRadius:3}} /></span>}
+          {item.duration !== null && <span className="block h-1.5 overflow-hidden rounded-full bg-muted"><span className={`block h-full rounded-full ${item.status !== null && item.status >= 400 ? "bg-destructive" : "bg-primary"}`} style={{width:item.duration/max*100+"%"}} /></span>}
         </span>
       </button>)}
-      {!visible.length && <p className="devtools-muted">Nenhum diagnóstico de rede encontrado.</p>}
-    </div>
-    {active && <div className="devtools-detail"><small>{active.time} · {active.simulated ? "Fixture local" : "Diagnóstico registrado"}</small><pre className="diagnostic-stack">{active.detail}</pre></div>}
-    <small className="devtools-muted">Barras de duração relativa; não representam uma captura completa de tráfego.</small>
+      {!visible.length && <p className="text-xs text-muted-foreground">Nenhum diagnóstico de rede encontrado.</p>}
+    </ScrollArea.Viewport><ScrollArea.Scrollbar orientation="vertical" className="flex w-2 touch-none select-none p-0.5"><ScrollArea.Thumb className="relative flex-1 rounded-full bg-border" /></ScrollArea.Scrollbar></ScrollArea.Root>
+    {active && <div className="grid min-w-0 gap-2 rounded-lg border border-solid border-border p-3"><small>{active.time} · {active.simulated ? "Fixture local" : "Diagnóstico registrado"}</small><pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 font-mono text-xs">{active.detail}</pre></div>}
+    <small className="text-xs text-muted-foreground">Barras de duração relativa; não representam uma captura completa de tráfego.</small>
   </section>;
 }
