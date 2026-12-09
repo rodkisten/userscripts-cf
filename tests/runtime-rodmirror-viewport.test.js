@@ -86,3 +86,28 @@ describe('Virtual folding', () => {
     expect(visibleLineMap(4, [])).toEqual([0, 1, 2, 3])
   })
 })
+
+import { RowHeights } from '../src/editor/rodmirror-row-heights.ts'
+
+describe('Variable row geometry', () => {
+  it('updates offsets and resolves wrapped rows', () => {
+    const rows = new RowHeights(4, 20)
+    expect(rows.update(1, 60)).toBe(true)
+    expect(rows.offset(2)).toBe(80)
+    expect(rows.rowAt(79)).toBe(1)
+    expect(rows.rowAt(80)).toBe(2)
+    expect(rows.offset(4)).toBe(120)
+  })
+  it('keeps viewport bounded at 100k rows', () => {
+    const rows = new RowHeights(100000, 20)
+    rows.update(50000, 100)
+    const range = rows.viewport(1000000, 400)
+    expect(range.end - range.start).toBeLessThanOrEqual(45)
+    expect(rows.offset(100000)).toBe(2000080)
+  })
+  it('handles empty geometry and rejects invalid measurements', () => {
+    const rows = new RowHeights(0, 20)
+    expect(rows.viewport(0, 400)).toEqual({ start: 0, end: 0, before: 0, after: 0 })
+    expect(rows.update(0, 20)).toBe(false)
+  })
+})
