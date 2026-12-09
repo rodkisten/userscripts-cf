@@ -24,7 +24,7 @@ export type VirtualPreviewHandle = { scrollToLine: (line: number) => void };
 
 export function RodMirrorVirtualPreview({
   code,
-  lineHeight = 22,
+  lineHeight: baseLineHeight = 22,
   language = "text",
   ref,
   defaultWrap = false,
@@ -84,6 +84,7 @@ export function RodMirrorVirtualPreview({
   );
   const [wrap, setWrap] = useState(defaultWrap);
   const [fontSize, setFontSize] = useState(12);
+  const lineHeight = Math.max(baseLineHeight, Math.ceil(fontSize * 1.6));
   const [width, setWidth] = useState(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const geometry = useMemo(
@@ -482,8 +483,8 @@ export function RodMirrorVirtualPreview({
         >
           {wrap ? "NoWrap" : "Wrap"}
         </button>
-        <button type="button" aria-label="Decrease code font size" disabled={fontSize <= 10} onClick={() => setFontSize(n => n - 1)}>A−</button>
-        <button type="button" aria-label="Increase code font size" disabled={fontSize >= 18} onClick={() => setFontSize(n => n + 1)}>A+</button>
+        <button type="button" aria-label="Decrease code font size" disabled={fontSize <= 10} onClick={() => { pendingLine.current = visible[geometry ? geometry.rowAt(viewport.top) : Math.floor(viewport.top / lineHeight)] ?? 0; setFontSize(n => n - 1); }}>A−</button>
+        <button type="button" aria-label="Increase code font size" disabled={fontSize >= 18} onClick={() => { pendingLine.current = visible[geometry ? geometry.rowAt(viewport.top) : Math.floor(viewport.top / lineHeight)] ?? 0; setFontSize(n => n + 1); }}>A+</button>
         <span role="status">{copyStatus}</span>
       </div>
       <div
