@@ -6,6 +6,8 @@
 @source "./dock-performance.tsx";
 @source "./dock-primitives.tsx";
 @source "./diagnostic-workbench.tsx";
+@source "./dom-inspector.tsx";
+@source "./network-inspector.tsx";
 @source "./uai";
 @source "../../../studio";
 @theme inline {
