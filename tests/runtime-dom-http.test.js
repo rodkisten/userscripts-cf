@@ -236,3 +236,45 @@ test("native HTTP error responses do not trigger fallback retries", async () => 
   assert.equal(nativeCalls, 0);
   client.dispose();
 });
+
+test("DOM cache shares observers and avoids unrelated attribute invalidation under load", () => {
+  const previous = globalThis.MutationObserver;
+  const observers = [];
+  class FakeObserver {
+    records = [];
+    constructor(callback) { this.callback = callback; observers.push(this); }
+    observe() {}
+    disconnect() { this.disconnected = true; }
+    takeRecords() { return this.records.splice(0); }
+  }
+  globalThis.MutationObserver = FakeObserver;
+  let calls = 0;
+  const node = {};
+  const root = { nodeType: 9, querySelector() { calls++; return node; } };
+  const a = createDomEngine({ root });
+  const b = createDomEngine({ root });
+  try {
+    const start = performance.now();
+    for (let i = 0; i < 1000; i++) {
+      a.one('[data-testid="tweet"]');
+      b.one('[data-testid="tweet"]');
+      observers[0].records.push({ type: "attributes", attributeName: "class" });
+    }
+    assert.equal(observers.length, 1);
+    assert.equal(calls, 2);
+    assert.equal(a.stats.hits + b.stats.hits, 1998);
+    observers[0].records.push({ type: "attributes", attributeName: "data-testid" });
+    a.one('[data-testid="tweet"]');
+    b.one('[data-testid="tweet"]');
+    assert.equal(calls, 4);
+    a.dispose();
+    assert.equal(observers[0].disconnected, undefined);
+    console.info("DOM cache synthetic benchmark", { queries: 2002, nativeCalls: calls, observers: observers.length, elapsedMs: performance.now() - start });
+  } finally {
+    a.dispose();
+    b.dispose();
+    if (previous === undefined) delete globalThis.MutationObserver;
+    else globalThis.MutationObserver = previous;
+  }
+  assert.equal(observers[0].disconnected, true);
+});
