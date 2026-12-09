@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 
 export type DockTimings = {
   installStart: number;
@@ -10,12 +10,7 @@ export type DockTimings = {
 
 export function DockPerformance({ timings }: { timings: DockTimings }) {
   const [, refresh] = useState(0);
-  useLayoutEffect(() => {
-    if (timings.firstCommit === undefined) {
-      timings.firstCommit = performance.now();
-      refresh((value) => value + 1);
-    }
-  }, [timings]);
+  const [copyStatus, setCopyStatus] = useState("");
 
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const paint = performance.getEntriesByName("first-contentful-paint")[0];
@@ -32,17 +27,38 @@ export function DockPerformance({ timings }: { timings: DockTimings }) {
     ["First page input (browser)", input?.startTime],
   ];
 
+  const format = (value: number | undefined) => value === undefined ? "—" : Math.round(value) + " ms";
+  const milestones = rows.filter(([label]) => !label.includes("(duration)"));
+  const max = Math.max(1, ...milestones.map(([, value]) => value ?? 0));
   return (
-    <details className="module">
-      <summary>⏱ Performance · {timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms boot"}</summary>
-      <p className="devtools-muted">Milliseconds since navigation, except durations. — = unavailable or pending.</p>
-      {rows.map(([label, value]) => (
-        <div className="script-row" key={label}>
-          <span>{label}</span>
-          <strong>{value === undefined ? "—" : Math.round(value) + " ms"}</strong>
+    <section className="dock-perf">
+      <div className="devtools-title"><strong>Performance</strong><small>Navigation timing</small></div>
+      <div className="dock-perf-grid">
+        {[rows[0], rows[1], rows[5], rows[7]].map(([label, value]) => (
+          <div className="dock-perf-card" key={label}>
+            <small>{label.replace(" (duration)", "")}</small>
+            <strong>{format(value)}</strong>
+          </div>
+        ))}
+      </div>
+      <h4>Startup timeline</h4>
+      {milestones.map(([label, value]) => (
+        <div className="dock-perf-event" key={label}>
+          <div><span>{label}</span><strong>{format(value)}</strong></div>
+          <div className="dock-perf-track"><span style={{ width: value === undefined ? "0%" : Math.max(1, value / max * 100) + "%" }} /></div>
         </div>
       ))}
-      <button type="button" onClick={() => refresh((value) => value + 1)}>Refresh</button>
-    </details>
+      <p className="devtools-muted">Times relative to navigation. Durations are measured separately. Missing browser metrics are shown as —.</p>
+      <div className="actions">
+        <button type="button" onClick={() => refresh((value) => value + 1)}>Refresh</button>
+        <button type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows) }, null, 2));
+            setCopyStatus("Copied");
+          } catch { setCopyStatus("Clipboard unavailable"); }
+        }}>Copy JSON</button>
+        <small role="status">{copyStatus}</small>
+      </div>
+    </section>
   );
 }
