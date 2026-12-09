@@ -3,6 +3,9 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "r
 import { createTopLayer } from "@/runtime/react-ui/top-layer.js";
 import { findDockHost, createDockClient } from "@/runtime/dock-host.js";
 import type { ReactElement } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
+import themeCss from "./theme.css?inline";
+import { registerShadowStyles } from "./shadow-styles";
 import * as Checkbox from "@radix-ui/react-checkbox";
 import { Button } from "@/runtime/react-ui/uai/button.js";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -586,22 +589,24 @@ function DockView({ controller }: { controller: DockController }) {
           setOpen(next);
         }}
       >
-        <div className="devtools-filters" role="group" aria-label="Área da Dock">
-          <Button size="sm" variant={view === "overview" ? "default" : "outline"} aria-pressed={view === "overview"} onClick={() => setView("overview")}>Overview</Button>
-          <Button size="sm" variant={view === "performance" ? "default" : "outline"} aria-pressed={view === "performance"} onClick={() => setView("performance")}>Performance</Button>
-          <Button size="sm" variant={view === "diagnostics" ? "default" : "outline"} aria-pressed={view === "diagnostics"} onClick={() => setView("diagnostics")}>Logs</Button>
-          <Button size="sm" variant={view === "scripts" ? "default" : "outline"} aria-pressed={view === "scripts"} onClick={() => setView("scripts")}>Scripts</Button>
-        </div>
-        {view === "overview" && <section className="dock-perf"><div className="dock-perf-grid"><div className="dock-perf-card"><small>Registered modules</small><strong>{modules.length}</strong></div><div className="dock-perf-card"><small>Catalog scripts</small><strong>{scripts.length}</strong></div><div className="dock-perf-card"><small>Runtime boot</small><strong>{timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms"}</strong></div><div className="dock-perf-card"><small>Diagnostic records</small><strong>{diagnostics.length}</strong></div></div><div className="actions"><Button size="sm" variant="outline" onClick={() => setView("performance")}>Startup timeline</Button><Button size="sm" variant="outline" onClick={() => setView("diagnostics")}>Inspect logs</Button></div></section>}
-        {view === "performance" && <DockPerformance timings={timings} />}
-        <div hidden={view !== "diagnostics"}>
+        <Tabs.Root value={view} onValueChange={(value) => setView(value as typeof view)}>
+          <Tabs.List aria-label="Área da Dock" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+            {(["overview", "performance", "diagnostics", "scripts"] as const).map((item) => (
+              <Tabs.Trigger key={item} value={item} className="min-w-0 rounded-md border-0 bg-transparent px-1 py-2 text-xs font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-background data-[state=active]:text-foreground">
+                {{ overview: "Overview", performance: "Performance", diagnostics: "Logs", scripts: "Scripts" }[item]}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        <Tabs.Content value="overview"><section className="dock-perf"><div className="dock-perf-grid"><div className="dock-perf-card"><small>Registered modules</small><strong>{modules.length}</strong></div><div className="dock-perf-card"><small>Catalog scripts</small><strong>{scripts.length}</strong></div><div className="dock-perf-card"><small>Runtime boot</small><strong>{timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms"}</strong></div><div className="dock-perf-card"><small>Diagnostic records</small><strong>{diagnostics.length}</strong></div></div><div className="actions"><Button size="sm" variant="outline" onClick={() => setView("performance")}>Startup timeline</Button><Button size="sm" variant="outline" onClick={() => setView("diagnostics")}>Inspect logs</Button></div></section></Tabs.Content>
+        <Tabs.Content value="performance"><DockPerformance timings={timings} /></Tabs.Content>
+        <Tabs.Content value="diagnostics">
           {open && view === "diagnostics" && (
             <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
               <DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} />
             </Suspense>
           )}
-        </div>
-        <div hidden={view !== "scripts"}>
+        </Tabs.Content>
+        <Tabs.Content value="scripts">
         <Button
           variant="outline"
           type="button"
@@ -744,7 +749,8 @@ function DockView({ controller }: { controller: DockController }) {
             </div>
           </details>
         ))}
-        </div>
+        </Tabs.Content>
+        </Tabs.Root>
       </DockPanel>
 
       <DockPanel
@@ -838,16 +844,17 @@ export function installRodDock({
   const layer = createTopLayer(document, host, { usePopover: false });
 
   const shadow = host.attachShadow({ mode: "open" });
+  const releaseTheme = registerShadowStyles(shadow, [themeCss]);
 
   const style = document.createElement("style");
   style.dataset.rodDockStyles = "";
   style.textContent = css;
 
   const mountPoint = document.createElement("div");
-  mountPoint.className = "rod-dock-root";
+  mountPoint.className = "rod-dock-root rod-theme dark";
 
   const portalPoint = document.createElement("div");
-  portalPoint.className = "rod-dock-root";
+  portalPoint.className = "rod-dock-root rod-theme dark";
 
   const launcher = document.createElement("button");
   launcher.className = "launcher";
@@ -1103,6 +1110,7 @@ export function installRodDock({
     host.removeEventListener("rod-dock:ensure", onExternalEnsure);
     host.removeEventListener("rod-dock:dispose", dispose);
     sharedMount?.dispose();
+    releaseTheme();
     layer.dispose();
     if (command != null && typeof gmMenu.GM_unregisterMenuCommand === "function") {
       gmMenu.GM_unregisterMenuCommand(command);
