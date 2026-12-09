@@ -1,10 +1,10 @@
-import { javascriptLanguage } from "@codemirror/lang-javascript";
+import { parser } from "@lezer/javascript";
 import { analyzePersistentDeclarations, assertLezerSyntax, emitLezerProgram } from "./compiler-lezer.js";
 
 const reserved = new Set(["ctx", "console", "$", "$$", "$0", "_"]);
 
 export function compile(source, { persist = true, knownNames = [] } = {}) {
-  const tree = javascriptLanguage.parser.parse(source);
+  const tree = parser.configure({ dialect: "jsx" }).parse(source);
   assertLezerSyntax(source, tree);
 
   const analysis = persist
