@@ -381,7 +381,8 @@ export function RodMirrorVirtualPreview({
             setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, -1))
           }
         >
-          ↑
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5 M6 11l6-6 6 6" /></svg>
+          <span style={{ fontSize: 11 }}>↑</span>
         </button>
         <button
           type="button"
@@ -390,7 +391,8 @@ export function RodMirrorVirtualPreview({
             setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, 1))
           }
         >
-          ↓
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14 M6 13l6 6 6-6" /></svg>
+          <span style={{ fontSize: 11 }}>↓</span>
         </button>
         <span aria-live="polite">
           {matches.length ? activeIndex + 1 : 0}/{matches.length}
@@ -448,7 +450,8 @@ export function RodMirrorVirtualPreview({
             }
           }}
         >
-          Copy
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 8h12v12H8z M4 16V4h12" /></svg>
+          <span style={{ fontSize: 11 }}>Copy</span>
         </button>
         <button
           type="button"
@@ -457,14 +460,16 @@ export function RodMirrorVirtualPreview({
             setFoldState({ source: code, lines: [...foldByLine.keys()] })
           }
         >
-          Fold all
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16 M4 16h16 M9 3l3 3 3-3 M9 21l3-3 3 3" /></svg>
+          <span style={{ fontSize: 11 }}>Fold all</span>
         </button>
         <button
           type="button"
           disabled={!collapsed.length}
           onClick={() => setFoldState({ source: code, lines: [] })}
         >
-          Unfold all
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16 M4 16h16 M9 6l3-3 3 3 M9 18l3 3 3-3" /></svg>
+          <span style={{ fontSize: 11 }}>Unfold all</span>
         </button>
         <button
           type="button"
