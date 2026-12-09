@@ -181,8 +181,12 @@ export function createRuntime(
 
   // Observe each shadow boundary because document observers cannot see inside it.
   const handlePortalMutations = (records: MutationRecord[]): void => {
+    const entries = registry.getSnapshot();
+    if (!entries.length) return;
+    // Only detached targets with unknown connection history need mutation ancestry checks.
     const connectedTargets = new Set<PortalTarget>();
-    for (const { target } of registry.getSnapshot()) {
+    for (const { target, wasConnected } of entries) {
+      if (wasConnected || target.isConnected) continue;
       const candidates: Node[] = [];
       let node = getTargetHostNode(target);
       while (true) {
