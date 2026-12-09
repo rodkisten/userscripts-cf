@@ -30,6 +30,8 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const lines = old.source === code ? old.lines : []
     return { source: code, lines: lines.includes(line) ? lines.filter(value => value !== line) : [...lines, line] }
   })
+  const collapsedStarts = useMemo(() => new Set(collapsed.map(fold => fold.start)), [collapsed])
+  const pendingLine = useRef<number | null>(null)
   const [lineInput, setLineInput] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)
@@ -37,7 +39,8 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
   const matches = useMemo(() => searchSource(code, query), [code, query])
-  const current = matches[selected]
+  const activeIndex = Math.min(selected, Math.max(0, matches.length - 1))
+  const current = matches[activeIndex]
   const activeLine = current ? lineAtOffset(starts, current.start) : -1
   const scrollToLine = (line: number) => {
     const node = host.current
@@ -46,14 +49,22 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const hidden = collapsed.filter(fold => fold.start < target && fold.end >= target)
     if (hidden.length) {
       setFoldState(old => ({ source: code, lines: old.lines.filter(value => !hidden.some(fold => fold.start === value)) }))
-      const next = visibleLineMap(starts.length, collapsed.filter(fold => !hidden.includes(fold)))
-      node.scrollTop = next.indexOf(target) * lineHeight
+      pendingLine.current = target
     } else node.scrollTop = visible.indexOf(target) * lineHeight
   }
   useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight, visible, collapsed, code])
   useLayoutEffect(() => {
     if (activeLine >= 0) scrollToLine(activeLine + 1)
   }, [activeLine, selected, query])
+  useLayoutEffect(() => {
+    const target = pendingLine.current
+    if (target === null) return
+    const row = visible.indexOf(target)
+    if (row >= 0 && host.current) {
+      host.current.scrollTop = row * lineHeight
+      pendingLine.current = null
+    }
+  }, [visible, lineHeight])
   const [viewport, setViewport] = useState({ top: 0, height: 400 })
   useLayoutEffect(() => {
     const node = host.current
@@ -84,18 +95,18 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const i = visible[row]
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : code.length
     let offset = starts[i]
-    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span>{foldByLine.has(i) ? <button type="button" aria-label={collapsed.some(fold => fold.start === i) ? 'Expand block' : 'Collapse block'} onClick={() => toggleFold(i)}>{collapsed.some(fold => fold.start === i) ? '▸' : '▾'}</button> : <span style={{ width: '2ch', flexShrink: 0 }} />}<code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
-      const segments = overlaySearch(part.text, offset, part.kind, matches, selected)
+    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span>{foldByLine.has(i) ? <button type="button" aria-label={collapsedStarts.has(i) ? 'Expand block' : 'Collapse block'} onClick={() => toggleFold(i)}>{collapsedStarts.has(i) ? '▸' : '▾'}</button> : <span style={{ width: '2ch', flexShrink: 0 }} />}<code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
+      const segments = overlaySearch(part.text, offset, part.kind, matches, activeIndex)
       offset += part.text.length
       return segments
     }).map((part, j) => <span key={j} style={{ color: part.kind ? colors[part.kind] : undefined, backgroundColor: part.match === 'active' ? 'rgba(249,115,22,.45)' : part.match === 'other' ? 'rgba(234,179,8,.25)' : undefined }}>{part.text}</span>)}</code></div>)
   }
   return <div onKeyDown={event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') { event.preventDefault(); searchInput.current?.focus() } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'g') { event.preventDefault(); lineField.current?.focus() } }} style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
     <div role="search" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input ref={searchInput} aria-label="Find in source" value={query} onChange={event => { setQuery(event.target.value); setSelected(0) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setSelected(index => nextMatchIndex(index, matches.length, event.shiftKey ? -1 : 1)) } }} />
+      <input ref={searchInput} aria-label="Find in source" value={query} onChange={event => { setQuery(event.target.value); setSelected(0) }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setSelected(index => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, event.shiftKey ? -1 : 1)) } }} />
       <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, -1))}>Previous</button>
       <button type="button" disabled={!matches.length} onClick={() => setSelected(index => nextMatchIndex(index, matches.length, 1))}>Next</button>
-      <span aria-live="polite">{matches.length ? selected + 1 : 0}/{matches.length}{matches.length === 5000 ? '+' : ''}</span>
+      <span aria-live="polite">{matches.length ? activeIndex + 1 : 0}/{matches.length}{matches.length === 5000 ? '+' : ''}</span>
     </div>
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <form onSubmit={event => { event.preventDefault(); const line = Number(lineInput); if (Number.isInteger(line) && line >= 1 && line <= starts.length) { scrollToLine(line); host.current?.focus() } }}>
@@ -110,6 +121,8 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
           setCopyStatus('Copied')
         } catch { setCopyStatus('Copy failed') }
       }}>Copy all</button>
+      <button type="button" disabled={!foldByLine.size} onClick={() => setFoldState({ source: code, lines: [...foldByLine.keys()] })}>Fold all</button>
+      <button type="button" disabled={!collapsed.length} onClick={() => setFoldState({ source: code, lines: [] })}>Unfold all</button>
       <span role="status">{copyStatus}</span>
     </div>
     <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div></div>
