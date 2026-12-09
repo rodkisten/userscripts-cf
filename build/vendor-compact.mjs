@@ -4,7 +4,10 @@ import { classifyVendorRanges } from "./vendor-attribution.mjs";
 // Preserve every token, comment and line terminator. Only remove redundant
 // horizontal whitespace between tokens inside vendor-attributed statements.
 export function compactVendorWhitespace(code, map) {
-  const ranges = classifyVendorRanges(code, map).filter(range => range.kind === "vendor");
+  const classified = classifyVendorRanges(code, map);
+  const attribution = { vendor: 0, local: 0, mixed: 0, unknown: 0 };
+  for (const range of classified) attribution[range.kind] += range.end - range.start;
+  const ranges = classified.filter(range => range.kind === "vendor");
   const comments = [];
   const tokens = [...tokenizer(code, { ecmaVersion: "latest", onComment: comments })];
   const items = [...tokens, ...comments].sort((a, b) => a.start - b.start);
@@ -28,5 +31,5 @@ export function compactVendorWhitespace(code, map) {
   parts.push(code.slice(offset));
   const compacted = parts.join("");
   parse(compacted, { ecmaVersion: "latest", sourceType: "script" });
-  return { code: compacted, edits: edits.length, savedBytes: Buffer.byteLength(code) - Buffer.byteLength(compacted) };
+  return { attribution, code: compacted, edits: edits.length, savedBytes: Buffer.byteLength(code) - Buffer.byteLength(compacted) };
 }
