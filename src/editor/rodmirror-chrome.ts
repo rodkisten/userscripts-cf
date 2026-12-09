@@ -29,15 +29,20 @@ export function attachEditorChrome(root: HTMLElement, editor: HTMLElement, engin
     gutter.style.font = css.font
     gutter.style.lineHeight = height + 'px'
     gutter.style.transform = 'translateY(' + (top - editor.scrollTop) + 'px)'
-    if (numbers && (code !== lastCode || line !== lastLine)) {
+    if (numbers && code !== lastCode) {
       const fragment = doc.createDocumentFragment()
       for (let i = 0, count = code.split('\n').length; i < count; i++) {
         const row = doc.createElement('div')
         row.textContent = String(i + 1)
-        if (i === line) row.style.color = '#c4b5fd'
         fragment.append(row)
       }
       gutter.replaceChildren(fragment)
+    }
+    if (numbers && (code !== lastCode || line !== lastLine)) {
+      const previous = gutter.children.item(lastLine) as HTMLElement | null
+      const current = gutter.children.item(line) as HTMLElement | null
+      if (previous) previous.style.color = ''
+      if (current) current.style.color = '#c4b5fd'
     }
     if (active) {
       const y = top + line * height - editor.scrollTop
