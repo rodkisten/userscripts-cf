@@ -9,8 +9,8 @@ export function createDOMSelectionManager(
     const editor = getEditor();
 
     if (!editor) throw new Error("Editor is not mounted");
-    // @ts-ignore
-    return (editor.getRootNode() as Document).getSelection() as Selection;
+    const root = editor.getRootNode() as Document & { getSelection?: () => Selection | null };
+    return (root.getSelection?.() ?? getDoc().getSelection()) as Selection;
   }
 
   function visit(root: HTMLElement, visitor: (el: Node) => "stop" | undefined) {
@@ -171,7 +171,6 @@ export function createDOMSelectionManager(
     }
 
     s.setBaseAndExtent(startNode, startOffset, endNode, endOffset);
-    editor.normalize();
   }
 
   function beforeCursor() {
