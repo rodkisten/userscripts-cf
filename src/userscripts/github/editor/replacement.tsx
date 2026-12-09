@@ -2,45 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Select from "@radix-ui/react-select";
 import type { ScriptContext } from "../../../core/runtime.js";
-import { Annotation, EditorState, Transaction } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
-import { indentWithTab } from "@codemirror/commands";
-import { basicSetup } from "codemirror";
-import { editorIntelligence } from "./intelligence.js";
-import { javascript } from "@codemirror/lang-javascript";
-import { css } from "@codemirror/lang-css";
-import { html } from "@codemirror/lang-html";
-import { json } from "@codemirror/lang-json";
-import { markdown } from "@codemirror/lang-markdown";
-import { yaml } from "@codemirror/lang-yaml";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { createHeadlessCodeEditor } from "../../../editor/rodmirror-engine";
 import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-studio/index.js";
 
-const external = Annotation.define<boolean>();
-
 function language(path: string) {
-  if (/\.tsx?$/i.test(path)) {
-    return javascript({ typescript: true, jsx: /\.tsx$/i.test(path) });
-  }
-  if (/\.[cm]?jsx?$/i.test(path)) {
-    return javascript({ jsx: true });
-  }
-  if (/\.json$/i.test(path)) {
-    return json();
-  }
-  if (/\.css$/i.test(path)) {
-    return css();
-  }
-  if (/\.html?$/i.test(path)) {
-    return html();
-  }
-  if (/\.md$/i.test(path)) {
-    return markdown();
-  }
-  if (/\.ya?ml$/i.test(path)) {
-    return yaml();
-  }
-  return [];
+  if (/\.tsx?$/i.test(path)) return "typescript";
+  if (/\.[cm]?jsx?$/i.test(path)) return "javascript";
+  if (/\.json$/i.test(path)) return "json";
+  if (/\.rs$/i.test(path)) return "rust";
+  if (/\.go$/i.test(path)) return "go";
+  if (/\.(sh|zsh|bash)$/i.test(path)) return "shell";
+  return "text";
 }
 
 export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
@@ -102,68 +74,38 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       const editorHost = document.createElement("div");
       shadow.append(controls, editorHost);
       const previousDisplay = native.style.display;
-      const dark = getComputedStyle(native).colorScheme.includes("dark");
-      let view: EditorView | undefined;
+      let view: ReturnType<typeof createHeadlessCodeEditor> | undefined;
       try {
         native.before(host);
-        view = new EditorView({
-          parent: editorHost,
-          root: shadow,
-          state: EditorState.create({
-            doc: original.state.doc.toString(),
-            extensions: [
-              basicSetup,
-              editorIntelligence(),
-              language(path),
-              keymap.of([indentWithTab]),
-              dark ? oneDark : [],
-              EditorView.contentAttributes.of({
-                "aria-label": "File editor",
-                autocapitalize: "off",
-                autocorrect: "off",
-                spellcheck: "false",
-              }),
-              EditorView.theme({
-                "&": { fontSize: "calc(var(--rod-editor-font-size, 12) * 1px)", minHeight: "320px" },
-                ".cm-scroller": { overflow: "auto", maxHeight: "70dvh" },
-                ".cm-content": { minHeight: "320px" },
-                "@supports (-webkit-touch-callout: none)": {
-                  "@media (pointer: coarse)": {
-                    ".cm-content": { fontSize: "16px" },
-                    ".cm-line": { fontSize: "calc(var(--rod-editor-font-size, 12) * 1px)" },
-                  },
-                },
-              }),
-              EditorView.updateListener.of((update) => {
-                if (!update.docChanged || update.transactions.some((tr) => tr.annotation(external))) {
-                  return;
-                }
-                try {
-                  replaceCodeMirrorDocument(original, update.state.doc.toString());
-                } catch {
-                  native.style.display = previousDisplay;
-                  host.hidden = true;
-                }
-              }),
-            ],
-          }),
-        });
+        const editable = document.createElement("div");
+        editable.style.cssText = "font-family:monospace;font-size:calc(var(--rod-editor-font-size, 12) * 1px);line-height:1.5;min-height:320px;max-height:70dvh;padding:8px;color:CanvasText;background:Canvas;overflow:auto";
+        editable.setAttribute("aria-label", "File editor");
+        editable.setAttribute("role", "textbox");
+        editable.setAttribute("aria-multiline", "true");
+        editorHost.append(editable);
+        view = createHeadlessCodeEditor({language:language(path)});
         const editor = view;
+        editor.mount(editable, original.state.doc.toString());
+        const unsubscribe = editor.subscribe(() => {
+          try {
+            const source = editor.toString();
+            if (source !== original.state.doc.toString()) replaceCodeMirrorDocument(original, source);
+          } catch {
+            native.style.display = previousDisplay;
+            host.hidden = true;
+          }
+        });
         setToolbar(controls);
         native.style.display = "none";
         active = native;
         document.documentElement.dataset.rodGithubEditorStatus = "mounted";
         synchronize = () => {
           const source = original.state.doc.toString();
-          if (source !== editor.state.doc.toString()) {
-            editor.dispatch({
-              changes: { from: 0, to: editor.state.doc.length, insert: source },
-              annotations: [external.of(true), Transaction.addToHistory.of(false)],
-            });
-          }
+          if (source !== editor.toString()) editor.updateCode(source, false);
         };
         cleanup = () => {
           setToolbar(null);
+          unsubscribe();
           editor.destroy();
           host.remove();
           native.style.display = previousDisplay;
