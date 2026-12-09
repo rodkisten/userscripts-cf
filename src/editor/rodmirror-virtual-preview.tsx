@@ -83,6 +83,7 @@ export function RodMirrorVirtualPreview({
     [starts, collapsed],
   );
   const [wrap, setWrap] = useState(defaultWrap);
+  const [fontSize, setFontSize] = useState(12);
   const [width, setWidth] = useState(0);
   const [measurementVersion, setMeasurementVersion] = useState(0);
   const geometry = useMemo(
@@ -373,12 +374,13 @@ export function RodMirrorVirtualPreview({
         />
         <button
           type="button"
+          aria-label="Previous match"
           disabled={!matches.length}
           onClick={() =>
             setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, -1))
           }
         >
-          Previous
+          ↑
         </button>
         <button
           type="button"
@@ -387,7 +389,7 @@ export function RodMirrorVirtualPreview({
             setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, 1))
           }
         >
-          Next
+          ↓
         </button>
         <span aria-live="polite">
           {matches.length ? activeIndex + 1 : 0}/{matches.length}
@@ -445,7 +447,7 @@ export function RodMirrorVirtualPreview({
             }
           }}
         >
-          Copy all
+          Copy
         </button>
         <button
           type="button"
@@ -480,6 +482,8 @@ export function RodMirrorVirtualPreview({
         >
           {wrap ? "NoWrap" : "Wrap"}
         </button>
+        <button type="button" aria-label="Decrease code font size" disabled={fontSize <= 10} onClick={() => setFontSize(n => n - 1)}>A−</button>
+        <button type="button" aria-label="Increase code font size" disabled={fontSize >= 18} onClick={() => setFontSize(n => n + 1)}>A+</button>
         <span role="status">{copyStatus}</span>
       </div>
       <div
@@ -492,7 +496,7 @@ export function RodMirrorVirtualPreview({
           flex: 1,
           minHeight: 0,
           fontFamily: "monospace",
-          fontSize: 12,
+          fontSize,
           minWidth: 0,
           overflowAnchor: "none",
         }}
