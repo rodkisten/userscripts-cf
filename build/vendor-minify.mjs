@@ -41,7 +41,8 @@ export function vendorMinify() {
       filter: { id: /(?:^|[/\\])node_modules[/\\]/ },
       async handler(code, id) {
       if (!isVendorModule(id)) return null;
-      const key = createHash("sha256").update(id).update("\\0").update(code).digest("hex");
+      const sourceMap = process.env.ROD_VENDOR_ATTRIBUTION === "1" || process.env.ROD_VENDOR_COMPACT === "1";
+      const key = createHash("sha256").update(sourceMap ? "mapped:" : "plain:").update(id).update("\\0").update(code).digest("hex");
       const hit = cache.get(key);
       if (hit) {
         metrics.hits++;
@@ -54,6 +55,7 @@ export function vendorMinify() {
       entry.promise = (async () => {
         const result = await transform(id.split("?")[0], code, {
           target: "safari15",
+          sourcemap: sourceMap,
           minify: { compress: true, mangle: true, whitespace: true },
         });
         if (result.errors?.length)
