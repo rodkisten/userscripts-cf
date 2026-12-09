@@ -198,7 +198,10 @@ async function readFullStream(
 
       if (totalBytes + value.byteLength > limit) {
         const remaining = Math.max(0, limit - totalBytes);
-        if (remaining > 0) chunks.push(value.subarray(0, remaining));
+        if (remaining > 0) {
+          chunks.push(value.subarray(0, remaining));
+          totalBytes += remaining;
+        }
         truncated = true;
         void reader.cancel().catch(() => {});
         break;
@@ -229,7 +232,7 @@ async function serializeAnyBody(
   contentType: string | null,
   limit = Infinity,
 ): Promise<{ body: string | null; truncated: boolean; passthroughBody?: BodyInit }> {
-  if (rawBody === undefined || rawBody === null) {
+  if (limit <= 0 || rawBody === undefined || rawBody === null) {
     return { body: null, truncated: false };
   }
 
@@ -254,7 +257,7 @@ async function serializeAnyBody(
       if (typeof value === "string") {
         parts.push(`${key}=${value}`);
       } else {
-        const buf = await value.arrayBuffer();
+        const buf = await value.slice(0, limit).arrayBuffer();
         const encoded = bufferToTextOrDataUrl(buf, value.type);
         parts.push(
           `${key}=[File name="${value.name}" type="${value.type}" size=${value.size} content="${encoded}"]`,
@@ -269,7 +272,7 @@ async function serializeAnyBody(
   }
 
   if (typeof Blob !== "undefined" && rawBody instanceof Blob) {
-    const buf = await rawBody.arrayBuffer();
+    const buf = await rawBody.slice(0, limit).arrayBuffer();
     const encoded = bufferToTextOrDataUrl(buf, rawBody.type || contentType);
     return {
       body: limit === Infinity ? encoded : encoded.slice(0, limit),
@@ -278,7 +281,7 @@ async function serializeAnyBody(
   }
 
   if (rawBody instanceof ArrayBuffer) {
-    const encoded = bufferToTextOrDataUrl(rawBody, contentType);
+    const encoded = bufferToTextOrDataUrl(rawBody.slice(0, limit), contentType);
     return {
       body: limit === Infinity ? encoded : encoded.slice(0, limit),
       truncated: encoded.length > limit,
@@ -286,7 +289,7 @@ async function serializeAnyBody(
   }
 
   if (ArrayBuffer.isView(rawBody)) {
-    const slice = rawBody.buffer.slice(rawBody.byteOffset, rawBody.byteOffset + rawBody.byteLength);
+    const slice = rawBody.buffer.slice(rawBody.byteOffset, rawBody.byteOffset + Math.min(rawBody.byteLength, limit));
     const encoded = bufferToTextOrDataUrl(slice, contentType);
     return {
       body: limit === Infinity ? encoded : encoded.slice(0, limit),
@@ -467,11 +470,12 @@ export function observePageFetch(
         requestBodyPromise = Promise.resolve({ body: null, truncated: false });
       }
 
+      void requestBodyPromise.catch(() => {});
       const responsePromise = original.apply(this, forwardedArgs);
 
       Promise.resolve(responsePromise).then(
         async (response) => {
-          const reqData = await requestBodyPromise;
+          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
           const responseContentType = response.headers?.get("content-type") || null;
           const responseHeaders = serializeHeaders(response.headers);
           const currentLimit = getEffectiveLimit();
@@ -508,7 +512,7 @@ export function observePageFetch(
           });
         },
         async (error) => {
-          const reqData = await requestBodyPromise;
+          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
           emit({
             transport: "fetch",
             url,
@@ -623,10 +627,11 @@ export function observePageXHR(
           ? serializeAnyBody(args[0], requestContentType, bodyLimit)
           : Promise.resolve({ body: null, truncated: false });
 
+      void requestBodyPromise.catch(() => {});
       this.addEventListener(
         "loadend",
         async () => {
-          const reqData = await requestBodyPromise;
+          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
           const responseContentType = this.getResponseHeader("content-type") || null;
           const responseHeaders: Record<string, string> = {};
 
@@ -656,11 +661,11 @@ export function observePageXHR(
                 body = limit === Infinity ? serialized : serialized.slice(0, limit);
                 truncated = serialized.length > limit;
               } else if (this.responseType === "arraybuffer" && this.response instanceof ArrayBuffer) {
-                const encoded = bufferToTextOrDataUrl(this.response, responseContentType);
+                const encoded = bufferToTextOrDataUrl(this.response.slice(0, limit), responseContentType);
                 body = limit === Infinity ? encoded : encoded.slice(0, limit);
                 truncated = encoded.length > limit;
               } else if (this.responseType === "blob" && this.response instanceof Blob) {
-                const buf = await this.response.arrayBuffer();
+                const buf = await this.response.slice(0, limit).arrayBuffer();
                 const encoded = bufferToTextOrDataUrl(buf, this.response.type || responseContentType);
                 body = limit === Infinity ? encoded : encoded.slice(0, limit);
                 truncated = encoded.length > limit;
