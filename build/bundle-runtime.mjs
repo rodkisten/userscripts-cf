@@ -290,6 +290,7 @@ function validateSingleChunkOutput(output) {
     if (item.type === "chunk") {
       chunks.push(item);
     } else if (item.type === "asset") {
+      if (process.env.ROD_VENDOR_ATTRIBUTION === "1" && item.fileName.endsWith(".js.map")) continue;
       totalAssets++;
       if (item.fileName.endsWith(".css")) {
         cssAssets.push(item);
