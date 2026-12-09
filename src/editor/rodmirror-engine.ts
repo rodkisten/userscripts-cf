@@ -1,5 +1,7 @@
+import { createHistoryStack } from './rodmirror-history'
+import { isUndo, isRedo, isCopy } from './rodmirror-keyboard'
 import { createCustomHighlightPainter } from './rodmirror-highlights'
-import type { EditorDiagnostic, EditorLinkDecoration, LanguageExtension, Options, HistoryRecord, Position, HighlightFn } from './rodmirror-types'
+import type { EditorDiagnostic, EditorLinkDecoration, LanguageExtension, Options, Position, HighlightFn } from './rodmirror-types'
 import { DEFAULT_LANGUAGE_EXTENSIONS } from './rodmirror-languages'
 import { shiftRangesOnEdit } from './rodmirror-decorations'
 import { ensureCustomHighlightStyles, supportsCustomHighlightAPI, renderTokensWithSpans } from './rodmirror-renderer'
@@ -43,7 +45,6 @@ export function createHeadlessCodeEditor(
     extensions: initialExtensions,
   }
 
-  // FIXME extract HistoryStack — isolar `history`, `at`, `recordHistory` e `handleUndoRedo`
 
   const extensionMap = new Map<string, LanguageExtension>()
   const indexExtension = (ext: LanguageExtension) => {
@@ -83,8 +84,7 @@ export function createHeadlessCodeEditor(
   const timeouts = new Set<number>()
   const subscribers = new Set<() => void>()
 
-  const history: HistoryRecord[] = []
-  let at = -1
+  const history = createHistoryStack()
   let focus = false
   let prev = ''
   let sentinel = false
@@ -344,28 +344,6 @@ export function createHeadlessCodeEditor(
     restore({ start: move(pos.start), end: move(pos.end), dir: pos.dir })
   }
 
-  function isCtrl(event: KeyboardEvent) {
-    return event.metaKey || event.ctrlKey
-  }
-
-  function getKeyCode(event: KeyboardEvent): string | undefined {
-    const key = event.key || event.keyCode || event.which
-    if (!key) return undefined
-    return (typeof key === 'string' ? key : String.fromCharCode(key)).toUpperCase()
-  }
-
-  function isUndo(event: KeyboardEvent) {
-    return isCtrl(event) && !event.shiftKey && getKeyCode(event) === 'Z'
-  }
-
-  function isRedo(event: KeyboardEvent) {
-    return isCtrl(event) && event.shiftKey && getKeyCode(event) === 'Z'
-  }
-
-  function isCopy(event: KeyboardEvent) {
-    return isCtrl(event) && getKeyCode(event) === 'C'
-  }
-
   function handleUndoRedo(event: KeyboardEvent) {
     if (!editor) return
     if (isUndo(event)) {
@@ -374,55 +352,29 @@ export function createHeadlessCodeEditor(
         recordHistory()
         recording = false
       }
-      at--
-      const record = history[at]
+      const record = history.undo()
       if (record) {
         editor.textContent = record.code
         syncCodeAndNotify()
         paint(editor, record.pos)
         restore(record.pos)
       }
-      if (at < 0) at = 0
     }
     if (isRedo(event)) {
       event.preventDefault()
-      at++
-      const record = history[at]
+      const record = history.redo()
       if (record) {
         editor.textContent = record.code
         syncCodeAndNotify()
         paint(editor, record.pos)
         restore(record.pos)
       }
-      if (at >= history.length) at--
     }
   }
 
   function recordHistory() {
     if (!editor || !focus) return
-
-    const code = toString()
-    const pos = save()
-
-    const lastRecord = history[at]
-    if (
-      lastRecord &&
-      lastRecord.code === code &&
-      lastRecord.pos.start === pos.start &&
-      lastRecord.pos.end === pos.end
-    ) {
-      return
-    }
-
-    at++
-    history[at] = { code, pos }
-    history.splice(at + 1)
-
-    const maxHistory = 300
-    if (at > maxHistory) {
-      at = maxHistory
-      history.splice(0, 1)
-    }
+    history.record({ code: toString(), pos: save() })
   }
 
   function handlePaste(event: ClipboardEvent) {
@@ -748,10 +700,9 @@ export function createHeadlessCodeEditor(
     destroy() {
       unmount()
       subscribers.clear()
-      history.length = 0
+      history.clear()
       diagnostics = []
       links = []
-      at = -1
     },
   }
 }
