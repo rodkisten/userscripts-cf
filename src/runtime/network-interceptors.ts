@@ -364,7 +364,22 @@ interface FetchRegistryEntry {
   listeners: Set<FetchListenerEntry>;
 }
 
-const nativeFetchObservers = new WeakMap<Window & typeof globalThis, FetchRegistryEntry>();
+// Share compatible observer registries across independently evaluated bundles in this realm.
+function sharedObserverRegistry<K extends object, V>(name: string): WeakMap<K, V> {
+  const key = Symbol.for("rodkisten.userscripts.network.v1." + name);
+  const realm = globalThis as typeof globalThis & { [key: symbol]: unknown };
+  try {
+    const existing = realm[key];
+    if (existing instanceof WeakMap) return existing as WeakMap<K, V>;
+    const registry = new WeakMap<K, V>();
+    Object.defineProperty(realm, key, { value: registry, configurable: true });
+    return registry;
+  } catch {
+    return new WeakMap<K, V>();
+  }
+}
+
+const nativeFetchObservers = sharedObserverRegistry<Window & typeof globalThis, FetchRegistryEntry>("fetch");
 
 export function observePageFetch(
   callback: (event: FetchObserverEvent) => void,
@@ -550,7 +565,7 @@ interface XHRRegistryEntry {
   listeners: Set<XHRListenerEntry>;
 }
 
-const xhrObservers = new WeakMap<any, XHRRegistryEntry>();
+const xhrObservers = sharedObserverRegistry<object, XHRRegistryEntry>("xhr");
 
 export function observePageXHR(
   callback: (event: XHRObserverEvent) => void,
