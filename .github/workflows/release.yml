@@ -539,7 +539,10 @@ jobs:
       pages: write
       id-token: write
     needs: dependencies
-    if: needs.dependencies.outputs.deploy == 'true'
+    if: >-
+      always() && !cancelled() && needs.dependencies.result == 'success' &&
+      (needs.dependencies.outputs.deploy == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'playground'))
     runs-on: ubuntu-latest
     environment:
       name: github-pages
