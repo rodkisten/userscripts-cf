@@ -1,3 +1,4 @@
+import { overlaySearch } from './rodmirror-search-highlight'
 import { searchSource, nextMatchIndex } from './rodmirror-search'
 import type { Ref } from 'react'
 import { useLayoutEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
@@ -60,7 +61,12 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
   const rows = []
   for (let i = range.start; i < range.end; i++) {
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : code.length
-    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span><code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).map((part, j) => <span key={j} style={part.kind ? { color: colors[part.kind] } : undefined}>{part.text}</span>)}</code></div>)
+    let offset = starts[i]
+    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span><code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
+      const segments = overlaySearch(part.text, offset, part.kind, matches, selected)
+      offset += part.text.length
+      return segments
+    }).map((part, j) => <span key={j} style={{ color: part.kind ? colors[part.kind] : undefined, backgroundColor: part.match === 'active' ? 'rgba(249,115,22,.45)' : part.match === 'other' ? 'rgba(234,179,8,.25)' : undefined }}>{part.text}</span>)}</code></div>)
   }
   return <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
     <div role="search" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
