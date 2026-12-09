@@ -1,7 +1,6 @@
 import { createHeadlessCodeEditor } from "../../editor/rodmirror-engine";
 import { attachEditorChrome } from "../../editor/rodmirror-chrome";
 import { pageCompletions } from "./completion";
-import type { CompletionContext } from "@codemirror/autocomplete";
 
 export function createEditor(
   parent: HTMLElement,
@@ -58,7 +57,7 @@ export function createEditor(
     close();
     const pos = engine.save().end;
     const match = engine.toString().slice(0,pos).match(/(?:[A-Za-z_$][\w$]*\.)*[\w$]*$/)?.[0] ?? "";
-    const result = pageCompletions(options.page,options.names)({pos,explicit:true,matchBefore:()=>({from:pos-match.length,to:pos,text:match})} as unknown as CompletionContext);
+    const result = pageCompletions(options.page,options.names)({pos,explicit:true,matchBefore:()=>({from:pos-match.length,to:pos,text:match})});
     if (!result) return;
     const prefix = match.split(".").pop() ?? "";
     const select = parent.ownerDocument.createElement("select");
