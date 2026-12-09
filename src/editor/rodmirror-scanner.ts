@@ -92,10 +92,9 @@ export function createCStyleScanner(cfg: CStyleScannerConfig): LanguageLexer {
           const cur = code.charCodeAt(i)
           if (
             cur === 92 /* \ */ &&
-            quote !== 96 &&
             !(cfg.hashComments && quote === 39)
           ) {
-            i += 2
+            i = Math.min(len, i + 2)
             continue
           }
           if (cur === quote) {
