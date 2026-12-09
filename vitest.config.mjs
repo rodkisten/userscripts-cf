@@ -6,6 +6,7 @@ const runtime = [
   "runtime-dom-query-diagnostics",
   "react-runtime-context",
   "runtime-cleanup-scope",
+  "runtime-modular-compose",
   "runtime-clipboard",
   "runtime-dom-http",
   "runtime-diagnostics",
