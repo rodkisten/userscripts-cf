@@ -298,9 +298,7 @@ async function serializeAnyBody(
   }
 
   if (typeof ReadableStream !== "undefined" && rawBody instanceof ReadableStream) {
-    const [forNetwork, forInspector] = rawBody.tee();
-    const { text, truncated } = await readFullStream(forInspector, contentType, limit);
-    return { body: text, truncated, passthroughBody: forNetwork };
+    return { body: null, truncated: true };
   }
 
   try {
@@ -436,42 +434,18 @@ export function observePageFetch(
       const requestContentType = mergedHeaders.get("content-type");
       const requestHeaders = serializeHeaders(mergedHeaders);
 
-      // Clona síncronamente antes do fetch consumir os streams
-      let clonedRequestForBody: Request | null = null;
-      if (effectiveLimit > 0 && isRequestObj && init?.body === undefined && input.body && !input.bodyUsed) {
-        try {
-          clonedRequestForBody = input.clone();
-        } catch {}
-      }
-
-      let forwardedArgs: Parameters<typeof window.fetch> = args;
-      let requestBodyPromise: Promise<{ body: string | null; truncated: boolean }>;
-
-      if (effectiveLimit <= 0) {
-        requestBodyPromise = Promise.resolve({ body: null, truncated: false });
-      } else if (init?.body !== undefined && init?.body !== null) {
-        if (typeof ReadableStream !== "undefined" && init.body instanceof ReadableStream) {
-          const [forNetwork, forInspector] = init.body.tee();
-          forwardedArgs = [input, { ...init, body: forNetwork }];
-          requestBodyPromise = readFullStream(forInspector, requestContentType, effectiveLimit).then((r) => ({
-            body: r.text,
-            truncated: r.truncated,
-          }));
-        } else {
-          requestBodyPromise = serializeAnyBody(init.body, requestContentType, effectiveLimit);
-        }
-      } else if (clonedRequestForBody?.body) {
-        requestBodyPromise = readFullStream(
-          clonedRequestForBody.body,
-          requestContentType,
-          effectiveLimit,
-        ).then((r) => ({ body: r.text, truncated: r.truncated }));
-      } else {
-        requestBodyPromise = Promise.resolve({ body: null, truncated: false });
-      }
+      // Never clone or tee an upload stream: observation must not change backpressure.
+      const rawBody = init?.body;
+      const streamingBody =
+        (typeof ReadableStream !== "undefined" && rawBody instanceof ReadableStream) ||
+        (isRequestObj && rawBody === undefined && !!input.body);
+      const requestBodyPromise =
+        effectiveLimit > 0 && !streamingBody
+          ? serializeAnyBody(rawBody, requestContentType, effectiveLimit)
+          : Promise.resolve({ body: null, truncated: effectiveLimit > 0 && streamingBody });
 
       void requestBodyPromise.catch(() => {});
-      const responsePromise = original.apply(this, forwardedArgs);
+      const responsePromise = original.apply(this, args);
 
       Promise.resolve(responsePromise).then(
         async (response) => {
