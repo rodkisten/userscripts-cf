@@ -6,17 +6,27 @@ import type { RuntimeDiagnosticDetail } from "../diagnostic-events";
 function moduleTimings(events: readonly RuntimeDiagnosticDetail[]) {
   const starts = new Map<string, number>();
   const completed = new Map<string, number>();
+  const contexts = new Map<string, number>();
+  const phases = new Map<string, { contextMs?: number; totalMs: number; monotonic: boolean }>();
   for (const event of events) {
     const time = Date.parse(event.time);
     if (!Number.isFinite(time)) continue;
-    if (event.source === "module.init" && event.kind === "lifecycle") starts.set(event.script, time);
+    if (event.source === "module.init" && event.kind === "lifecycle") {
+      starts.set(event.script, time);
+      contexts.delete(event.script);
+    } else if (event.source === "module.context" && event.durationMs !== undefined) contexts.set(event.script, event.durationMs);
     else if (event.source === "module.ready" && event.kind === "lifecycle") {
       const start = starts.get(event.script);
-      if (start !== undefined && time >= start) completed.set(event.script, time - start);
+      const duration = event.durationMs ?? (start !== undefined && time >= start ? time - start : undefined);
+      if (duration !== undefined) {
+        completed.set(event.script, duration);
+        phases.set(event.script, { totalMs: duration, contextMs: contexts.get(event.script), monotonic: event.durationMs !== undefined });
+      }
+      contexts.delete(event.script);
       starts.delete(event.script);
     } else if (event.source === "module.dispose" || (event.source === "module.init" && event.kind === "error")) starts.delete(event.script);
   }
-  return [...completed].sort((a, b) => b[1] - a[1]);
+  return { ranking: [...completed].sort((a, b) => b[1] - a[1]), phases };
 }
 
 export function DockMetric({ label, value }: { label: string; value: string | number }) {
@@ -60,7 +70,7 @@ function useBrowserSamples() {
 }
 
 export function DockPerformance({ timings, live }: { timings: DockTimings; live: readonly RuntimeDiagnosticDetail[] }) {
-  const modules = moduleTimings(live);
+  const { ranking: modules, phases } = moduleTimings(live);
   const { samples, supported } = useBrowserSamples();
   const [, refresh] = useState(0);
   const [copyStatus, setCopyStatus] = useState("");
@@ -98,10 +108,11 @@ export function DockPerformance({ timings, live }: { timings: DockTimings; live:
           <div key={name} className="grid gap-1 p-2">
             <div className="flex justify-between gap-2 text-xs"><span className="min-w-0 truncate">{name}</span><strong className="shrink-0 tabular-nums">{format(duration)}</strong></div>
             <div className="h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: duration / Math.max(1, modules[0]?.[1] ?? 0) * 100 + "%" }} /></div>
+            {phases.get(name)?.contextMs !== undefined && <small className="text-xs text-muted-foreground">Context {format(phases.get(name)?.contextMs)} · Remaining {format(Math.max(0, duration - (phases.get(name)?.contextMs ?? 0)))}</small>}
           </div>
         ))}
       </div>
-      <p className="m-0 text-xs text-muted-foreground">Latest completed initialization per module, estimated from recent lifecycle timestamps. Includes asynchronous waits; not CPU time.</p>
+      <p className="m-0 text-xs text-muted-foreground">Latest completed initialization per module. Monotonic durations when available, timestamp estimates for older events. Includes asynchronous waits and lifecycle overhead; not CPU time.</p>
       <h4 className="m-0 text-sm font-medium">Browser responsiveness</h4>
       <div className="grid grid-cols-2 gap-2">
         <DockMetric label="Long tasks (sample)" value={supported.includes("longtask") ? samples.filter((item) => item.entryType === "longtask").length : "Unavailable"} />
@@ -120,7 +131,7 @@ export function DockPerformance({ timings, live }: { timings: DockTimings; live:
         <Button variant="outline" size="sm" onClick={() => refresh((value) => value + 1)}><RefreshCw />Refresh</Button>
         <Button variant="outline" size="sm" onClick={async () => {
           try {
-            await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows), moduleInitializationMs: Object.fromEntries(modules), browserSamples: samples, supportedEntryTypes: supported }, null, 2));
+            await navigator.clipboard.writeText(JSON.stringify({ timeOrigin: performance.timeOrigin, timings, metrics: Object.fromEntries(rows), moduleInitializationMs: Object.fromEntries(modules), modulePhases: Object.fromEntries(phases), browserSamples: samples, supportedEntryTypes: supported }, null, 2));
             setCopyStatus("Copied");
           } catch { setCopyStatus("Clipboard unavailable"); }
         }}><Copy />Copy JSON</Button>
