@@ -475,7 +475,6 @@ export function observePageFetch(
 
       Promise.resolve(responsePromise).then(
         async (response) => {
-          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
           const responseContentType = response.headers?.get("content-type") || null;
           const responseHeaders = serializeHeaders(response.headers);
           const currentLimit = getEffectiveLimit();
@@ -494,6 +493,7 @@ export function observePageFetch(
             /* Respostas opacas (no-cors) não expõem body no JS */
           }
 
+          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
           emit({
             transport: "fetch",
             url,
