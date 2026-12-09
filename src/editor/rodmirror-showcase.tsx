@@ -1,3 +1,4 @@
+import { RodMirrorInstancesLab } from "./rodmirror-lab-instances";
 import React from "react";
 import { RodMirrorPreviewLab } from "./rodmirror-lab-preview";
 import { RodMirrorInputLab } from "./rodmirror-lab-input";
@@ -705,8 +706,8 @@ export default function RodMirrorLab() {
     `}</style>
     <header><h1>🪞 RodMirror Lab</h1><p>Headless editor · Native input · Virtual rendering</p></header>
     <nav className="rm-lab-toolbar" aria-label="Lab sections">
-      {["editor","input","preview"].map(id => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{({editor:"Editor & props",input:"Input & caret",preview:"Virtual & benchmark"} as Record<string,string>)[id]}</button>)}
+      {["editor","input","preview","instances"].map(id => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{({editor:"Editor & props",input:"Input & caret",preview:"Virtual & benchmark",instances:"Instances"} as Record<string,string>)[id]}</button>)}
     </nav>
-    {tab === "editor" ? <EditorLab /> : tab === "input" ? <RodMirrorInputLab /> : <RodMirrorPreviewLab />}
+    {tab === "editor" ? <EditorLab /> : tab === "input" ? <RodMirrorInputLab /> : tab === "preview" ? <RodMirrorPreviewLab /> : <RodMirrorInstancesLab />}
   </main>;
 }
