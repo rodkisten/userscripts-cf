@@ -709,8 +709,8 @@ const versionRegistry = await loadVersionRegistry(root, definitions);
 const allTargets = [
   {
     id: "standalone",
-    definitions,
-    name: "🌻 Userscripts CF · Standalone (todos os módulos)",
+    definitions: definitions.filter((item) => item.id !== "inspektor"),
+    name: "🌻 Userscripts CF · Standalone",
     namespace: "https://rod.migos.club/userscripts-cf/standalone",
     version: versionForTarget("standalone", version, versionRegistry),
   },
@@ -829,7 +829,7 @@ if (!isMerge) {
       Event: process.env.GITHUB_EVENT_NAME || "local CLI",
       Targets: `${activeTargets.length}/${targets.length}`,
       Skipped: targets.length - activeTargets.length,
-      Bundles: "standalone = all modules; unified = opted-in modules; individual = one module",
+      Bundles: "standalone = all modules except inspektor; unified = opted-in modules; individual = one module",
     });
     reportTable(
       log,
