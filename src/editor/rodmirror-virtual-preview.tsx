@@ -248,8 +248,9 @@ export function RodMirrorVirtualPreview({
           aria-hidden="true"
           style={{
             flex: "0 0 " + (String(starts.length).length + 2) + "ch",
+            position: "sticky", left: 0, zIndex: 2, background: "var(--rm-gutter-bg, #0f1117)", boxSizing: "content-box", paddingLeft: 4,
             textAlign: "right",
-            paddingRight: "1ch",
+            paddingRight: "calc(1ch + 4px)",
             color: "#64748b",
             userSelect: "none",
           }}
@@ -260,7 +261,7 @@ export function RodMirrorVirtualPreview({
           <button
             type="button"
             aria-expanded={!collapsedStarts.has(i)}
-            style={{ flex: "0 0 20px", width: 20, height: lineHeight, minHeight: 0, padding: 0, margin: 0, border: 0, borderRadius: 3, background: "transparent", color: "#94a3b8", fontSize: 12, lineHeight: `${lineHeight}px` }}
+            style={{ position: "sticky", left: `calc(${String(starts.length).length + 3}ch + 8px)`, zIndex: 2, flex: "0 0 20px", width: 20, height: lineHeight, minHeight: 0, padding: 0, margin: 0, border: 0, borderRadius: 3, background: "var(--rm-gutter-bg, #0f1117)", boxShadow: "5px 0 6px -3px var(--rm-gutter-bg, #0f1117)", color: "#94a3b8", fontSize: 12, lineHeight: `${lineHeight}px` }}
             aria-label={
               collapsedStarts.has(i) ? "Expand block" : "Collapse block"
             }
@@ -269,7 +270,7 @@ export function RodMirrorVirtualPreview({
             {collapsedStarts.has(i) ? "▸" : "▾"}
           </button>
         ) : (
-          <span style={{ width: 20, flex: "0 0 20px" }} />
+          <span style={{ position: "sticky", left: `calc(${String(starts.length).length + 3}ch + 8px)`, zIndex: 2, width: 20, flex: "0 0 20px", alignSelf: "stretch", background: "var(--rm-gutter-bg, #0f1117)", boxShadow: "5px 0 6px -3px var(--rm-gutter-bg, #0f1117)" }} />
         )}
         <code
           style={
@@ -340,6 +341,7 @@ export function RodMirrorVirtualPreview({
         minHeight: 0,
       }}
     >
+      <style>{`.rm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .rm-preview-toolbar button{display:inline-flex;align-items:center;justify-content:center} `}</style>
       <div
         className="rm-preview-toolbar"
         role="search"
@@ -382,17 +384,18 @@ export function RodMirrorVirtualPreview({
           }
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5 M6 11l6-6 6 6" /></svg>
-          <span style={{ fontSize: 11 }}>↑</span>
+
         </button>
         <button
           type="button"
+          aria-label="Next match"
           disabled={!matches.length}
           onClick={() =>
             setSelected((index) => nextMatchIndex(Math.min(index, matches.length - 1), matches.length, 1))
           }
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14 M6 13l6 6 6-6" /></svg>
-          <span style={{ fontSize: 11 }}>↓</span>
+
         </button>
         <span aria-live="polite">
           {matches.length ? activeIndex + 1 : 0}/{matches.length}
@@ -451,7 +454,7 @@ export function RodMirrorVirtualPreview({
           }}
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 8h12v12H8z M4 16V4h12" /></svg>
-          <span style={{ fontSize: 11 }}>Copy</span>
+          <span className="rm-sr-only">Copy</span>
         </button>
         <button
           type="button"
@@ -461,7 +464,7 @@ export function RodMirrorVirtualPreview({
           }
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16 M4 16h16 M9 3l3 3 3-3 M9 21l3-3 3 3" /></svg>
-          <span style={{ fontSize: 11 }}>Fold all</span>
+          <span className="rm-sr-only">Fold all</span>
         </button>
         <button
           type="button"
@@ -469,7 +472,7 @@ export function RodMirrorVirtualPreview({
           onClick={() => setFoldState({ source: code, lines: [] })}
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16 M4 16h16 M9 6l3-3 3 3 M9 18l3 3 3-3" /></svg>
-          <span style={{ fontSize: 11 }}>Unfold all</span>
+          <span className="rm-sr-only">Unfold all</span>
         </button>
         <button
           type="button"
