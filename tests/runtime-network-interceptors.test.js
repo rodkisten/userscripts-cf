@@ -76,3 +76,28 @@ it("returns the native promise even if observer metadata extraction throws", asy
     off();
   }
 });
+
+it("shares one fetch patch across independently loaded runtime modules", async () => {
+  const original = vi.fn(async () => new Response("ok"));
+  const host = { fetch: original };
+  const first = vi.fn();
+  const second = vi.fn();
+  const offFirst = observePageFetch(first, { host, maxBodyCharacters: 0 });
+  const patched = host.fetch;
+  vi.resetModules();
+  const other = await import("../src/runtime/network-interceptors.js");
+  const offSecond = other.observePageFetch(second, { host, maxBodyCharacters: 0 });
+  try {
+    expect(host.fetch).toBe(patched);
+    offFirst();
+    expect(host.fetch).toBe(patched);
+    await host.fetch("https://example.com");
+    await vi.waitFor(() => expect(second).toHaveBeenCalledOnce());
+    expect(first).not.toHaveBeenCalled();
+    expect(original).toHaveBeenCalledOnce();
+  } finally {
+    offFirst();
+    offSecond();
+  }
+  expect(host.fetch).toBe(original);
+});
