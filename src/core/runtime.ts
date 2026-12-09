@@ -1139,7 +1139,7 @@ export function createCoreRuntime(
     return resolvedContext;
   }
 
-  function reportLifecycle(script: string, source: string, message: string): void {
+  function reportLifecycle(script: string, source: string, message: string, durationMs?: number): void {
     try {
       host.document.dispatchEvent(
         new host.CustomEvent("rod-diagnostics:event", {
@@ -1149,6 +1149,7 @@ export function createCoreRuntime(
             script,
             source,
             message,
+            durationMs,
             time: new Date().toISOString(),
             url: host.location.origin + host.location.pathname,
           },
@@ -1218,12 +1219,14 @@ export function createCoreRuntime(
         }
         if (moduleOwners.has(definition.id)) continue;
         moduleOwners.set(definition.id, ownerToken);
+        const initStart = host.performance?.now();
         reportLifecycle(definition.id, "module.init", "Starting module initialization");
         let ctx: ReturnType<typeof createContext> | undefined;
         try {
           const context = createContext(definition);
           ctx = context;
-          reportLifecycle(definition.id, "module.context", "Script context created");
+          const contextReady = host.performance?.now();
+          reportLifecycle(definition.id, "module.context", "Script context created", initStart === undefined || contextReady === undefined ? undefined : contextReady - initStart);
           const runtimeScope = createScriptRuntimeScope(context as unknown as ScriptContext);
           context.onDispose(() => runtimeScope.dispose());
           const cleanup = await runtimeScope.run(() =>
@@ -1236,7 +1239,8 @@ export function createCoreRuntime(
           else {
             active.set(definition.id, { definition, context: ctx });
             failures.delete(definition.id);
-            reportLifecycle(definition.id, "module.ready", "Module initialization completed");
+            const ready = host.performance?.now();
+            reportLifecycle(definition.id, "module.ready", "Module initialization completed", initStart === undefined || ready === undefined ? undefined : ready - initStart);
           }
         } catch (error: unknown) {
           captureDiagnostic(error, SOURCE_MODULE_INIT, definition.id, host);
