@@ -418,88 +418,92 @@ export function observePageFetch(
     };
 
     const wrapped: typeof window.fetch = function (this: any, ...args: Parameters<typeof window.fetch>) {
-      const start = performance.now();
-      const input = args[0];
-      const init = args[1];
-      const effectiveLimit = getEffectiveLimit();
-
-      const isRequestObj = typeof Request !== "undefined" && input instanceof Request;
-      const url = typeof input === "string" ? input : isRequestObj ? input.url : String(input);
-      const method = (init?.method || (isRequestObj ? input.method : "GET")).toUpperCase();
-
-      const mergedHeaders = new Headers(isRequestObj ? input.headers : undefined);
-      if (init?.headers) {
-        new Headers(init.headers).forEach((v, k) => mergedHeaders.set(k, v));
-      }
-      const requestContentType = mergedHeaders.get("content-type");
-      const requestHeaders = serializeHeaders(mergedHeaders);
-
-      // Never clone or tee an upload stream: observation must not change backpressure.
-      const rawBody = init?.body;
-      const streamingBody =
-        (typeof ReadableStream !== "undefined" && rawBody instanceof ReadableStream) ||
-        (isRequestObj && rawBody === undefined && !!input.body);
-      const requestBodyPromise =
-        effectiveLimit > 0 && !streamingBody
-          ? serializeAnyBody(rawBody, requestContentType, effectiveLimit)
-          : Promise.resolve({ body: null, truncated: effectiveLimit > 0 && streamingBody });
-
-      void requestBodyPromise.catch(() => {});
       const responsePromise = original.apply(this, args);
-
-      Promise.resolve(responsePromise).then(
-        async (response) => {
-          const responseContentType = response.headers?.get("content-type") || null;
-          const responseHeaders = serializeHeaders(response.headers);
-          const currentLimit = getEffectiveLimit();
-
-          let body: string | null = null;
-          let truncated = false;
-
-          try {
-            if (currentLimit > 0 && response.body) {
-              const clonedResponse = response.clone();
-              const readResult = await readFullStream(clonedResponse.body, responseContentType, currentLimit);
-              body = readResult.text;
-              truncated = readResult.truncated;
+      try {
+        const start = performance.now();
+        const input = args[0];
+        const init = args[1];
+        const effectiveLimit = getEffectiveLimit();
+  
+        const isRequestObj = typeof Request !== "undefined" && input instanceof Request;
+        const url = typeof input === "string" ? input : isRequestObj ? input.url : String(input);
+        const method = (init?.method || (isRequestObj ? input.method : "GET")).toUpperCase();
+  
+        const mergedHeaders = new Headers(isRequestObj ? input.headers : undefined);
+        if (init?.headers) {
+          new Headers(init.headers).forEach((v, k) => mergedHeaders.set(k, v));
+        }
+        const requestContentType = mergedHeaders.get("content-type");
+        const requestHeaders = serializeHeaders(mergedHeaders);
+  
+        // Never clone or tee an upload stream: observation must not change backpressure.
+        const rawBody = init?.body;
+        const streamingBody =
+          (typeof ReadableStream !== "undefined" && rawBody instanceof ReadableStream) ||
+          (isRequestObj && rawBody === undefined && !!input.body);
+        const requestBodyPromise =
+          effectiveLimit > 0 && !streamingBody
+            ? serializeAnyBody(rawBody, requestContentType, effectiveLimit)
+            : Promise.resolve({ body: null, truncated: effectiveLimit > 0 && streamingBody });
+  
+        void requestBodyPromise.catch(() => {});
+  
+        void Promise.resolve(responsePromise).then(
+          async (response) => {
+            const responseContentType = response.headers?.get("content-type") || null;
+            const responseHeaders = serializeHeaders(response.headers);
+            const currentLimit = getEffectiveLimit();
+  
+            let body: string | null = null;
+            let truncated = false;
+  
+            try {
+              if (currentLimit > 0 && response.body) {
+                const clonedResponse = response.clone();
+                const readResult = await readFullStream(clonedResponse.body, responseContentType, currentLimit);
+                body = readResult.text;
+                truncated = readResult.truncated;
+              }
+            } catch {
+              /* Respostas opacas (no-cors) não expõem body no JS */
             }
-          } catch {
-            /* Respostas opacas (no-cors) não expõem body no JS */
-          }
-
-          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
-          emit({
-            transport: "fetch",
-            url,
-            method,
-            status: response.status,
-            durationMs: Math.round(performance.now() - start),
-            responseUrl: response.url,
-            requestBody: reqData.body,
-            requestTruncated: reqData.truncated,
-            requestContentType,
-            requestHeaders,
-            responseContentType,
-            responseHeaders,
-            body,
-            truncated,
-          });
-        },
-        async (error) => {
-          const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
-          emit({
-            transport: "fetch",
-            url,
-            method,
-            durationMs: Math.round(performance.now() - start),
-            requestBody: reqData.body,
-            requestTruncated: reqData.truncated,
-            requestContentType,
-            requestHeaders,
-            error: String(error),
-          });
-        },
-      );
+  
+            const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
+            emit({
+              transport: "fetch",
+              url,
+              method,
+              status: response.status,
+              durationMs: Math.round(performance.now() - start),
+              responseUrl: response.url,
+              requestBody: reqData.body,
+              requestTruncated: reqData.truncated,
+              requestContentType,
+              requestHeaders,
+              responseContentType,
+              responseHeaders,
+              body,
+              truncated,
+            });
+          },
+          async (error) => {
+            const reqData = await requestBodyPromise.catch(() => ({ body: null, truncated: true }));
+            emit({
+              transport: "fetch",
+              url,
+              method,
+              durationMs: Math.round(performance.now() - start),
+              requestBody: reqData.body,
+              requestTruncated: reqData.truncated,
+              requestContentType,
+              requestHeaders,
+              error: String(error),
+            });
+          },
+        ).catch(() => {});
+      } catch {
+        // Observer failures must never replace the native fetch result.
+      }
 
       return responsePromise;
     };
