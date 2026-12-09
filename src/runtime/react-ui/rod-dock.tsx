@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createTopLayer } from "@/runtime/react-ui/top-layer.js";
 import { findDockHost, createDockClient } from "@/runtime/dock-host.js";
 import type { ReactElement } from "react";
@@ -396,6 +396,17 @@ const css = `
   }
   .checkbox:focus-visible { outline: 2px solid var(--rd-accent-soft); }
 
+  .dock-perf { display: grid; gap: 12px; padding-top: 12px; }
+  .dock-perf-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .dock-perf-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--rd-border-subtle); border-radius: var(--rd-radius-md); background: var(--rd-bg-surface); }
+  .dock-perf-card small { color: var(--rd-text-secondary); font-size: var(--rd-font-xs); }
+  .dock-perf-card strong { font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+  .dock-perf h4 { margin: 4px 0 0; font-size: var(--rd-font-base); }
+  .dock-perf-event { display: grid; gap: 5px; }
+  .dock-perf-event > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: var(--rd-font-sm); }
+  .dock-perf-track { height: 5px; border-radius: 999px; background: var(--rd-bg-control); overflow: hidden; }
+  .dock-perf-track span { display: block; height: 100%; background: var(--rd-accent-soft); border-radius: inherit; }
+  .dock-perf button { border: 1px solid var(--rd-border-strong); border-radius: var(--rd-radius-sm); background: var(--rd-bg-control); padding: 8px 12px; }
   .devtools { display: grid; gap: 12px; }
   .devtools-health { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .devtools-health-card { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--rd-border-subtle); border-radius: 8px; background: var(--rd-bg-surface); }
@@ -472,8 +483,8 @@ function DockView({ controller }: { controller: DockController }) {
   const [preferences, setPreferences] = useState<ScriptRulesRecord>(() => readScriptRules(localStorage));
   const [diagnostics, setDiagnostics] = useState(() => [...(getDiagnostics()?.history ?? [])]);
   const [liveDiagnostics, setLiveDiagnostics] = useState<RuntimeDiagnosticDetail[]>([]);
-  const [view, setView] = useState<"diagnostics" | "scripts">("diagnostics");
-  useEffect(() => { if (open) setView("diagnostics"); }, [open]);
+  const [view, setView] = useState<"overview" | "performance" | "diagnostics" | "scripts">("overview");
+  useLayoutEffect(() => { if (timings.firstCommit === undefined) timings.firstCommit = performance.now(); }, [timings]);
   const [search, setSearch] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSearch, setSettingsSearch] = useState("");
@@ -575,13 +586,16 @@ function DockView({ controller }: { controller: DockController }) {
           setOpen(next);
         }}
       >
-        <DockPerformance timings={timings} />
         <div className="devtools-filters" role="group" aria-label="Área da Dock">
-          <Button size="sm" variant={view === "diagnostics" ? "default" : "outline"} aria-pressed={view === "diagnostics"} onClick={() => setView("diagnostics")}>Diagnósticos e logs</Button>
-          <Button size="sm" variant={view === "scripts" ? "default" : "outline"} aria-pressed={view === "scripts"} onClick={() => setView("scripts")}>Scripts e ações</Button>
+          <Button size="sm" variant={view === "overview" ? "default" : "outline"} aria-pressed={view === "overview"} onClick={() => setView("overview")}>Overview</Button>
+          <Button size="sm" variant={view === "performance" ? "default" : "outline"} aria-pressed={view === "performance"} onClick={() => setView("performance")}>Performance</Button>
+          <Button size="sm" variant={view === "diagnostics" ? "default" : "outline"} aria-pressed={view === "diagnostics"} onClick={() => setView("diagnostics")}>Logs</Button>
+          <Button size="sm" variant={view === "scripts" ? "default" : "outline"} aria-pressed={view === "scripts"} onClick={() => setView("scripts")}>Scripts</Button>
         </div>
+        {view === "overview" && <section className="dock-perf"><div className="dock-perf-grid"><div className="dock-perf-card"><small>Registered modules</small><strong>{modules.length}</strong></div><div className="dock-perf-card"><small>Catalog scripts</small><strong>{scripts.length}</strong></div><div className="dock-perf-card"><small>Runtime boot</small><strong>{timings.runtimeBootMs === undefined ? "—" : Math.round(timings.runtimeBootMs) + " ms"}</strong></div><div className="dock-perf-card"><small>Diagnostic records</small><strong>{diagnostics.length}</strong></div></div><div className="actions"><Button size="sm" variant="outline" onClick={() => setView("performance")}>Startup timeline</Button><Button size="sm" variant="outline" onClick={() => setView("diagnostics")}>Inspect logs</Button></div></section>}
+        {view === "performance" && <DockPerformance timings={timings} />}
         <div hidden={view !== "diagnostics"}>
-          {open && (
+          {open && view === "diagnostics" && (
             <Suspense fallback={<p className="devtools-muted">Carregando DevTools…</p>}>
               <DiagnosticWorkbench records={diagnostics} live={liveDiagnostics} />
             </Suspense>
