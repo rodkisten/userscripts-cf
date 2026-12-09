@@ -1,4 +1,4 @@
-import { tokenizer, parse } from "acorn";
+import { parse } from "acorn";
 import { classifyVendorRanges } from "./vendor-attribution.mjs";
 
 // Preserve every token, comment and line terminator. Only remove redundant
@@ -9,7 +9,8 @@ export function compactVendorWhitespace(code, map) {
   for (const range of classified) attribution[range.kind] += range.end - range.start;
   const ranges = classified.filter(range => range.kind === "vendor");
   const comments = [];
-  const tokens = [...tokenizer(code, { ecmaVersion: "latest", onComment: comments })];
+  const tokens = [];
+  const originalAst = parse(code, { ecmaVersion: "latest", onComment: comments, onToken: tokens });
   const items = [...tokens, ...comments].sort((a, b) => a.start - b.start);
   const edits = [];
   let cursor = 0;
@@ -20,6 +21,11 @@ export function compactVendorWhitespace(code, map) {
     const range = ranges[cursor];
     if (!range || start < range.start || end > range.end) continue;
     const gap = code.slice(start, end);
+    if (/^[\t \r\n]+$/.test(gap) && /[\r\n]/.test(gap)) {
+      const value = gap.replace(/[ \t]+(?=\r?\n|$)/g, "");
+      if (value !== gap) edits.push({ start, end, value });
+      continue;
+    }
     if (!/^[ \t]+$/.test(gap)) continue;
     const left = code[start - 1] || "";
     const right = code[end] || "";
@@ -39,7 +45,8 @@ export function compactVendorWhitespace(code, map) {
   const compacted = parts.join("");
   const options = { ecmaVersion: "latest", sourceType: "script" };
   const outputComments = [];
-  const outputTokens = [...tokenizer(compacted, { ...options, onComment: outputComments })];
+  const outputTokens = [];
+  const outputAst = parse(compacted, { ...options, onComment: outputComments, onToken: outputTokens });
   const signature = (source, entries) => entries.map(entry => source.slice(entry.start, entry.end));
   if (JSON.stringify(signature(code, tokens)) !== JSON.stringify(signature(compacted, outputTokens)) ||
       JSON.stringify(signature(code, comments)) !== JSON.stringify(signature(compacted, outputComments))) {
@@ -47,7 +54,7 @@ export function compactVendorWhitespace(code, map) {
   }
   const normalize = (key, value) => ["start", "end", "loc", "range"].includes(key) ? undefined :
     typeof value === "bigint" ? String(value) + "n" : value;
-  if (JSON.stringify(parse(code, options), normalize) !== JSON.stringify(parse(compacted, options), normalize)) {
+  if (JSON.stringify(originalAst, normalize) !== JSON.stringify(outputAst, normalize)) {
     throw new Error("Vendor compaction changed AST");
   }
   return { attribution, code: compacted, edits: edits.length, savedBytes: Buffer.byteLength(code) - Buffer.byteLength(compacted) };
