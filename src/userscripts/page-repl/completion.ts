@@ -1,4 +1,9 @@
-import type { Completion, CompletionContext } from "@codemirror/autocomplete";
+export interface CompletionContext {
+  pos: number;
+  explicit: boolean;
+  matchBefore(pattern: RegExp): { from: number; to: number; text: string } | null;
+}
+interface Completion { label: string; type: string; }
 
 // Never evaluate an expression or invoke an accessor while completing it.
 export function ownData(object: unknown, key: string): unknown {
