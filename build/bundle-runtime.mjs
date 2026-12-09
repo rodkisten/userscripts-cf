@@ -212,7 +212,7 @@ function buildVirtualEntryCode(root, definitions, options) {
   const previewNumber = Number(process.env.PR_NUMBER || process.env.GITHUB_PR_NUMBER);
   const dockLabel = Number.isSafeInteger(previewNumber) && previewNumber > 0 ? String(previewNumber) : "R";
   const dockBoot = options.dock
-    ? `const dock = installRodDock({ modules: pendingDockModules(), scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
+    ? `const dock = installRodDock({ runtimeBootMs: performance.now() - runtimeBootStart, modules: pendingDockModules(), scripts: ${JSON.stringify(options.catalog || definitions)}, label: ${JSON.stringify(dockLabel)}, mountSharedReact: api.mountSharedReact });
        const disposeRuntime = api.dispose.bind(api);
        api.dispose = async () => { dock.dispose(); await disposeRuntime(); };`
     : "";
@@ -226,6 +226,7 @@ function buildVirtualEntryCode(root, definitions, options) {
     import {createRuntime} from ${runtimeImport};
     export function boot(bridge) {
       ${options.dock ? "const pendingDockModules = collectDockModules(document);" : ""}
+      ${options.dock ? "const runtimeBootStart = performance.now();" : ""}
       let api;
       try {
         api = createRuntime([${entries.join(",")}], bridge, window, ${JSON.stringify(options.release || null)});
