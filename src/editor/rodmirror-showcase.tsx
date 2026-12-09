@@ -1,4 +1,6 @@
 import React from "react";
+import { RodMirrorPreviewLab } from "./rodmirror-lab-preview";
+import { RodMirrorInputLab } from "./rodmirror-lab-input";
 import {
   CodeEditor,
   ALL_BUILTIN_EXTENSIONS,
@@ -388,7 +390,7 @@ function EditorStatusBar({
   );
 }
 
-export default function App() {
+function EditorLab() {
   const [editorInstance, setEditorInstance] =
     React.useState<HeadlessCodeEditorInstance | null>(null);
 
@@ -406,8 +408,8 @@ export default function App() {
   } | null>(null);
 
   const currentShowcase = SHOWCASE_DATA[language] ?? SHOWCASE_DATA.typescript;
-  const activeDiagnostics = showDiagnostics ? currentShowcase.diagnostics : [];
-  const activeLinks = showLinks ? currentShowcase.links : [];
+  const activeDiagnostics = React.useMemo(() => showDiagnostics ? currentShowcase.diagnostics : [], [showDiagnostics, currentShowcase]);
+  const activeLinks = React.useMemo(() => showLinks ? currentShowcase.links : [], [showLinks, currentShowcase]);
 
   const handleLanguageChange = (nextLang: string) => {
     setLanguage(nextLang);
@@ -683,4 +685,28 @@ export default function App() {
       </div>
     </div>
   );
+}
+
+export default function RodMirrorLab() {
+  const [tab, setTab] = React.useState("editor");
+  return <main className="rm-lab">
+    <style>{`
+      .rm-lab { min-width:0; max-width:100%; background:#0b0d11; color:#e5e7eb; font:13px system-ui,sans-serif; padding:12px; -webkit-text-size-adjust:100%; }
+      .rm-lab * { box-sizing:border-box; }
+      .rm-lab h1 {font-size:20px;margin:0 0 4px}
+      .rm-lab h2 {font-size:15px;margin:0}
+      .rm-lab p {font-size:12px;color:#a1a1aa;overflow-wrap:anywhere}
+      .rm-lab button,.rm-lab input,.rm-lab select {font:inherit;color:inherit;background:#18181f;border:1px solid #383842;border-radius:6px;padding:6px 9px;max-width:100%}
+      .rm-lab button[aria-pressed=true] {background:#302449;border-color:#8b5cf6;color:#ddd6fe}
+      .rm-lab button:disabled {opacity:.45}
+      .rm-lab-toolbar {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      .rm-lab-panel {min-width:0;border:1px solid #27272f;border-radius:10px;padding:12px;margin:12px 0}
+      .rm-lab [role=textbox] {min-width:0;max-width:100%;overflow-x:auto}
+    `}</style>
+    <header><h1>🪞 RodMirror Lab</h1><p>Headless editor · Native input · Virtual rendering</p></header>
+    <nav className="rm-lab-toolbar" aria-label="Lab sections">
+      {["editor","input","preview"].map(id => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{({editor:"Editor & props",input:"Input & caret",preview:"Virtual & benchmark"} as Record<string,string>)[id]}</button>)}
+    </nav>
+    {tab === "editor" ? <EditorLab /> : tab === "input" ? <RodMirrorInputLab /> : <RodMirrorPreviewLab />}
+  </main>;
 }
