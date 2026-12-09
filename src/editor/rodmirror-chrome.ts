@@ -29,7 +29,7 @@ export function attachEditorChrome(
   if (numbers) {
     root.style.display = "grid";
     root.style.gridTemplateColumns = "auto minmax(0, 1fr)";
-    Object.assign(gutter.style, { position: "relative", width: "3.5em", overflow: "hidden", background: "#0f1117" });
+    Object.assign(gutter.style, { position: "relative", width: "calc(3.5em + 8px)", boxSizing: "border-box", paddingInline: "4px", overflow: "hidden", background: "linear-gradient(to right, var(--rm-gutter-bg, #0f1117) 80%, var(--rm-editor-bg, #101217))", flexShrink: "0" });
   }
 
   const original = {
@@ -70,10 +70,13 @@ export function attachEditorChrome(
     }
 
     gutter.style.font = css.font;
+    gutter.style.paddingRight = "4px";
+    gutter.style.paddingLeft = "4px";
     gutter.style.lineHeight = height + "px";
     gutter.style.paddingTop = top + "px";
     gutter.style.maxHeight = editor.clientHeight + "px";
     gutter.scrollTop = editor.scrollTop;
+    gutter.scrollLeft = 0;
 
     const nextCount = code === lastCode ? lineCount : code.split("\n").length;
 
