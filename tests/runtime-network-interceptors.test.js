@@ -42,3 +42,22 @@ describe("bounded page network capture", () => {
     }
   });
 });
+
+it("forwards upload streams without cloning or teeing", async () => {
+  const stream = new ReadableStream({ start(controller) { controller.close(); } });
+  const tee = vi.spyOn(stream, "tee");
+  const init = { method: "POST", body: stream };
+  const original = vi.fn(async () => new Response("ok"));
+  const host = { fetch: original };
+  const callback = vi.fn();
+  const off = observePageFetch(callback, { host, maxBodyCharacters: 2000 });
+  try {
+    await host.fetch("https://example.com", init);
+    expect(original.mock.calls[0][1]).toBe(init);
+    expect(tee).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledOnce());
+    expect(callback.mock.calls[0][0]).toMatchObject({ requestBody: null, requestTruncated: true });
+  } finally {
+    off();
+  }
+});
