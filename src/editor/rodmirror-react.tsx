@@ -171,10 +171,13 @@ export const CodeEditor = React.memo(function CodeEditor({
       aria-multiline="true"
       tabIndex={0}
       {...divProps}
+      className={["rm-editable", divProps.className].filter(Boolean).join(" ")}
+      style={{ ...divProps.style, "--rm-requested-font-size": typeof divProps.style?.fontSize === "number" ? `${divProps.style.fontSize}px` : divProps.style?.fontSize ?? "16px" } as React.CSSProperties}
     />
   );
   return (
     <div ref={chromeRef} style={{ position: "relative", minWidth: 0, overflow: "hidden" }}>
+      <style>{`@supports (-webkit-touch-callout: none) { @media (pointer: coarse) { .rm-editable[contenteditable] { font-size: max(16px, var(--rm-requested-font-size, 16px)) !important; -webkit-text-size-adjust: 100%; } } }`}</style>
       {editable}
     </div>
   );
