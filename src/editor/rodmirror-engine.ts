@@ -1,3 +1,4 @@
+import { revealCaret } from "./rodmirror-caret-reveal";
 import { replaceSelection } from "./rodmirror-editing";
 import { createHistoryStack } from "./rodmirror-history";
 import { isUndo, isRedo } from "./rodmirror-keyboard";
@@ -100,6 +101,14 @@ export function createHeadlessCodeEditor(
 
   const history = createHistoryStack();
   let focus = false;
+  let revealFrame = 0;
+  function scheduleReveal() {
+    if (!editor || !focus || revealFrame || !getWin().requestAnimationFrame) return;
+    revealFrame = getWin().requestAnimationFrame(() => {
+      revealFrame = 0;
+      if (editor && focus) revealCaret(editor, getSelection());
+    });
+  }
   let prev = "";
   let sentinel = false;
   let recording = false;
@@ -533,12 +542,14 @@ export function createHeadlessCodeEditor(
         debounceRecordHistory(event);
         prev = toString();
       }
+      if (event.defaultPrevented) scheduleReveal();
     });
 
     on("compositionend", () => {
       syncCodeAndNotify();
       debounceHighlight();
       debounceRecordHistory();
+      scheduleReveal();
     });
 
     on("input", (event) => {
@@ -561,6 +572,7 @@ export function createHeadlessCodeEditor(
         prev = toString();
       }
       debounceRecordHistory(event);
+      scheduleReveal();
     });
 
     // Interatividade de Links & Diagnostics (Hover + Click usando createRangeFromOffsets)
@@ -609,12 +621,14 @@ export function createHeadlessCodeEditor(
       recordHistory();
       handlePaste(event);
       recordHistory();
+      scheduleReveal();
     });
 
     on("cut", (event) => {
       recordHistory();
       handleCut(event);
       recordHistory();
+      scheduleReveal();
     });
 
     const codeToRender = initialCode !== undefined ? initialCode : currentCode;
@@ -629,6 +643,8 @@ export function createHeadlessCodeEditor(
 
   function unmount() {
     if (!editor) return;
+    if (revealFrame) getWin().cancelAnimationFrame(revealFrame);
+    revealFrame = 0;
     clearOwnedCustomHighlights();
     for (const [type, fn] of listeners) {
       editor.removeEventListener(type, fn);
@@ -759,7 +775,8 @@ export function createHeadlessCodeEditor(
     },
     toString,
     save,
-    restore,
+    restore(pos: Position) { restore(pos); scheduleReveal(); },
+    revealCursor: scheduleReveal,
     recordHistory,
     destroy() {
       unmount();
