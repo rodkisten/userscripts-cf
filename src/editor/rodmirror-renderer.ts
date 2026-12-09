@@ -12,11 +12,11 @@ const TOKEN_CSS_STYLES: Record<TokenKind, string> = {
   property: 'color:#38bdf8',
 }
 
-let customHighlightStylesInjected = false
+const styledDocuments = new WeakSet<Document>()
 
 export function ensureCustomHighlightStyles(doc: Document) {
-  if (customHighlightStylesInjected || !doc?.head) return
-  customHighlightStylesInjected = true
+  if (styledDocuments.has(doc) || !doc?.head) return
+  styledDocuments.add(doc)
 
   const style = doc.createElement('style')
   style.setAttribute('data-headless-editor-highlights', 'true')
@@ -63,7 +63,7 @@ export function renderTokensWithSpans(
   links: EditorLinkDecoration[],
 ) {
   const escapeHtml = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
   const boundaries = new Set<number>([0, code.length])
   for (const t of tokens) {
