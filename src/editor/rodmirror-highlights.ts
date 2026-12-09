@@ -89,5 +89,5 @@ export function createCustomHighlightPainter(getWin: () => typeof window, getDoc
     ownedRanges.push({ name, range })
   }
 
-  return { clearOwnedCustomHighlights, pushCustomRange }
+  return { clearOwnedCustomHighlights, pushCustomRange, createRangeFromOffsets }
 }
