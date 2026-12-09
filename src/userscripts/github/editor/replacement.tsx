@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Select from "@radix-ui/react-select";
 import type { ScriptContext } from "../../../core/runtime.js";
+import { attachEditorChrome } from "../../../editor/rodmirror-chrome";
 import { createHeadlessCodeEditor } from "../../../editor/rodmirror-engine";
 import { findCodeMirror, replaceCodeMirrorDocument } from "../../github-color-studio/index.js";
 
@@ -74,6 +75,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       const editorHost = document.createElement("div");
       shadow.append(controls, editorHost);
       const previousDisplay = native.style.display;
+      let detachChrome: (() => void) | undefined;
       let view: ReturnType<typeof createHeadlessCodeEditor> | undefined;
       try {
         native.before(host);
@@ -86,6 +88,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
         view = createHeadlessCodeEditor({language:language(path)});
         const editor = view;
         editor.mount(editable, original.state.doc.toString());
+        detachChrome = attachEditorChrome(editorHost, editable, editor, true, true);
         const unsubscribe = editor.subscribe(() => {
           try {
             const source = editor.toString();
@@ -105,6 +108,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
         };
         cleanup = () => {
           setToolbar(null);
+          detachChrome?.();
           unsubscribe();
           editor.destroy();
           host.remove();
@@ -113,6 +117,7 @@ export function GitHubEditorReplacement({ ctx }: { ctx: ScriptContext }) {
       } catch (error) {
         document.documentElement.dataset.rodGithubEditorStatus = "mount-failed";
         console.warn("[GitHub editor] Replacement mount failed", error);
+        detachChrome?.();
         view?.destroy();
         host.remove();
         native.style.display = previousDisplay;
