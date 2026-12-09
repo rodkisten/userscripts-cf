@@ -599,7 +599,6 @@ export function createCoreRuntime(
   const stateValues = new Map<string, unknown>();
   const listeners = new Map<string, Set<(value: unknown) => void>>();
   const failures = new Map<string, string>();
-  const undoHistory: Array<() => void> = [];
 
   let desiredURL = host.location.href;
   let scheduled: Promise<void> | null = null;
@@ -1272,21 +1271,54 @@ export function createCoreRuntime(
     return scheduled;
   }
 
-  for (const method of [HISTORY_PUSH_STATE, HISTORY_REPLACE_STATE] as const) {
-    const original = host.history[method];
-    const wrapper = function (this: History, ...args: Parameters<typeof original>) {
-      const result = original.apply(this, args);
-      void navigate();
-      return result;
+  // One navigation observer per compatible runtime realm.
+  type NavigationRegistry = {
+    listeners: Set<() => Promise<void>>;
+    dispose: () => void;
+  };
+  const navigationKey = Symbol.for("rodkisten.userscripts.navigation.v1");
+  const navigationHost = host as unknown as Record<symbol, unknown>;
+  let navigation = navigationHost[navigationKey] as NavigationRegistry | undefined;
+  if (!navigation) {
+    const listeners = new Set<() => Promise<void>>();
+    const undo: Array<() => void> = [];
+    const notify = () => {
+      for (const listener of [...listeners]) {
+        try { void listener().catch(() => {}); } catch {}
+      }
     };
-    host.history[method] = wrapper as unknown as typeof original;
-    undoHistory.push(() => {
-      if (host.history[method] === wrapper) host.history[method] = original;
-    });
+    for (const method of [HISTORY_PUSH_STATE, HISTORY_REPLACE_STATE] as const) {
+      const original = host.history[method];
+      const wrapper = function (this: History, ...args: Parameters<typeof original>) {
+        const result = original.apply(this, args);
+        notify();
+        return result;
+      };
+      host.history[method] = wrapper as typeof original;
+      undo.push(() => {
+        if (host.history[method] === wrapper) host.history[method] = original;
+      });
+    }
+    host.addEventListener("popstate", notify);
+    host.addEventListener("hashchange", notify);
+    navigation = {
+      listeners,
+      dispose() {
+        host.removeEventListener("popstate", notify);
+        host.removeEventListener("hashchange", notify);
+        undo.forEach((restore) => restore());
+      },
+    };
+    try { Object.defineProperty(host, navigationKey, { value: navigation, configurable: true }); } catch {}
   }
-
-  host.addEventListener("popstate", navigate);
-  host.addEventListener("hashchange", navigate);
+  const navigationRegistry = navigation;
+  navigationRegistry.listeners.add(navigate);
+  const stopNavigation = () => {
+    navigationRegistry.listeners.delete(navigate);
+    if (navigationRegistry.listeners.size !== 0) return;
+    navigationRegistry.dispose();
+    if (navigationHost[navigationKey] === navigationRegistry) delete navigationHost[navigationKey];
+  };
 
   return {
     ready: navigate(),
@@ -1316,10 +1348,7 @@ export function createCoreRuntime(
       }
       host.removeEventListener("storage", onRulesChange);
       host.document.removeEventListener("rod-script-manager:change", onRulesChange);
-      host.removeEventListener("popstate", navigate);
-      host.removeEventListener("hashchange", navigate);
-
-      undoHistory.forEach((undo) => undo());
+      stopNavigation();
       await scheduled;
 
       for (const [id, instance] of active) {
