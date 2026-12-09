@@ -255,7 +255,8 @@ export async function compileTarget(target, context) {
       : undefined;
 
   // Compila em paralelo o runtime isolado (sandbox) e o runtime injetado no contexto da página (page)
-  const dockOwnerWorld = dockWorld(target.definitions);
+  const ownsDock = target.id === "standalone" || target.id === "rod-dock";
+  const dockOwnerWorld = ownsDock ? dockWorld(target.definitions) : null;
   let embeddedVendors = [];
   const worldInstallers = await Promise.all(
     ["sandbox", "page"].map(async (world) => {
