@@ -21,3 +21,19 @@ describe('RodMirror viewport', () => {
     expect(getVisibleLines(10, 99999, 440, 22)).toEqual({ start: 10, end: 10, before: 220, after: 0 })
   })
 })
+
+import { sliceHighlightedRange } from '../src/editor/rodmirror-token-index.ts'
+import { typescriptExtension } from '../src/editor/rodmirror-languages.ts'
+
+describe('Virtual syntax highlighting', () => {
+  it('preserves a comment that begins outside the viewport', () => {
+    const source = '/* first\nsecond\nthird */\nconst x = 1'
+    const start = source.indexOf('second')
+    expect(sliceHighlightedRange(source, typescriptExtension.tokenize(source), start, start + 6)).toEqual([{ text: 'second', kind: 'comment' }])
+  })
+  it('preserves all visible text with or without tokens', () => {
+    const source = 'const x = 42'
+    expect(sliceHighlightedRange(source, typescriptExtension.tokenize(source), 2, 10).map(p => p.text).join('')).toBe(source.slice(2, 10))
+    expect(sliceHighlightedRange(source, [], 2, 10)).toEqual([{ text: source.slice(2, 10) }])
+  })
+})
