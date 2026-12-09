@@ -173,12 +173,10 @@ export const CodeEditor = React.memo(function CodeEditor({
       {...divProps}
     />
   );
-  return lineNumbers || highlightActiveLine ? (
-    <div ref={chromeRef} style={{ position: "relative", overflow: "auto" }}>
+  return (
+    <div ref={chromeRef} style={{ position: "relative", minWidth: 0, overflow: "hidden" }}>
       {editable}
     </div>
-  ) : (
-    editable
   );
 });
 
