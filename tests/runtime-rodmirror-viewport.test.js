@@ -67,3 +67,22 @@ describe('Search highlight overlay', () => {
     expect(overlaySearch('abc', 0, undefined, [{ start: 0, end: 3 }], 1)[0].match).toBe('other')
   })
 })
+
+import { findFoldRanges, visibleLineMap } from '../src/editor/rodmirror-folding.ts'
+
+describe('Virtual folding', () => {
+  it('handles nested folds and preserves original line numbers', () => {
+    const source = 'function f() {\n  if (x) {\n    x()\n  }\n}\nnext()'
+    const folds = findFoldRanges(source, indexLines(source), typescriptExtension.tokenize(source))
+    expect(folds).toEqual([{ start: 0, end: 4 }, { start: 1, end: 3 }])
+    expect(visibleLineMap(6, folds)).toEqual([0, 5])
+    expect(visibleLineMap(6, [folds[1]])).toEqual([0, 1, 4, 5])
+  })
+  it('ignores braces in strings and comments', () => {
+    const source = 'const x = "{"\n/* } */\nnext()'
+    expect(findFoldRanges(source, indexLines(source), typescriptExtension.tokenize(source))).toEqual([])
+  })
+  it('preserves all lines when expanded', () => {
+    expect(visibleLineMap(4, [])).toEqual([0, 1, 2, 3])
+  })
+})
