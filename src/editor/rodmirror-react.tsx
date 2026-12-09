@@ -1,3 +1,4 @@
+import { attachEditorChrome } from './rodmirror-chrome'
 import { useLatest } from './rodmirror-use-latest'
 import React, {
   useEffect,
@@ -16,6 +17,8 @@ import type { EditorDiagnostic, EditorLinkDecoration, LanguageExtension, Options
 
 export interface CodeEditorProps
   extends Omit<ComponentPropsWithoutRef<'div'>, 'onChange' | 'defaultValue'> {
+  lineNumbers?: boolean
+  highlightActiveLine?: boolean
   value?: string
   defaultValue?: string
   onChange?: (code: string) => void
@@ -40,6 +43,8 @@ export interface CodeEditorProps
 }
 
 export const CodeEditor = React.memo(function CodeEditor({
+  lineNumbers = false,
+  highlightActiveLine = false,
   value,
   defaultValue = '',
   onChange,
@@ -123,6 +128,7 @@ export const CodeEditor = React.memo(function CodeEditor({
     }
   }, [])
 
+  const chromeRef = useRef<HTMLDivElement>(null)
   const handleNodeRef = useRef((node: HTMLDivElement | null) => {
     const engine = engineRef.current!
     if (node) {
@@ -133,7 +139,15 @@ export const CodeEditor = React.memo(function CodeEditor({
     }
   }).current
 
-  return (
+  useEffect(() => {
+    if (!lineNumbers && !highlightActiveLine) return
+    const root = chromeRef.current
+    const node = root?.querySelector<HTMLElement>('[role="textbox"]')
+    if (!root || !node) return
+    return attachEditorChrome(root, node, engineRef.current!, lineNumbers, highlightActiveLine)
+  }, [lineNumbers, highlightActiveLine])
+
+  const editable = (
     <div
       ref={handleNodeRef}
       role="textbox"
@@ -142,6 +156,7 @@ export const CodeEditor = React.memo(function CodeEditor({
       {...divProps}
     />
   )
+  return lineNumbers || highlightActiveLine ? <div ref={chromeRef} style={{ position: 'relative', overflow: 'auto' }}>{editable}</div> : editable
 })
 
 export function useCodeEditorValue(
