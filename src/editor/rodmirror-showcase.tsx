@@ -698,8 +698,17 @@ export default function RodMirrorLab() {
       .rm-lab h1 {font-size:20px;margin:0 0 4px}
       .rm-lab h2 {font-size:15px;margin:0}
       .rm-lab p {font-size:12px;color:#a1a1aa;overflow-wrap:anywhere}
-      .rm-lab button,.rm-lab input,.rm-lab select {font:inherit;color:inherit;background:#18181f;border:1px solid #383842;border-radius:6px;padding:6px 9px;max-width:100%}
-      .rm-lab button[aria-pressed=true] {background:#302449;border-color:#8b5cf6;color:#ddd6fe}
+      .rm-lab button,.rm-lab input,.rm-lab select {font:inherit;color:inherit;background:#15161a;border:1px solid #292b32;border-radius:5px;padding:4px 8px;max-width:100%}
+      .rm-lab input:not([type=checkbox]):not([type=range]),.rm-lab select {font-size:16px;min-width:0}
+      .rm-lab button {font-size:12px;min-height:28px;cursor:pointer}
+      .rm-lab button:hover:not(:disabled) {background:#24262d}
+      .rm-lab button:focus-visible,.rm-lab input:focus-visible {outline:2px solid #8b5cf6;outline-offset:2px}
+      .rm-lab nav.rm-lab-toolbar {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid #292b32;padding-bottom:6px}
+      .rm-lab nav button {flex-shrink:0;white-space:nowrap;background:transparent;border-color:transparent}
+      .rm-lab .rm-preview-toolbar {padding:6px 0;border-bottom:1px solid #292b32}
+      .rm-lab [data-rm-row] button {min-height:0}
+      .rm-lab [data-rm-row] button:hover {background:#24262d!important}
+      .rm-lab button[aria-pressed=true] {background:#25232f;border-color:#514567;color:#e5ddfa}
       .rm-lab button:disabled {opacity:.45}
       .rm-lab-toolbar {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
       .rm-lab-panel {min-width:0;border:1px solid #27272f;border-radius:10px;padding:12px;margin:12px 0}
