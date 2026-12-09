@@ -1,3 +1,4 @@
+import { findFoldRanges, visibleLineMap } from './rodmirror-folding'
 import { overlaySearch } from './rodmirror-search-highlight'
 import { searchSource, nextMatchIndex } from './rodmirror-search'
 import type { Ref } from 'react'
@@ -20,6 +21,15 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     const id = language.toLowerCase()
     return ALL_BUILTIN_EXTENSIONS.find(ext => ext.id === id || ext.aliases?.includes(id))?.tokenize(code) ?? []
   }, [code, language])
+  const folds = useMemo(() => tokens.length ? findFoldRanges(code, starts, tokens) : [], [code, starts, tokens])
+  const foldByLine = useMemo(() => new Map(folds.slice().reverse().map(fold => [fold.start, fold])), [folds])
+  const [foldState, setFoldState] = useState<{ source: string; lines: number[] }>({ source: code, lines: [] })
+  const collapsed = useMemo(() => foldState.source === code ? foldState.lines.flatMap(line => { const fold = foldByLine.get(line); return fold ? [fold] : [] }) : [], [foldState, code, foldByLine])
+  const visible = useMemo(() => visibleLineMap(starts.length, collapsed), [starts, collapsed])
+  const toggleFold = (line: number) => setFoldState(old => {
+    const lines = old.source === code ? old.lines : []
+    return { source: code, lines: lines.includes(line) ? lines.filter(value => value !== line) : [...lines, line] }
+  })
   const [lineInput, setLineInput] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)
@@ -31,9 +41,16 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
   const activeLine = current ? lineAtOffset(starts, current.start) : -1
   const scrollToLine = (line: number) => {
     const node = host.current
-    if (node && Number.isFinite(line)) node.scrollTop = Math.max(0, Math.min(starts.length - 1, Math.floor(line) - 1)) * lineHeight
+    if (!node || !Number.isFinite(line)) return
+    const target = Math.max(0, Math.min(starts.length - 1, Math.floor(line) - 1))
+    const hidden = collapsed.filter(fold => fold.start < target && fold.end >= target)
+    if (hidden.length) {
+      setFoldState(old => ({ source: code, lines: old.lines.filter(value => !hidden.some(fold => fold.start === value)) }))
+      const next = visibleLineMap(starts.length, collapsed.filter(fold => !hidden.includes(fold)))
+      node.scrollTop = next.indexOf(target) * lineHeight
+    } else node.scrollTop = visible.indexOf(target) * lineHeight
   }
-  useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight])
+  useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight, visible, collapsed, code])
   useLayoutEffect(() => {
     if (activeLine >= 0) scrollToLine(activeLine + 1)
   }, [activeLine, selected, query])
@@ -61,12 +78,13 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       win.cancelAnimationFrame(frame)
     }
   }, [])
-  const range = getVisibleLines(starts.length, viewport.top, viewport.height, lineHeight)
+  const range = getVisibleLines(visible.length, viewport.top, viewport.height, lineHeight)
   const rows = []
-  for (let i = range.start; i < range.end; i++) {
+  for (let row = range.start; row < range.end; row++) {
+    const i = visible[row]
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : code.length
     let offset = starts[i]
-    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span><code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
+    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span>{foldByLine.has(i) ? <button type="button" aria-label={collapsed.some(fold => fold.start === i) ? 'Expand block' : 'Collapse block'} onClick={() => toggleFold(i)}>{collapsed.some(fold => fold.start === i) ? '▸' : '▾'}</button> : <span style={{ width: '2ch', flexShrink: 0 }} />}<code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
       const segments = overlaySearch(part.text, offset, part.kind, matches, selected)
       offset += part.text.length
       return segments
