@@ -1,3 +1,4 @@
+import { compactVendorWhitespace } from "./vendor-compact.mjs";
 /**
  * @fileoverview Empacotador de runtime por mundo de execução (`sandbox` e `page`).
  *
@@ -290,7 +291,7 @@ function validateSingleChunkOutput(output) {
     if (item.type === "chunk") {
       chunks.push(item);
     } else if (item.type === "asset") {
-      if (process.env.ROD_VENDOR_ATTRIBUTION === "1" && item.fileName.endsWith(".js.map")) continue;
+      if ((process.env.ROD_VENDOR_ATTRIBUTION === "1" || process.env.ROD_VENDOR_COMPACT === "1") && item.fileName.endsWith(".js.map")) continue;
       totalAssets++;
       if (item.fileName.endsWith(".css")) {
         cssAssets.push(item);
@@ -476,7 +477,7 @@ export async function bundleRuntime(root, definitions, options = {}) {
       ],
       build: {
         write: false,
-        sourcemap: process.env.ROD_VENDOR_ATTRIBUTION === "1" ? "hidden" : false,
+        sourcemap: (process.env.ROD_VENDOR_ATTRIBUTION === "1" || process.env.ROD_VENDOR_COMPACT === "1") ? "hidden" : false,
         lib: { entry: "userscripts-cf-entry" },
         ...(options.vendorPlan
           ? {
@@ -535,7 +536,13 @@ export async function bundleRuntime(root, definitions, options = {}) {
   // compileTarget formata o userscript montado uma única vez por target.
   // Pular o Prettier aqui evita ~24 parses multi-MB por build completo.
   // Preserve the bundler's original string escapes across userscript manager injection.
-  let bundled = cssPrelude + chunk.code;
+  let runtimeCode = chunk.code;
+  if (process.env.ROD_VENDOR_COMPACT === "1") {
+    const compacted = compactVendorWhitespace(runtimeCode, chunk.map);
+    runtimeCode = compacted.code;
+    console.info("VENDOR_COMPACT", JSON.stringify({ edits: compacted.edits, savedBytes: compacted.savedBytes }));
+  }
+  let bundled = cssPrelude + runtimeCode;
 
   if (options.log) {
     const label = options.release?.id ? `${options.release.id}` : `${definitions.length} module(s)`;
