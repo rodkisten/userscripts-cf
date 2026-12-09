@@ -1,3 +1,4 @@
+import { RowHeights } from './rodmirror-row-heights'
 import { findFoldRanges, visibleLineMap } from './rodmirror-folding'
 import { overlaySearch } from './rodmirror-search-highlight'
 import { searchSource, nextMatchIndex } from './rodmirror-search'
@@ -26,6 +27,11 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
   const [foldState, setFoldState] = useState<{ source: string; lines: number[] }>({ source: code, lines: [] })
   const collapsed = useMemo(() => foldState.source === code ? foldState.lines.flatMap(line => { const fold = foldByLine.get(line); return fold ? [fold] : [] }) : [], [foldState, code, foldByLine])
   const visible = useMemo(() => visibleLineMap(starts.length, collapsed), [starts, collapsed])
+  const [wrap, setWrap] = useState(false)
+  const [width, setWidth] = useState(0)
+  const [measurementVersion, setMeasurementVersion] = useState(0)
+  const geometry = useMemo(() => wrap ? new RowHeights(visible.length, lineHeight) : null, [wrap, visible, lineHeight, width])
+  const rowOffset = (row: number) => geometry ? geometry.offset(row) : row * lineHeight
   const toggleFold = (line: number) => setFoldState(old => {
     const lines = old.source === code ? old.lines : []
     return { source: code, lines: lines.includes(line) ? lines.filter(value => value !== line) : [...lines, line] }
@@ -50,9 +56,9 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     if (hidden.length) {
       setFoldState(old => ({ source: code, lines: old.lines.filter(value => !hidden.some(fold => fold.start === value)) }))
       pendingLine.current = target
-    } else node.scrollTop = visible.indexOf(target) * lineHeight
+    } else node.scrollTop = rowOffset(visible.indexOf(target))
   }
-  useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight, visible, collapsed, code])
+  useImperativeHandle(ref, () => ({ scrollToLine }), [starts, lineHeight, visible, collapsed, code, geometry])
   useLayoutEffect(() => {
     if (activeLine >= 0) scrollToLine(activeLine + 1)
   }, [activeLine, selected, query])
@@ -61,10 +67,10 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
     if (target === null) return
     const row = visible.indexOf(target)
     if (row >= 0 && host.current) {
-      host.current.scrollTop = row * lineHeight
+      host.current.scrollTop = rowOffset(row)
       pendingLine.current = null
     }
-  }, [visible, lineHeight])
+  }, [visible, lineHeight, geometry])
   const [viewport, setViewport] = useState({ top: 0, height: 400 })
   useLayoutEffect(() => {
     const node = host.current
@@ -76,6 +82,7 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       frame = 0
       const top = node.scrollTop
       const height = node.clientHeight
+      setWidth(node.clientWidth)
       setViewport(old => old.top === top && old.height === height ? old : { top, height })
     }
     const schedule = () => { if (!frame) frame = win.requestAnimationFrame(update) }
@@ -89,13 +96,33 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       win.cancelAnimationFrame(frame)
     }
   }, [])
-  const range = getVisibleLines(visible.length, viewport.top, viewport.height, lineHeight)
+  const range = geometry ? geometry.viewport(viewport.top, viewport.height) : getVisibleLines(visible.length, viewport.top, viewport.height, lineHeight)
+  useLayoutEffect(() => {
+    const node = host.current
+    if (!node || !geometry) return
+    const measure = () => {
+      const anchor = geometry.rowAt(node.scrollTop)
+      const before = geometry.offset(anchor)
+      let changed = false
+      for (const element of node.querySelectorAll<HTMLElement>('[data-rm-row]')) {
+        changed = geometry.update(Number(element.dataset.rmRow), element.getBoundingClientRect().height) || changed
+      }
+      if (changed) {
+        node.scrollTop += geometry.offset(anchor) - before
+        setMeasurementVersion(value => value + 1)
+      }
+    }
+    const observer = new ResizeObserver(measure)
+    for (const element of node.querySelectorAll('[data-rm-row]')) observer.observe(element)
+    measure()
+    return () => observer.disconnect()
+  }, [geometry, range.start, range.end, measurementVersion])
   const rows = []
   for (let row = range.start; row < range.end; row++) {
     const i = visible[row]
     const end = i + 1 < starts.length ? starts[i + 1] - 1 : code.length
     let offset = starts[i]
-    rows.push(<div key={i} style={{ display: 'flex', height: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span>{foldByLine.has(i) ? <button type="button" aria-label={collapsedStarts.has(i) ? 'Expand block' : 'Collapse block'} onClick={() => toggleFold(i)}>{collapsedStarts.has(i) ? '▸' : '▾'}</button> : <span style={{ width: '2ch', flexShrink: 0 }} />}<code>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
+    rows.push(<div key={i} data-rm-row={row} style={{ display: 'flex', alignItems: 'flex-start', height: wrap ? undefined : lineHeight, minHeight: lineHeight, lineHeight: lineHeight + 'px', whiteSpace: wrap ? 'pre-wrap' : 'pre', background: i === activeLine ? 'rgba(148,163,184,.15)' : undefined }}><span aria-hidden="true" style={{ flex: '0 0 ' + (String(starts.length).length + 2) + 'ch', textAlign: 'right', paddingRight: '1ch', color: '#64748b', userSelect: 'none' }}>{i + 1}</span>{foldByLine.has(i) ? <button type="button" aria-label={collapsedStarts.has(i) ? 'Expand block' : 'Collapse block'} onClick={() => toggleFold(i)}>{collapsedStarts.has(i) ? '▸' : '▾'}</button> : <span style={{ width: '2ch', flexShrink: 0 }} />}<code style={wrap ? { minWidth: 0, flex: 1, overflowWrap: 'anywhere' } : undefined}>{sliceHighlightedRange(code, tokens, starts[i], end > starts[i] && code.charCodeAt(end - 1) === 13 ? end - 1 : end).flatMap(part => {
       const segments = overlaySearch(part.text, offset, part.kind, matches, activeIndex)
       offset += part.text.length
       return segments
@@ -123,7 +150,8 @@ export function RodMirrorVirtualPreview({ code, lineHeight = 22, language = 'tex
       }}>Copy all</button>
       <button type="button" disabled={!foldByLine.size} onClick={() => setFoldState({ source: code, lines: [...foldByLine.keys()] })}>Fold all</button>
       <button type="button" disabled={!collapsed.length} onClick={() => setFoldState({ source: code, lines: [] })}>Unfold all</button>
+      <button type="button" aria-pressed={wrap} onClick={() => { const node = host.current; if (node) pendingLine.current = visible[geometry ? geometry.rowAt(node.scrollTop) : Math.floor(node.scrollTop / lineHeight)] ?? 0; setWrap(value => !value) }}>{wrap ? 'NoWrap' : 'Wrap'}</button>
       <span role="status">{copyStatus}</span>
     </div>
-    <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div></div>
+    <div ref={host} role="region" aria-label="Virtual source viewer" tabIndex={0} style={{ overflow: 'auto', flex: 1, minHeight: 0, fontFamily: 'monospace', overflowAnchor: 'none' }}><div style={{ height: range.before }} />{rows}<div style={{ height: range.after }} /></div></div>
 }
