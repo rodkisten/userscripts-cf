@@ -2,25 +2,25 @@
   "schemaVersion": 1,
   "scripts": {
     "x2": {
-      "version": "1.0.0"
+      "version": "2.0.0"
     },
     "inspektor": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     },
     "rod-dock": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     },
     "github": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     },
     "instagram-saved": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     },
     "gonewild": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     },
     "source-code": {
-      "version": "9.0.0"
+      "version": "10.0.0"
     }
   },
   "disabledScripts": {

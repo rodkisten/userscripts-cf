@@ -351,15 +351,15 @@ importers:
       lightningcss:
         specifier: ^1.33.0
         version: 1.33.0
+      oxlint:
+        specifier: 1.96.0
+        version: 1.96.0(oxlint-tsgolint@7.0.2009)
       postcss:
         specifier: ^8.5.32
         version: 8.5.33
       postcss-nesting:
         specifier: ^14.0.3
         version: 14.0.3(postcss@8.5.33)
-      oxlint:
-        specifier: 1.96.0
-        version: 1.96.0(oxlint-tsgolint@7.0.2009)
       prettier:
         specifier: 3.10.1
         version: 3.10.1
