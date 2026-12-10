@@ -79,10 +79,10 @@ export function X2Panel({
   const query = useX2Query(listsObserver);
   useSyncExternalStore(subscribeFallback, getFallbackSnapshot, getFallbackSnapshot);
   const listsSource = query.isError ? "dom" : "api";
-  const accountLists = query.isError ? fallbackLists() : (query.data ?? []);
+  const accountLists = query.data ?? fallbackLists();
   const [filter, setFilter] = useState("");
-  const [media, setMedia] = useState<"all" | "video" | "media">("all");
-  const [reposts, setReposts] = useState(true);
+  const [media, setMedia] = useState<"all" | "video" | "media">("video");
+  const [reposts, setReposts] = useState(false);
   const [manualHandle, setManualHandle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
