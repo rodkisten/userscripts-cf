@@ -48,20 +48,14 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
   function accountListsPath() {
-    if (/^\/i\/lists\/?$/.test(location.pathname)) return "/i/lists";
-    const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
-    const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
-    return match ? "/" + match[1] + "/lists" : "/i/lists";
+    return "/i/lists";
   }
 
   function rememberVisibleLists() {
     if (!fallbackEnabled || ctx.signal.aborted) {
       return;
     }
-    const ownPath = accountListsPath();
-    if (!ownPath || ![ownPath.toLowerCase(), "/i/lists"].includes(location.pathname.replace(/\/$/, "").toLowerCase())) {
-      return;
-    }
+    if (!/^\/(?:i|[a-zA-Z0-9_]{1,15})\/lists\/?$/i.test(location.pathname)) return;
     let changed = false;
     // The new X renders overlay anchors inside semantic link rows.
     // Restrict discovery to the user's lists, excluding recommendations.
@@ -69,6 +63,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       /^(Suas Listas|Your Lists)$/i.test(node.textContent?.trim() ?? ""),
     );
     const section = heading?.closest("li");
+    // A semantic own-list heading is required on redirected profile routes.
+    if (!section && !/^\/i\/lists\/?$/i.test(location.pathname)) return;
     const nodes = (section ?? document).querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
       if (anchor.closest(selectors.root)) {
@@ -218,7 +214,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   });
   return { open: () => {
     const handle = profileFromPath(location.pathname);
-    state.patch(handle ? { open: true, activeUser: handle } : { open: true });
+    state.patch({ open: true, activeUser: handle ?? "" });
     rememberVisibleLists();
   } };
 }
