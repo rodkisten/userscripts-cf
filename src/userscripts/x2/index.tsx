@@ -14,5 +14,14 @@ export default defineScript({
     connect: ["x.com", "twitter.com", "abs.twimg.com"],
   },
   // Emergency compatibility quarantine: do not initialize queries, mounts or observers.
-  setup() {},
+  setup({ ctx, log }) {
+    ctx.dock.register([
+      {
+        id: "compatibility",
+        label: "X2 · Modo seguro",
+        run: () => log.info("X2 compatibility mode: automatic mounts and network queries disabled"),
+      },
+    ]);
+    log.info("X2 compatibility mode ready");
+  },
 });
