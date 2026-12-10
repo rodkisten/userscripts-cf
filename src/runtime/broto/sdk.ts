@@ -43,7 +43,7 @@ export function createScriptSDK(ctx: ScriptContext): BrotoScriptContext {
 export function createManagedScriptSDK<C extends ManagedContext>(ctx: C, bind: (callback: Cleanup) => Cleanup = callback => callback): BrotoScriptContext<C> {
   const callbacks = new Set<Cleanup>();
   const mounts = new Set<Cleanup>();
-  let queued = false;
+  let frame: number | undefined;
   let disposed = false;
   const log = {
     info: (message: string) =>
@@ -64,12 +64,11 @@ export function createManagedScriptSDK<C extends ManagedContext>(ctx: C, bind: (
     }
   };
   const schedule = () => {
-    if (queued || disposed || ctx.signal.aborted) {
+    if (!callbacks.size || frame !== undefined || disposed || ctx.signal.aborted) {
       return;
     }
-    queued = true;
-    queueMicrotask(() => {
-      queued = false;
+    frame = window.requestAnimationFrame(() => {
+      frame = undefined;
       for (const callback of [...callbacks]) {
         invoke(callback);
       }
@@ -79,6 +78,7 @@ export function createManagedScriptSDK<C extends ManagedContext>(ctx: C, bind: (
   const stopRoute = observeNavigation(window, schedule);
   ctx.onDispose(() => {
     disposed = true;
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
     callbacks.clear();
     for (const cleanup of [...mounts]) {
       cleanup();
