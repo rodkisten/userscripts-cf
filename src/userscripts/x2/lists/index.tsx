@@ -16,7 +16,7 @@ import { createOperationQueries } from "@/userscripts/x2/shared/query/operations
 import { createX2Queries } from "@/userscripts/x2/shared/query/client.js";
 
 /** The X2 account lists are remote data, not a second persisted Broto Store. */
-export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>) {
+export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>, options: { panelOnly?: boolean } = {}) {
   const state = createX2State(ctx);
   const http = inspectHttp(ctx.http);
   const queries = createX2Queries(ctx);
@@ -149,6 +149,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     },
   );
 
+  if (!options.panelOnly) {
   ui.mount(<X2Trigger state={state} />, {
     styles: [css],
     attributes: { "data-x2-root": "trigger" },
@@ -174,6 +175,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       return profileFromPath(location.pathname) && node && !node.closest(selectors.article) ? node : null;
     },
   });
+  }
   let switchingAccount = false;
   const checkAccount = () => {
     if (!switchingAccount && queries.account.changed()) {
@@ -185,7 +187,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   };
   const accountTimer = window.setInterval(checkAccount, 1000);
   ctx.onDispose(() => window.clearInterval(accountTimer));
-  watch(() => {
+  if (!options.panelOnly) watch(() => {
     checkAccount();
     if (fallbackEnabled) {
       rememberVisibleLists();
@@ -196,4 +198,5 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       state.patch({ activeUser: handle });
     }
   });
+  return { open: () => state.patch({ open: true }) };
 }
