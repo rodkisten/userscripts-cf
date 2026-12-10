@@ -130,3 +130,8 @@ Members and embedded list timeline now consume typed infinite observers, dedupli
 ## First block
 
 Native list links and media/repost search filters implemented. Initial X-inspired palette, not pixel parity; Dim theme and actual native theme detection pending. HTTP diagnostics pending. Tests and live verification pending.
+
+
+## Native GraphQL inspector
+
+The Dock Network tab now includes a bounded metadata-only GraphQL inspector fed by the X2 page observer. No session credentials or parameter values are exported. Native realm availability and clipboard behavior require Safari verification. VPS typecheck and test passed for 26e35970a994f3bd5fc0b888d5257105cde63327. Observed-contract preference and detailed sanitized payload capture remain pending.
