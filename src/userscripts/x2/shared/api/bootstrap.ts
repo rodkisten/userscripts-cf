@@ -23,23 +23,26 @@ export function parseBootstrap(code: string) {
 }
 
 function trustedBundles(): string[] {
-  const urls = [...document.scripts].map((script) => script.src);
+  const urls = [...document.scripts].map((script) => script.getAttribute("src") ?? "");
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"], link[rel="preload"][as="script"]')) {
+    urls.push(link.getAttribute("href") ?? "");
+  }
   for (const entry of performance.getEntriesByType("resource")) {
     urls.push(entry.name);
   }
   return [
     ...new Set(
-      urls.filter((url) => {
+      urls.filter((url) => url.trim()).flatMap((url) => {
         try {
-          const parsed = new URL(url);
+          const parsed = new URL(url, document.baseURI);
           return (
             parsed.origin === "https://abs.twimg.com" &&
-            /^\/responsive-web\/[\w./-]+\.js$/.test(parsed.pathname) &&
+            /^\/[\w./-]+\.(?:m?js)$/.test(parsed.pathname) &&
             !parsed.search &&
             !parsed.hash
-          );
+          ) ? [parsed.href] : [];
         } catch {
-          return false;
+          return [];
         }
       }),
     ),
