@@ -28,6 +28,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const fallback = new Map<string, X2List>();
   const cacheKey = queries.account.id ? "x2.lists.cache.v1." + queries.account.id : null;
   let cacheReady = false;
+  let nativeListsPath: string | null = null;
+  const routeKey = cacheKey ? cacheKey + ".route" : null;
   let saveQueue = Promise.resolve();
   const syncTheme = (host: HTMLElement) => {
     const nativeTheme = document.documentElement.getAttribute("data-theme");
@@ -53,6 +55,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   function accountListsPath() {
     const current = location.pathname.match(/^\/([a-zA-Z0-9_]{1,15})\/lists\/?$/i);
     if (current && current[1].toLowerCase() !== "i") return location.pathname;
+    if (nativeListsPath && !queries.account.changed()) return nativeListsPath;
     const anchor = [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((node) => /^\/[a-zA-Z0-9_]{1,15}\/lists\/?$/i.test(node.getAttribute("href") ?? "") && !/^\/i\//i.test(node.getAttribute("href") ?? ""));
     return anchor?.getAttribute("href") ?? null;
   }
@@ -71,6 +74,10 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     const section = heading?.closest("li");
     // A semantic own-list heading is required on redirected profile routes.
     if (!section) return;
+    if (nativeListsPath !== location.pathname) {
+      nativeListsPath = location.pathname;
+      if (routeKey) void ctx.storage.set(routeKey, nativeListsPath).catch(() => undefined);
+    }
     const nodes = section.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
       if (anchor.closest(selectors.root)) {
@@ -127,6 +134,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   void (async () => {
     try {
       const raw: unknown = cacheKey ? await ctx.storage.get(cacheKey, []) : [];
+      const route: unknown = routeKey ? await ctx.storage.get(routeKey, null) : null;
+      if (typeof route === "string" && /^\/[a-zA-Z0-9_]{1,15}\/lists\/?$/i.test(route) && !/^\/i\//i.test(route)) nativeListsPath = route;
       if (ctx.signal.aborted || queries.account.changed()) return;
       if (Array.isArray(raw)) for (const item of raw.slice(0, 250)) {
         if (item && typeof item.id === "string" && LIST_ID.test(item.id) && typeof item.name === "string" && item.name.length < 90) fallback.set(item.id, { id: item.id, name: item.name });
@@ -212,6 +221,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     if (!switchingAccount && queries.account.changed()) {
       switchingAccount = true;
       queries.clear();
+      nativeListsPath = null;
       fallback.clear();
       notifyFallback();
       state.patch({ open: false });
