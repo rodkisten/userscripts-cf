@@ -1,3 +1,4 @@
+import { GraphQLInspector } from "./graphql-inspector.js";
 import { Input } from "./uai/input";
 import * as ScrollArea from "@radix-ui/react-scroll-area";
 import { useMemo, useState } from "react";
@@ -55,6 +56,7 @@ export function NetworkInspector({ entries, sanitize }: { entries: readonly Diag
       {!visible.length && <p className="text-xs text-muted-foreground">Nenhum diagnóstico de rede encontrado.</p>}
     </ScrollArea.Viewport><ScrollArea.Scrollbar orientation="vertical" className="flex w-2 touch-none select-none p-0.5"><ScrollArea.Thumb className="relative flex-1 rounded-full bg-border" /></ScrollArea.Scrollbar></ScrollArea.Root>
     {active && <div className="grid min-w-0 gap-2 rounded-lg border border-solid border-border p-3"><small>{active.time} · {active.simulated ? "Fixture local" : "Diagnóstico registrado"}</small><pre className="m-0 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 font-mono text-xs">{active.detail}</pre></div>}
+    <GraphQLInspector />
     <small className="text-xs text-muted-foreground">Barras de duração relativa; não representam uma captura completa de tráfego.</small>
   </section>;
 }
