@@ -341,6 +341,7 @@ export interface ObserverOptions {
   host?: Window & typeof globalThis;
   signal?: AbortSignal;
   maxBodyCharacters?: number;
+  matchUrl?: (url: string) => boolean;
 }
 
 // Retrocompatibilidade com nomes anteriores
@@ -356,6 +357,7 @@ export type XHRObserverOptions = ObserverOptions;
 interface FetchListenerEntry {
   callback: (event: FetchObserverEvent) => void;
   maxBodyCharacters: number;
+  matchUrl?: (url: string) => boolean;
 }
 
 interface FetchRegistryEntry {
@@ -383,7 +385,7 @@ const nativeFetchObservers = sharedObserverRegistry<Window & typeof globalThis, 
 
 export function observePageFetch(
   callback: (event: FetchObserverEvent) => void,
-  { host = window, signal, maxBodyCharacters = Infinity }: FetchObserverOptions = {},
+  { host = window, signal, maxBodyCharacters = Infinity, matchUrl }: FetchObserverOptions = {},
 ): () => void {
   if (typeof callback !== "function") throw new TypeError("Expected network observer");
   if (typeof host.fetch !== "function") return () => {};
@@ -393,10 +395,10 @@ export function observePageFetch(
     const original = host.fetch;
     const listeners = new Set<FetchListenerEntry>();
 
-    const getEffectiveLimit = () => {
+    const getEffectiveLimit = (url: string) => {
       let limit = 0;
       for (const item of listeners) {
-        if (item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
+        if ((!item.matchUrl || item.matchUrl(url)) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
       }
       return limit;
     };
@@ -404,6 +406,7 @@ export function observePageFetch(
     const emit = (event: FetchObserverEvent) => {
       for (const listener of [...listeners]) {
         try {
+          if (listener.matchUrl && !listener.matchUrl(event.url)) continue;
           if (listener.maxBodyCharacters <= 0) {
             listener.callback({
               ...event,
@@ -438,10 +441,11 @@ export function observePageFetch(
         const start = performance.now();
         const input = args[0];
         const init = args[1];
-        const effectiveLimit = getEffectiveLimit();
+
   
         const isRequestObj = typeof Request !== "undefined" && input instanceof Request;
         const url = typeof input === "string" ? input : isRequestObj ? input.url : String(input);
+        const effectiveLimit = getEffectiveLimit(url);
         const method = (init?.method || (isRequestObj ? input.method : "GET")).toUpperCase();
   
         const mergedHeaders = new Headers(isRequestObj ? input.headers : undefined);
@@ -467,7 +471,7 @@ export function observePageFetch(
           async (response) => {
             const responseContentType = response.headers?.get("content-type") || null;
             const responseHeaders = serializeHeaders(response.headers);
-            const currentLimit = getEffectiveLimit();
+            const currentLimit = getEffectiveLimit(url);
   
             let body: string | null = null;
             let truncated = false;
@@ -528,7 +532,7 @@ export function observePageFetch(
     nativeFetchObservers.set(host, entry);
   }
 
-  const listenerEntry: FetchListenerEntry = { callback, maxBodyCharacters };
+  const listenerEntry: FetchListenerEntry = { callback, maxBodyCharacters, matchUrl };
   entry.listeners.add(listenerEntry);
 
   const off = () => {
@@ -553,6 +557,7 @@ export function observePageFetch(
 interface XHRListenerEntry {
   callback: (event: XHRObserverEvent) => void;
   maxBodyCharacters: number;
+  matchUrl?: (url: string) => boolean;
 }
 
 interface XHRRegistryEntry {
@@ -569,7 +574,7 @@ const xhrObservers = sharedObserverRegistry<object, XHRRegistryEntry>("xhr");
 
 export function observePageXHR(
   callback: (event: XHRObserverEvent) => void,
-  { host = window, signal, maxBodyCharacters = Infinity }: XHRObserverOptions = {},
+  { host = window, signal, maxBodyCharacters = Infinity, matchUrl }: XHRObserverOptions = {},
 ): () => void {
   const prototype = host.XMLHttpRequest?.prototype;
   if (!prototype) return () => {};
@@ -585,10 +590,10 @@ export function observePageXHR(
       { method: string; url: string; requestHeaders: Record<string, string> }
     >();
 
-    const getEffectiveLimit = () => {
+    const getEffectiveLimit = (url: string) => {
       let limit = 0;
       for (const item of listeners) {
-        if (item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
+        if ((!item.matchUrl || item.matchUrl(url)) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
       }
       return limit;
     };
@@ -698,7 +703,8 @@ export function observePageXHR(
   
             for (const listener of [...listeners]) {
               try {
-                if (listener.maxBodyCharacters <= 0) {
+                if (listener.matchUrl && !listener.matchUrl(event.url)) continue;
+          if (listener.maxBodyCharacters <= 0) {
                   listener.callback({
                     ...event,
                     body: null,
@@ -741,7 +747,7 @@ export function observePageXHR(
     xhrObservers.set(prototype, entry);
   }
 
-  const listenerEntry: XHRListenerEntry = { callback, maxBodyCharacters };
+  const listenerEntry: XHRListenerEntry = { callback, maxBodyCharacters, matchUrl };
   entry.listeners.add(listenerEntry);
 
   const off = () => {
