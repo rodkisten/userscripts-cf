@@ -68,7 +68,7 @@ export function X2Panel({
     }
     if (current.open && !dialog.open) {
       try {
-        dialog.showModal();
+        dialog.show();
       } catch (error) {
         state.patch({ open: false, error: "Falha ao abrir o painel: " + String(error) });
       }
@@ -87,6 +87,7 @@ export function X2Panel({
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
   const [budgetRevision, setBudgetRevision] = useState(0);
+  const [budgetExpanded, setBudgetExpanded] = useState(false);
   const [followAfterAdd, setFollowAfterAdd] = useState(false);
   const [disableRepostsAfterAdd, setDisableRepostsAfterAdd] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -129,7 +130,7 @@ export function X2Panel({
   const journalLoading = useRef<Promise<void> | null>(null);
   const readJournal = () => setHistory(journal.entries().slice().reverse());
   useEffect(() => {
-    if (journalLoading.current) {
+    if (!current.open || journalLoading.current) {
       return;
     }
     journalLoading.current = journal
@@ -145,7 +146,7 @@ export function X2Panel({
           setJournalError(String(error));
         }
       });
-  }, [journal, signal]);
+  }, [journal, signal, current.open]);
 
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
@@ -155,6 +156,7 @@ export function X2Panel({
   const preferenceWrites = useRef(Promise.resolve());
 
   useEffect(() => {
+    if (!current.open || prefsReady) return;
     let active = true;
     void preferencesRef.current
       .load()
@@ -173,7 +175,7 @@ export function X2Panel({
     return () => {
       active = false;
     };
-  }, [signal, state]);
+  }, [signal, state, current.open, prefsReady]);
 
   function recordListUse(id: string, preset?: { media: typeof media; reposts: boolean }) {
     if (!prefsReady || signal.aborted) {
@@ -389,11 +391,11 @@ export function X2Panel({
               {String(query.error)}
             </p>
           )}
-          <details className={styles.budgetDisclosure}>
+          <details className={styles.budgetDisclosure} onToggle={(event) => setBudgetExpanded(event.currentTarget.open)}>
             <summary>Limites de operações e fila {current.busy ? "· " + (progress || "em andamento") : ""}</summary>
             <RateLimitPanel
               budget={budget}
-              open={current.open}
+              open={current.open && budgetExpanded}
               busy={current.busy}
               paused={paused}
               progress={progress}
