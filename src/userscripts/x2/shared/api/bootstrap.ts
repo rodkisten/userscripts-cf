@@ -47,8 +47,8 @@ function trustedBundles(): string[] {
       }),
     ),
   ]
-    .sort((a, b) => Number(/\/main\./.test(b)) - Number(/\/main\./.test(a)))
-    .slice(0, 32);
+    .sort((a, b) => Number(/\/(?:main\.|entry-client-)/.test(b)) - Number(/\/(?:main\.|entry-client-)/.test(a)))
+    .slice(0, 96);
 }
 
 export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
