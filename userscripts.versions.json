@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "scripts": {
     "x2": {
-      "version": "5.0.14"
+      "version": "5.0.15"
     },
     "inspektor": {
-      "version": "13.0.0"
+      "version": "13.0.1"
     },
     "rod-dock": {
       "version": "13.0.0"
@@ -20,7 +20,7 @@
       "version": "13.0.0"
     },
     "source-code": {
-      "version": "13.0.0"
+      "version": "13.0.1"
     }
   },
   "disabledScripts": {
