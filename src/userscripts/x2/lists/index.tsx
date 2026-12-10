@@ -26,6 +26,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const preferences = createListPreferences(ctx.storage, queries.account.id);
   const observer = queries.observe("account-lists", {}, (signal) => readAccountLists(http, signal, ctx.http));
   const fallback = new Map<string, X2List>();
+  const cacheKey = queries.account.id ? "x2.lists.cache.v1." + queries.account.id : null;
+  let cacheReady = false;
+  let saveQueue = Promise.resolve();
   const syncTheme = (host: HTMLElement) => {
     const nativeTheme = document.documentElement.getAttribute("data-theme");
     const theme = nativeTheme === "light" ? "light" : nativeTheme === "dim" ? "dim" : "dark";
@@ -55,7 +58,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   }
 
   function rememberVisibleLists() {
-    if (!fallbackEnabled || ctx.signal.aborted) {
+    if (ctx.signal.aborted || queries.account.changed() || !cacheReady) {
       return;
     }
     if (!/^\/[a-zA-Z0-9_]{1,15}\/lists\/?$/i.test(location.pathname) || /^\/i\//i.test(location.pathname)) return;
@@ -96,6 +99,13 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     }
     if (changed) {
       notifyFallback();
+      if (cacheKey) {
+        const snapshot = fallbackLists();
+        saveQueue = saveQueue.catch(() => undefined).then(async () => {
+          if (!queries.account.changed() && !ctx.signal.aborted) await ctx.storage.set(cacheKey, snapshot);
+        });
+        void saveQueue.catch(() => undefined);
+      }
     }
   }
 
@@ -108,13 +118,24 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       return;
     }
     fallbackEnabled = error;
-    fallback.clear();
     notifyFallback();
     if (fallbackEnabled) {
       rememberVisibleLists();
     }
   }
 
+  void (async () => {
+    try {
+      const raw: unknown = cacheKey ? await ctx.storage.get(cacheKey, []) : [];
+      if (ctx.signal.aborted || queries.account.changed()) return;
+      if (Array.isArray(raw)) for (const item of raw.slice(0, 250)) {
+        if (item && typeof item.id === "string" && LIST_ID.test(item.id) && typeof item.name === "string" && item.name.length < 90) fallback.set(item.id, { id: item.id, name: item.name });
+      }
+    } finally {
+      cacheReady = true;
+      if (!ctx.signal.aborted && !queries.account.changed()) { notifyFallback(); rememberVisibleLists(); }
+    }
+  })().catch(() => undefined);
   const unsubscribeQuery = observer.subscribe(syncFallback);
   syncFallback();
   ctx.onDispose(() => {
@@ -191,6 +212,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     if (!switchingAccount && queries.account.changed()) {
       switchingAccount = true;
       queries.clear();
+      fallback.clear();
+      notifyFallback();
       state.patch({ open: false });
       state.patch({ error: "Sessão do X alterada. Atualize a página para reativar o X2." });
     }
@@ -199,7 +222,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   ctx.onDispose(() => window.clearInterval(accountTimer));
   if (options.panelOnly) {
     const fallbackTimer = window.setInterval(() => {
-      if (state.get().open && fallbackEnabled) rememberVisibleLists();
+      if (state.get().open) rememberVisibleLists();
     }, 2000);
     ctx.onDispose(() => window.clearInterval(fallbackTimer));
   }
