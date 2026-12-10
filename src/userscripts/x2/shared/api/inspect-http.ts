@@ -5,7 +5,10 @@ export const X2_HTTP_EVENT = "rod-http:exchange";
 const secret =
   /^(authorization|cookie|set-cookie|x-csrf-token|ct0|auth_token|access_token|refresh_token|password|token|api[_-]?key)$/i;
 
+const MAX_CAPTURE_CHARS = 32_768;
+
 function redact(value: string): string {
+  if (value.length > MAX_CAPTURE_CHARS) return "[Payload omitted: capture limit]";
   try {
     return JSON.stringify(JSON.parse(value), (key, item) => (secret.test(key) ? "[REDACTED]" : item));
   } catch {
@@ -18,7 +21,7 @@ function redact(value: string): string {
 
 function safeUrl(value: string): string {
   const url = new URL(value, location.origin);
-  for (const [key, item] of url.searchParams) {
+  for (const [key, item] of [...url.searchParams]) {
     url.searchParams.set(key, secret.test(key) ? "[REDACTED]" : redact(item));
   }
   return url.href;
@@ -63,6 +66,11 @@ export function inspectHttp(http: X2Http): X2Http {
       try {
         const response = await http.request(input, options);
         try {
+          const length = Number(response.headers.get("content-length"));
+          if (!Number.isFinite(length) || length <= 0 || length > MAX_CAPTURE_CHARS || response.headers.get("content-encoding")) {
+            emit({ phase: "response", response: { status: response.status, headers: headersOf(response.headers), body: null, bodyUnavailable: true } });
+            return response;
+          }
           const clone = response.clone();
           void clone.text().then(
             (body) =>
