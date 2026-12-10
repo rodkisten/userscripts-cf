@@ -19,7 +19,8 @@ export default defineScript({
     let panel: { open(): void } | undefined;
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "Listas";
+    button.className = "outline-focus flex size-full items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2";
+    button.innerHTML = '<span class="relative"><span class="flex size-6 items-center justify-center *:size-full"><svg aria-hidden="true" display="flex" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" height="1em" width="1em" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span></span>';
     button.setAttribute("aria-label", "Abrir listas X2");
     button.addEventListener("click", () => {
       if (ctx.signal.aborted) return;
@@ -34,7 +35,12 @@ export default defineScript({
     const hidden = new Set<HTMLElement>();
     watch(() => {
       const nav = document.querySelector('nav[aria-label="Principal"],nav[aria-label="Primary"],nav[data-bottom-bar]');
-      if (nav && button.parentElement !== nav) nav.append(button);
+      const grok = nav?.querySelector<HTMLAnchorElement>('a[href="/i/grok"]');
+      if (grok?.parentElement && button.parentElement !== grok.parentElement) {
+        grok.before(button);
+      } else if (nav && !nav.contains(button)) {
+        nav.append(button);
+      }
       for (const node of document.querySelectorAll<HTMLElement>('a[href="/i/grok"],a[href^="/i/grok/"],button[aria-label*="Grok" i]')) {
         if (!node.hidden) { node.hidden = true; hidden.add(node); }
       }
