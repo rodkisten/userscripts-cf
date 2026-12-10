@@ -7,8 +7,8 @@ export function discoverOperationIds(bundle: string): Partial<Record<XOperationN
   const result: Partial<Record<XOperationName, string>> = {};
   const known = new Set([...Object.keys(operations), "ListsManagementPageTimeline", "ListMemberships"]);
   const patterns = [
-    /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']([\w]+)["']/g,
-    /operationName\s*:\s*["']([\w]+)["']\s*,\s*queryId\s*:\s*["']([\w-]{8,64})["']/g,
+    /["']?queryId["']?\s*:\s*["']([\w-]{8,64})["']\s*,\s*["']?operationName["']?\s*:\s*["']([\w]+)["']/g,
+    /["']?operationName["']?\s*:\s*["']([\w]+)["']\s*,\s*["']?queryId["']?\s*:\s*["']([\w-]{8,64})["']/g,
   ];
   for (const [index, pattern] of patterns.entries()) {
     for (const match of bundle.matchAll(pattern)) {
