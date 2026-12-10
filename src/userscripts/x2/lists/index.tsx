@@ -48,14 +48,17 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
   function accountListsPath() {
-    return "/i/lists";
+    const current = location.pathname.match(/^\/([a-zA-Z0-9_]{1,15})\/lists\/?$/i);
+    if (current && current[1].toLowerCase() !== "i") return location.pathname;
+    const anchor = [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((node) => /^\/[a-zA-Z0-9_]{1,15}\/lists\/?$/i.test(node.getAttribute("href") ?? "") && !/^\/i\//i.test(node.getAttribute("href") ?? ""));
+    return anchor?.getAttribute("href") ?? null;
   }
 
   function rememberVisibleLists() {
     if (!fallbackEnabled || ctx.signal.aborted) {
       return;
     }
-    if (!/^\/(?:i|[a-zA-Z0-9_]{1,15})\/lists\/?$/i.test(location.pathname)) return;
+    if (!/^\/[a-zA-Z0-9_]{1,15}\/lists\/?$/i.test(location.pathname) || /^\/i\//i.test(location.pathname)) return;
     let changed = false;
     // The new X renders overlay anchors inside semantic link rows.
     // Restrict discovery to the user's lists, excluding recommendations.
@@ -64,8 +67,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
     );
     const section = heading?.closest("li");
     // A semantic own-list heading is required on redirected profile routes.
-    if (!section && !/^\/i\/lists\/?$/i.test(location.pathname)) return;
-    const nodes = (section ?? document).querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
+    if (!section) return;
+    const nodes = section.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
       if (anchor.closest(selectors.root)) {
         continue;
@@ -75,7 +78,6 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
         continue;
       }
       const row = anchor.closest('[role="link"][data-href]');
-      if (row && !section) continue;
       const candidate =
         row?.querySelector(".x-middot-group > div:first-child")?.textContent?.trim() ||
         anchor.querySelector(selectors.autoText)?.textContent?.trim() ||
@@ -142,7 +144,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
         onNativeLists={() => {
           const path = accountListsPath();
           if (!path) {
-            state.patch({ error: "Não foi possível identificar o perfil da conta para abrir /:user/lists." });
+            state.patch({ error: "Abra a página de listas pelo menu nativo do X." });
             return;
           }
           state.patch({ open: false });
