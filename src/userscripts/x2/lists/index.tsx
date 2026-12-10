@@ -28,7 +28,8 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const fallback = new Map<string, X2List>();
   const syncTheme = (host: HTMLElement) => {
     const nativeTheme = document.documentElement.getAttribute("data-theme");
-    host.dataset.x2Theme = nativeTheme === "light" ? "light" : nativeTheme === "dim" ? "dim" : "dark";
+    const theme = nativeTheme === "light" ? "light" : nativeTheme === "dim" ? "dim" : "dark";
+    if (host.dataset.x2Theme !== theme) host.dataset.x2Theme = theme;
   };
   let fallbackEnabled = false;
   let fallbackRevision = 0;
