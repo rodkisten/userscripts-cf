@@ -10,11 +10,16 @@ export default defineScript({
     tags: ["x", "lists", "experimental"],
     matches: ["https://x.com/*", "https://twitter.com/*"],
     exclude: [],
-    grants: ["GM_xmlhttpRequest", "GM.xmlHttpRequest"],
+    grants: ["unsafeWindow", "GM_xmlhttpRequest", "GM.xmlHttpRequest"],
     connect: ["x.com", "twitter.com", "abs.twimg.com"],
   },
   setup(sdk) {
     const { ctx, log, watch } = sdk;
+    void import("./shared/api/native-observer.js").then(({ startNativeOperationObserver }) => {
+      if (ctx.signal.aborted) return;
+      const observer = startNativeOperationObserver(ctx.signal);
+      if (!observer.available) log.error("X2: native network observation unavailable");
+    }).catch(error => log.error(String(error)));
     let pending: Promise<void> | undefined;
     let panel: { open(): void } | undefined;
     const button = document.createElement("button");
