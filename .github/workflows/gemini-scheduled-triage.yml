@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: "Get repository labels"
         id: "get_labels"
-        uses: "actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd" # ratchet:actions/github-script@v8.0.0
+        uses: "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3" # ratchet:actions/github-script@v9.0.0
         with:
           # NOTE: we intentionally do not use the minted token. The default
           # GITHUB_TOKEN provided by the action has enough permissions to read
@@ -133,7 +133,7 @@ jobs:
         id: "extract_triaged"
         if: |-
           ${{ steps.gemini_issue_analysis.outputs.summary != '' }}
-        uses: "actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd" # ratchet:actions/github-script@v8.0.0
+        uses: "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3" # ratchet:actions/github-script@v9.0.0
         env:
           AVAILABLE_LABELS: "${{ steps.get_labels.outputs.available_labels }}"
           GEMINI_SUMMARY: "${{ steps.gemini_issue_analysis.outputs.summary }}"
@@ -194,7 +194,7 @@ jobs:
         id: "mint_identity_token"
         if: |-
           ${{ vars.APP_ID }}
-        uses: "actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf" # ratchet:actions/create-github-app-token@v2
+        uses: "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc" # ratchet:actions/create-github-app-token@v3
         with:
           app-id: "${{ vars.APP_ID }}"
           private-key: "${{ secrets.APP_PRIVATE_KEY }}"
@@ -206,7 +206,7 @@ jobs:
         env:
           AVAILABLE_LABELS: "${{ needs.triage.outputs.available_labels }}"
           TRIAGED_ISSUES: "${{ needs.triage.outputs.triaged_issues }}"
-        uses: "actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd" # ratchet:actions/github-script@v8.0.0
+        uses: "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3" # ratchet:actions/github-script@v9.0.0
         with:
           # Use the provided token so that the "gemini-cli" is the actor in the
           # log for what changed the labels.
