@@ -133,6 +133,6 @@
     "tailwindcss": "^4.3.5",
     "vaul": "^1.1.2"
   },
-  "version": "17.0.13",
+  "version": "17.0.14",
   "packageManager": "pnpm@12.23.0"
 }
