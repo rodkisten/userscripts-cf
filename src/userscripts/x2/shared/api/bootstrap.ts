@@ -1,5 +1,6 @@
 import type { X2Http } from "@/userscripts/x2/shared/api/types.js";
 import { discoverOperationIds } from "@/userscripts/x2/shared/api/discovery.js";
+import { operations } from "@/userscripts/x2/shared/api/operations/index.js";
 import { setClientBearer } from "@/userscripts/x2/shared/api/session.js";
 
 /** Single-flight read of the trusted X main bundle. No code execution or persistence. */
@@ -11,11 +12,11 @@ export function parseBootstrap(code: string) {
   const ids = discoverOperationIds(code);
   const operation = [
     ...code.matchAll(
-      /queryId\s*:\s*["']([\w-]{8,64})["']\s*,\s*operationName\s*:\s*["']ListsManagementPageTimeline["']/g,
+      /["']?queryId["']?\s*:\s*["']([\w-]{8,64})["']\s*,\s*["']?operationName["']?\s*:\s*["']ListsManagementPageTimeline["']/g,
     ),
   ][0];
   const context = operation ? code.slice(operation.index, (operation.index ?? 0) + 5000) : "";
-  const flags = context.match(/featureSwitches:\s*\[([^\]]*)\]/)?.[1] ?? "";
+  const flags = context.match(/["']?featureSwitches["']?\s*:\s*\[([^\]]*)\]/)?.[1] ?? "";
   const features = Object.fromEntries(
     [...flags.matchAll(/["']([^"']+)["']/g)].map((match) => [match[1], false]),
   );
@@ -57,12 +58,13 @@ export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
   if (!urls.length) {
     throw new Error("Bundles atuais do X não encontrados.");
   }
-  const key = urls.join("\n");
+  const key = [...urls].sort().join("\n");
   if (!pending || bundleUrl !== key) {
     bundleUrl = key;
     const flight = (async () => {
       const merged: ReturnType<typeof parseBootstrap> = { bearer: "", ids: {}, features: {} };
-      // Bound concurrency and total discovery time; do not block the picker for 32 serial timeouts.
+      const required = [...Object.keys(operations), "ListsManagementPageTimeline", "ListMemberships"];
+      // Stop only when all supported operations have been discovered.
       const deadline = AbortSignal.timeout(25_000);
       for (let offset = 0; offset < urls.length && !deadline.aborted; offset += 4) {
         const results = await Promise.allSettled(
@@ -90,6 +92,7 @@ export async function getX2Bootstrap(http: X2Http, signal: AbortSignal) {
             merged.features = parsed.features;
           }
         }
+        if (merged.bearer && required.every((name) => Object.prototype.hasOwnProperty.call(merged.ids, name))) break;
       }
       if (!merged.bearer) {
         throw new Error("Credencial pública do cliente X não encontrada.");
