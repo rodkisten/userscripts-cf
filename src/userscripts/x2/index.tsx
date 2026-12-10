@@ -13,15 +13,28 @@ export default defineScript({
     grants: ["GM_xmlhttpRequest", "GM.xmlHttpRequest"],
     connect: ["x.com", "twitter.com", "abs.twimg.com"],
   },
-  // Emergency compatibility quarantine: do not initialize queries, mounts or observers.
-  setup({ ctx, log }) {
+  setup(sdk) {
+    const { ctx, log } = sdk;
+    let pending: Promise<void> | undefined;
+    let panel: { open(): void } | undefined;
     ctx.dock.register([
       {
-        id: "compatibility",
-        label: "X2 · Modo seguro",
-        run: () => log.info("X2 compatibility mode: automatic mounts and network queries disabled"),
+        id: "lists",
+        label: "X2 · Abrir listas",
+        run: () => {
+          if (ctx.signal.aborted) return;
+          if (panel) { panel.open(); return; }
+          if (pending) return;
+          pending = import("./lists/index.js").then(({ setupX2 }) => {
+            if (ctx.signal.aborted) return;
+            panel = setupX2(sdk, { panelOnly: true });
+            panel.open();
+          }).catch(error => {
+            log.error(String(error));
+          }).finally(() => { pending = undefined; });
+        },
       },
     ]);
-    log.info("X2 compatibility mode ready");
+    log.info("X2 manual panel mode ready");
   },
 });
