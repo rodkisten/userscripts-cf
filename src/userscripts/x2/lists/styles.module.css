@@ -27,6 +27,7 @@
   position: fixed;
   bottom: max(74px, env(safe-area-inset-bottom));
   right: 14px;
+  pointer-events: none;
   z-index: 2147483647;
 }
 :host([data-x2-position="navigation"]) {
@@ -44,6 +45,7 @@
   box-sizing: border-box;
 }
 .trigger {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -76,6 +78,7 @@
   outline-offset: 2px;
 }
 .panel {
+  pointer-events: auto;
   position: fixed;
   inset: auto 0 0;
   margin: 0 auto;
