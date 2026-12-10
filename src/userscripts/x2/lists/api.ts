@@ -75,7 +75,7 @@ export function profileFromPath(path: string): string | null {
   return match && !reserved.test(match[1]) ? match[1] : null;
 }
 
-export function searchHref(listId: string, media: "all" | "video" | "media" = "all", reposts = true): string {
+export function searchHref(listId: string, media: "all" | "video" | "media" = "video", reposts = false): string {
   if (!LIST_ID.test(listId)) {
     throw new Error("ID de lista inválido.");
   }
@@ -89,7 +89,7 @@ export function searchHref(listId: string, media: "all" | "video" | "media" = "a
   return (
     "/search?" +
     new URLSearchParams({
-      q: "list:" + listId + filter + (reposts ? "" : " -filter:retweets"),
+      q: "list:" + listId + (reposts ? "" : " -filter:retweets") + " -filter:replies" + filter,
       src: "typed_query",
       f: "live",
     })
