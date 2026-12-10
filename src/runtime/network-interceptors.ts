@@ -337,6 +337,10 @@ export interface NetworkObserverEvent {
   error?: string;
 }
 
+function matchesObserverUrl(match: ((url: string) => boolean) | undefined, url: string): boolean {
+  try { return !match || match(url); } catch { return false; }
+}
+
 export interface ObserverOptions {
   host?: Window & typeof globalThis;
   signal?: AbortSignal;
@@ -398,7 +402,7 @@ export function observePageFetch(
     const getEffectiveLimit = (url: string) => {
       let limit = 0;
       for (const item of listeners) {
-        if ((!item.matchUrl || item.matchUrl(url)) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
+        if (matchesObserverUrl(item.matchUrl, url) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
       }
       return limit;
     };
@@ -406,7 +410,7 @@ export function observePageFetch(
     const emit = (event: FetchObserverEvent) => {
       for (const listener of [...listeners]) {
         try {
-          if (listener.matchUrl && !listener.matchUrl(event.url)) continue;
+          if (!matchesObserverUrl(listener.matchUrl, event.url)) continue;
           if (listener.maxBodyCharacters <= 0) {
             listener.callback({
               ...event,
@@ -593,7 +597,7 @@ export function observePageXHR(
     const getEffectiveLimit = (url: string) => {
       let limit = 0;
       for (const item of listeners) {
-        if ((!item.matchUrl || item.matchUrl(url)) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
+        if (matchesObserverUrl(item.matchUrl, url) && item.maxBodyCharacters > limit) limit = item.maxBodyCharacters;
       }
       return limit;
     };
@@ -627,7 +631,7 @@ export function observePageXHR(
       try {
         const info = metadata.get(this) || { method: "GET", url: "", requestHeaders: {} };
         const start = performance.now();
-        const bodyLimit = getEffectiveLimit();
+        const bodyLimit = getEffectiveLimit(info.url);
         const requestContentType = info.requestHeaders["content-type"] || null;
   
         const requestBodyPromise =
@@ -652,7 +656,7 @@ export function observePageXHR(
               }
             } catch {}
   
-            const limit = getEffectiveLimit();
+            const limit = getEffectiveLimit(info.url);
             let body: string | null = null;
             let truncated = false;
   
@@ -703,7 +707,7 @@ export function observePageXHR(
   
             for (const listener of [...listeners]) {
               try {
-                if (listener.matchUrl && !listener.matchUrl(event.url)) continue;
+                if (!matchesObserverUrl(listener.matchUrl, event.url)) continue;
           if (listener.maxBodyCharacters <= 0) {
                   listener.callback({
                     ...event,
