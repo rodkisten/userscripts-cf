@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "scripts": {
     "x2": {
-      "version": "5.0.9"
+      "version": "5.0.10"
     },
     "inspektor": {
       "version": "13.0.0"
