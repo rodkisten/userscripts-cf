@@ -63,7 +63,13 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       return;
     }
     let changed = false;
-    const nodes = document.querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
+    // The new X renders overlay anchors inside semantic link rows.
+    // Restrict discovery to the user's lists, excluding recommendations.
+    const heading = [...document.querySelectorAll("h2")].find((node) =>
+      /^(Suas Listas|Your Lists)$/i.test(node.textContent?.trim() ?? ""),
+    );
+    const section = heading?.closest("li");
+    const nodes = (section ?? document).querySelectorAll<HTMLAnchorElement>(selectors.listLinks);
     for (const anchor of nodes) {
       if (anchor.closest(selectors.root)) {
         continue;
@@ -72,8 +78,12 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       if (!id || !LIST_ID.test(id)) {
         continue;
       }
+      const row = anchor.closest('[role="link"][data-href]');
+      if (row && !section) continue;
       const candidate =
-        anchor.querySelector(selectors.autoText)?.textContent?.trim() || anchor.textContent?.trim() || "";
+        row?.querySelector(".x-middot-group > div:first-child")?.textContent?.trim() ||
+        anchor.querySelector(selectors.autoText)?.textContent?.trim() ||
+        anchor.textContent?.trim() || "";
       const label = candidate
         .split("\n")[0]
         .replace(/\s*\d[\d.,]*\s*(?:members?|membros?).*$/i, "")
@@ -206,5 +216,9 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       state.patch({ activeUser: handle });
     }
   });
-  return { open: () => state.patch({ open: true }) };
+  return { open: () => {
+    const handle = profileFromPath(location.pathname);
+    state.patch(handle ? { open: true, activeUser: handle } : { open: true });
+    rememberVisibleLists();
+  } };
 }
