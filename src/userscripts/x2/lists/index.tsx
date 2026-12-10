@@ -48,9 +48,10 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   const fallbackLists = () => [...fallback.values()].slice(-250);
 
   function accountListsPath() {
+    if (/^\/i\/lists\/?$/.test(location.pathname)) return "/i/lists";
     const anchor = document.querySelector<HTMLAnchorElement>(selectors.currentAccountLinks);
     const match = anchor?.getAttribute("href")?.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
-    return match ? "/" + match[1] + "/lists" : null;
+    return match ? "/" + match[1] + "/lists" : "/i/lists";
   }
 
   function rememberVisibleLists() {
@@ -58,7 +59,7 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
       return;
     }
     const ownPath = accountListsPath();
-    if (!ownPath || location.pathname.replace(/\/$/, "").toLowerCase() !== ownPath.toLowerCase()) {
+    if (!ownPath || ![ownPath.toLowerCase(), "/i/lists"].includes(location.pathname.replace(/\/$/, "").toLowerCase())) {
       return;
     }
     let changed = false;
@@ -188,6 +189,12 @@ export function setupX2({ ctx, ui, watch }: BrotoScriptContext<X2RuntimeContext>
   };
   const accountTimer = window.setInterval(checkAccount, 1000);
   ctx.onDispose(() => window.clearInterval(accountTimer));
+  if (options.panelOnly) {
+    const fallbackTimer = window.setInterval(() => {
+      if (state.get().open && fallbackEnabled) rememberVisibleLists();
+    }, 2000);
+    ctx.onDispose(() => window.clearInterval(fallbackTimer));
+  }
   if (!options.panelOnly) watch(() => {
     checkAccount();
     if (fallbackEnabled) {
