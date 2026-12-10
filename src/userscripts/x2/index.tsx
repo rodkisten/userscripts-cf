@@ -1,5 +1,4 @@
 import { defineScript } from "@/runtime/broto/sdk.js";
-import { setupX2 } from "@/userscripts/x2/lists/index.js";
 
 export default defineScript({
   id: "x2",
@@ -14,5 +13,6 @@ export default defineScript({
     grants: ["GM_xmlhttpRequest", "GM.xmlHttpRequest"],
     connect: ["x.com", "twitter.com", "abs.twimg.com"],
   },
-  setup: setupX2,
+  // Emergency compatibility quarantine: do not initialize queries, mounts or observers.
+  setup() {},
 });
