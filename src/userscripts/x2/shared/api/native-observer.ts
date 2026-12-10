@@ -10,7 +10,11 @@ export function startNativeOperationObserver(signal: AbortSignal) {
   const host = typeof unsafeWindow === "undefined" ? undefined : unsafeWindow;
   if (!host || signal.aborted) return { registry, available: false };
   const matchUrl = (url: string) => describeOperation({ url, method: "GET", durationMs: 0 }, location.origin) !== null;
-  const record = (event: Parameters<typeof registry.record>[0]) => registry.record(event);
+  const record = (event: Parameters<typeof registry.record>[0]) => {
+    registry.record(event);
+    const operation = describeOperation(event, location.origin);
+    if (operation) document.dispatchEvent(new CustomEvent("rod:graphql-operation", { detail: JSON.stringify(operation) }));
+  };
   const options = { host, signal, matchUrl, maxBodyCharacters: 0 };
   let stopFetch: (() => void) | undefined;
   try {
