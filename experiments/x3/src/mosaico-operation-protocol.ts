@@ -20,40 +20,26 @@ type Claim = {
 export function isRecoverable(operation: Operation) {
   return (
     operation.status === 'pending' ||
-    (
-      operation.status === 'running' &&
+    (operation.status === 'running' &&
       typeof operation.attempts === 'number' &&
       operation.attempts < 5 &&
-      (operation.lease_until ?? 0) <= Date.now()
-    )
+      (operation.lease_until ?? 0) <= Date.now())
   );
 }
 
-export async function claimOperation(
-  account: string,
-  id: string,
-  guard: () => void,
-) {
+export async function claimOperation(account: string, id: string, guard: () => void) {
   const path = '/operations/' + id;
 
   guard();
 
-  const claim = await mosaicoRequest<Claim>(
-    account, 'POST', path + '/claim',
-  );
+  const claim = await mosaicoRequest<Claim>(account, 'POST', path + '/claim');
 
   const lease = claim?.lease_token;
 
-  const request = <T>(
-    method: 'GET' | 'POST',
-    suffix: string,
-    body?: unknown,
-  ) => {
+  const request = <T>(method: 'GET' | 'POST', suffix: string, body?: unknown) => {
     guard();
 
-    return mosaicoRequest<T>(
-      account, method, path + suffix, body, lease,
-    );
+    return mosaicoRequest<T>(account, method, path + suffix, body, lease);
   };
 
   return {
@@ -62,9 +48,7 @@ export async function claimOperation(
     async members(): Promise<OperationMember[]> {
       if (!lease) return [];
 
-      const rows = await request<OperationMember[]>(
-        'GET', '/members',
-      );
+      const rows = await request<OperationMember[]>('GET', '/members');
 
       if (!Array.isArray(rows)) {
         throw Error('Progresso remoto inválido');
@@ -81,11 +65,7 @@ export async function claimOperation(
 
     async completeMember(userId: string) {
       if (lease) {
-        await request(
-          'POST',
-          '/members/' + userId,
-          { status: 'complete' },
-        );
+        await request('POST', '/members/' + userId, { status: 'complete' });
       }
     },
 

@@ -1,13 +1,7 @@
-export function startHeartbeat(
-  renew: () => Promise<void>,
-  parent: AbortSignal,
-) {
+export function startHeartbeat(renew: () => Promise<void>, parent: AbortSignal) {
   const controller = new AbortController();
 
-  const signal = AbortSignal.any([
-    parent,
-    controller.signal,
-  ]);
+  const signal = AbortSignal.any([parent, controller.signal]);
 
   let pending: Promise<void> | undefined;
 
