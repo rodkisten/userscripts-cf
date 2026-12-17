@@ -15,7 +15,9 @@ import { inspectNext } from './inspector';
 import { DebugPanel } from './DebugPanel';
 import { debug, guarded, installDebug } from './debug';
 import { QuickAddPanel } from './QuickAddPanel';
-import { reconcileQuickAdd } from './quick-add';
+import { NativeSearch } from './native-search';
+import { ProfileLists } from './ProfileLists';
+import { QuickAddPortals } from './QuickAddPortals';
 import { installQuickRepost } from './quick-repost';
 import { loadSettings, useSettings, type Settings } from './settings';
 import tailwind from './generated.css';
@@ -45,6 +47,8 @@ function App({ initial }: { initial: Settings }) {
   const setTab = (value: ShellTab) => navigateShell({ tab: value });
   const [quick, setQuick] = bind('quick-add');
   const [recent, setRecent] = bind('recent-add');
+  const [profileLists, setProfileLists] = bind('profile-lists');
+  const [profileNative, setProfileNative] = bind('profile-list-native');
   const [handle, setHandle] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
@@ -87,16 +91,6 @@ function App({ initial }: { initial: Settings }) {
           if (!dialog.current?.open) dialog.current?.showModal();
         }),
       );
-      guarded('quick-add', () =>
-        reconcileQuickAdd(
-          quick,
-          (h) => {
-            setHandle(h);
-            if (!dialog.current?.open) dialog.current?.showModal();
-          },
-          recent,
-        ),
-      );
       guarded('discovery', () => hideDiscovery(discovery));
     };
     const observer = new MutationObserver((records) => {
@@ -113,6 +107,16 @@ function App({ initial }: { initial: Settings }) {
   }, [ads, grok, lists, discovery, manager, capture, timeline, copyEnabled, quick, recent]);
   return (
     <>
+      <QuickAddPortals
+        enabled={quick}
+        recent={recent}
+        open={(h) => {
+          setHandle(h);
+          if (!dialog.current?.open) dialog.current?.showModal();
+        }}
+      />
+      <NativeSearch enabled={search} />
+      <ProfileLists enabled={profileLists} native={profileNative} />
       <button
         className="launch"
         aria-label="X3 settings"
@@ -288,6 +292,18 @@ function App({ initial }: { initial: Settings }) {
                     onChange={setQuick}
                   />
                   <FeatureToggle
+                    title="Listas no perfil"
+                    description="Mostrar listas conhecidas no cache local"
+                    checked={profileLists}
+                    onChange={setProfileLists}
+                  />
+                  <FeatureToggle
+                    title="Abrir lista nativa"
+                    description="Desativado: abrir timeline de pesquisa"
+                    checked={profileNative}
+                    onChange={setProfileNative}
+                  />
+                  <FeatureToggle
                     title="Última lista"
                     description="Atalho de inclusão com um clique"
                     checked={recent}
@@ -331,6 +347,7 @@ function mountApp() {
     const css = document.createElement('style');
     css.textContent =
       tailwind +
+      `\n[data-x3-portal='quick-add']{display:inline-flex!important;align-items:center;flex:0 0 auto;vertical-align:middle;color:inherit}[data-x3-portal='quick-add']>span{display:inline-flex;align-items:center;gap:4px}[data-x3-portal='quick-add'] button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px;padding:0;border:1px solid #71767b66;border-radius:50%;background:transparent;color:inherit;cursor:pointer;flex-shrink:0}[data-x3-portal='quick-add'] button:hover{background:#71767b22}[data-x3-portal='quick-add'] button:focus-visible{outline:2px solid #1d9bf0;outline-offset:2px}[data-x3-portal='quick-add'] button:disabled{opacity:.5}[data-x3-portal='quick-add'] svg{display:block;width:20px;height:20px;flex:none}\n` +
       '\n' +
       '@scope (#x3-root) {' +
       debugCss +

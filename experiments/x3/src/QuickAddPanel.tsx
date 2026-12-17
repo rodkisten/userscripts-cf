@@ -1,10 +1,16 @@
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useState, useRef } from 'react';
-import { accountId, read, save, type List } from './list-cache';
+import { accountId, read, type List } from './list-cache';
+import { frecency } from './frecency';
+import { rememberMembership } from './profile-lists';
+import { confirmListUsage, readUsage, type UsageMap } from './frecency-store';
 import { ownedLists, resolveUser, addMember } from './list-api';
 
 export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: () => void }) {
   const [lists, setLists] = useState<List[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [usage, setUsage] = useState<UsageMap>({});
+  const [rankClock, setRankClock] = useState(0);
   const [recent, setRecent] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('Carregando listas…');
@@ -27,6 +33,8 @@ export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: ()
     setSelected([]);
     setCompleted([]);
     setRecent('');
+    setUsage({});
+    setRankClock(Date.now());
     setQuery('');
     setProgress({ done: 0, total: 0 });
     setBusy(true);
@@ -40,10 +48,12 @@ export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: ()
 
         const own = await ownedLists(signal);
         const last = await read('recent-list', '', account);
+        const history = await readUsage(account);
 
         if (c.signal.aborted || account !== accountId()) return;
 
         setLists(own);
+        setUsage(history);
         setRecent(own.some((l) => l.id === last) ? last : '');
         setStatus(own.length ? '' : 'Nenhuma lista própria confirmada');
       } catch (error) {
@@ -106,7 +116,8 @@ export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: ()
         setSelected((old) => old.filter((value) => value !== id));
         setProgress({ done, total: targets.length });
 
-        await save('recent-list', id, account);
+        await confirmListUsage(id, account);
+        await rememberMembership(account, handle, user, id);
         setRecent(id);
       }
 
@@ -120,13 +131,27 @@ export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: ()
   }
 
   const filtered = lists
-    .filter((l) => l.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .filter(
+      (l) =>
+        l.name.toLowerCase().includes(query.trim().toLowerCase()) || l.id.includes(query.trim()),
+    )
     .sort((a, b) => {
-      if (a.id === recent) return -1;
-      if (b.id === recent) return 1;
-      return a.name.localeCompare(b.name);
+      return (
+        frecency(usage[b.id], rankClock) - frecency(usage[a.id], rankClock) ||
+        (usage[b.id]?.lastUsed ?? 0) - (usage[a.id]?.lastUsed ?? 0) ||
+        a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base', numeric: true }) ||
+        a.id.localeCompare(b.id)
+      );
     });
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtual = useVirtualizer({
+    count: filtered.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 72,
+    overscan: 6,
+    getItemKey: (i) => filtered[i].id,
+  });
   const last = lists.find((l) => l.id === recent);
 
   return (
@@ -191,42 +216,55 @@ export function QuickAddPanel({ handle, onClose }: { handle: string; onClose: ()
         </div>
       )}
 
-      <div className="xthree:flex xthree:max-h-[45vh] xthree:flex-col xthree:gap-1 xthree:overflow-y-auto">
-        {filtered.map((l) => {
-          const done = completed.includes(l.id);
+      <div ref={scrollRef} className="xthree:max-h-[45vh] xthree:overflow-y-auto">
+        <div style={{ height: virtual.getTotalSize(), position: 'relative' }}>
+          {virtual.getVirtualItems().map((item) => {
+            const l = filtered[item.index];
+            const done = completed.includes(l.id);
 
-          return (
-            <label
-              key={l.id}
-              className="xthree:flex xthree:items-center xthree:justify-between xthree:gap-3 xthree:rounded-xl xthree:border xthree:border-current/10 xthree:p-3"
-            >
-              <span>
-                <strong>{l.name}</strong>
-                {done ? (
-                  <small>✓ Inclusão confirmada</small>
-                ) : l.id === recent ? (
-                  <small>Usada recentemente</small>
-                ) : null}
-              </span>
+            return (
+              <label
+                key={l.id}
+                ref={virtual.measureElement}
+                data-index={item.index}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${item.start}px)`,
+                }}
+                className="xthree:flex xthree:items-center xthree:justify-between xthree:gap-3 xthree:rounded-xl xthree:border xthree:border-current/10 xthree:p-3"
+              >
+                <span>
+                  <strong>{l.name}</strong>
+                  {done ? (
+                    <small>✓ Inclusão confirmada</small>
+                  ) : l.id === recent ? (
+                    <small>Usada recentemente</small>
+                  ) : (usage[l.id]?.count ?? 0) > 1 ? (
+                    <small>Usada {usage[l.id].count} vezes</small>
+                  ) : null}
+                </span>
 
-              <input
-                type="checkbox"
-                disabled={busy || done}
-                checked={done || selected.includes(l.id)}
-                onChange={(e) =>
-                  setSelected((old) =>
-                    e.target.checked
-                      ? [...new Set([...old, l.id])]
-                      : old.filter((id) => id !== l.id),
-                  )
-                }
-              />
-            </label>
-          );
-        })}
-
-        {!busy && !filtered.length && <small>Nenhuma lista encontrada.</small>}
+                <input
+                  type="checkbox"
+                  disabled={busy || done}
+                  checked={done || selected.includes(l.id)}
+                  onChange={(e) =>
+                    setSelected((old) =>
+                      e.target.checked
+                        ? [...new Set([...old, l.id])]
+                        : old.filter((id) => id !== l.id),
+                    )
+                  }
+                />
+              </label>
+            );
+          })}
+        </div>
       </div>
+      {!busy && !filtered.length && <small>Nenhuma lista encontrada.</small>}
 
       <button
         className="xthree:sticky xthree:bottom-0 xthree:rounded-full xthree:bg-[#1d9bf0] xthree:px-4 xthree:py-3 xthree:font-bold xthree:text-white xthree:disabled:opacity-50"
