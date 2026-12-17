@@ -5,10 +5,11 @@ import { accountId } from './list-cache';
 import { configureMosaico, mosaicoRequest } from './mosaico-client';
 import { syncMosaicoList } from './mosaico-sync';
 import { executeMosaicoCopy } from './mosaico-operations';
+import { isRecoverable, type Operation } from './mosaico-operation-protocol';
 import { exportMosaicoBackup, stageMosaicoBackup } from './mosaico-backup';
 
 type RemoteList = { id: string; name: string; member_count: number };
-type Operation = { id: string; status: string; payload: string };
+
 export function MosaicoPanel() {
   const secret = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
@@ -145,7 +146,7 @@ export function MosaicoPanel() {
           <small>
             {o.id} · {o.status}
           </small>
-          {o.status === 'pending' && (
+          {isRecoverable(o) && (
             <button
               className="native-action"
               disabled={busy}
@@ -156,7 +157,7 @@ export function MosaicoPanel() {
                 })
               }
             >
-              Executar cópia
+              {o.status === 'running' ? 'Retomar cópia' : 'Executar cópia'}
             </button>
           )}
         </div>

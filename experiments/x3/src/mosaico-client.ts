@@ -24,6 +24,7 @@ export async function mosaicoRequest<T>(
   method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: unknown,
+  lease?: string,
 ): Promise<T> {
   if (!/^\d+$/.test(account)) throw Error('Conta indisponível');
   if (!/^\/[a-zA-Z0-9_/?=&%-]+$/.test(path) || path.includes('..'))
@@ -37,7 +38,11 @@ export async function mosaicoRequest<T>(
       anonymous: true,
       timeout: 30000,
       redirect: 'error',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        ...(lease ? { 'X-Operation-Lease': lease } : {}),
+      },
       data: body === undefined ? undefined : JSON.stringify(body),
       onload: (response) => {
         if (response.finalUrl && !response.finalUrl.startsWith(BASE + '/')) {
