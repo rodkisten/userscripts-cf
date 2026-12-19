@@ -63,7 +63,7 @@ jobs:
           permission-issues: write
 
       - name: 📥 Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.head_ref || github.ref }}
@@ -139,14 +139,14 @@ jobs:
       - name: ♻️ Restore exact-source validation result
         id: validation_cache
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success' && steps.plan.outputs.full != 'true' && github.event_name != 'workflow_dispatch' && !contains(github.event.pull_request.title, '(test:') && !contains(github.event.pull_request.title, '(build:')
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .validation-cache/passed
           key: userscripts-validation-v4-${{ runner.os }}-node24-${{ hashFiles('src/**', 'tests/**', 'build/**', 'scripts/**', '.github/workflows/validate.yml', 'src/userscripts/**/manifest.js', 'build/userscript-manifests.mjs', 'labs/**', 'playground/**', 'public/**', 'migration/**', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json', 'vite.config.js', 'tsconfig.react.json') }}
 
       - name: Restore incremental TypeScript state
         if: steps.plan.outputs.run == 'true' && steps.install.outcome == 'success'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/typecheck
           key: ts-incremental-v1-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json') }}-${{ hashFiles('src/**', 'tests/**') }}
@@ -253,7 +253,7 @@ jobs:
 
       - name: 💾 Save successful exact-source validation
         if: steps.validation_cache.outputs.cache-hit != 'true' && steps.plan.outputs.run == 'true' && steps.plan.outputs.full != 'true' && github.event_name != 'workflow_dispatch' && success()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .validation-cache/passed
           key: ${{ steps.validation_cache.outputs.cache-primary-key }}
@@ -356,7 +356,7 @@ jobs:
       matrix:
         block: ${{ fromJSON(github.event_name == 'pull_request' && '["workflow-paths","ast-debt"]' || '["workflow-paths"]') }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: rodkisten/github/execute@main
@@ -414,7 +414,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Collect TypeScript diagnostics
         uses: rodkisten/github/execute@main
         with:
@@ -424,7 +424,7 @@ jobs:
           script: node scripts/typescript-diagnostics.mjs
       - name: Upload diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: typescript-errors
           path: artifacts/typescript-diagnostics/
@@ -440,7 +440,7 @@ jobs:
       changed: ${{ steps.paths.outputs.changed }}
       source_changed: ${{ steps.paths.outputs.source_changed }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: paths
@@ -470,7 +470,7 @@ jobs:
     if: always() && !cancelled() && ((github.event_name == 'workflow_dispatch' && (inputs.block == 'tests' || inputs.block == 'all')) || needs.ast-impact.outputs.changed == 'true' || needs.ast-impact.result == 'failure')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup and install dependencies
         uses: rodkisten/github/execute@main
         with:
@@ -554,7 +554,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: "📦 Reports"
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rod-ast-${{ github.run_id }}
           path: artifacts/
@@ -589,7 +589,7 @@ jobs:
           permission-pull-requests: write
 
       - name: 📥 Checkout exact source
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -643,7 +643,7 @@ jobs:
           echo "\`$(git rev-parse --short HEAD)\` now stores the reference metrics." >> "$GITHUB_STEP_SUMMARY"
 
       - name: 📤 Upload metrics
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bundle-metrics-${{ github.event.pull_request.number || github.run_id }}
           path: |
@@ -668,7 +668,7 @@ jobs:
           permission-issues: write
 
       - name: ✨ Postar ou Atualizar Comentário no PR
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
@@ -746,14 +746,14 @@ jobs:
         run: echo "GRAPH_DIR=$RUNNER_TEMP/dependency-graph" >> "$GITHUB_ENV"
 
       - name: 📥 Checkout HEAD
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: 🎨 Checkout shared Comment Kit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: rodkisten/github
           ref: a2c930218dd1ad68720326c0557e7da55b6f55e8
@@ -824,7 +824,7 @@ jobs:
             node scripts/dependency-graph.mjs analyze
 
       - name: 📦 Upload graph artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-graph
           path: |
