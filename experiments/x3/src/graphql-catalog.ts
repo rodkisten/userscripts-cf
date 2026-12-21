@@ -1,3 +1,5 @@
+export { OBSERVED_GRAPHQL_CONTRACTS } from './graphql-observed.generated';
+
 export const ARTICLE_FIELD_TOGGLES = {
   withArticleRichContentState: true,
   withArticlePlainText: false,
