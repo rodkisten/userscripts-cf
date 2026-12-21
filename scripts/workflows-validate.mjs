@@ -268,6 +268,8 @@ function analyzeWorkflowFile(absWorkflowPath, allRepoScripts, gitCtx) {
   const generated = new Set();
   let currentWorkingDir = null;
   let currentWorkingDirIndent = -1;
+  let jobDefaultWorkingDir = null;
+  let insideSteps = false;
 
   // Captura tokens que terminam com .js, .mjs, .cjs, .ts ou .tsx
   // Only inspect literal entrypoints passed to a script interpreter.
@@ -278,21 +280,39 @@ function analyzeWorkflowFile(absWorkflowPath, allRepoScripts, gitCtx) {
     const lineNum = i + 1;
     const indent = rawLine.match(/^\s*/)[0].length;
 
-    // Reseta working-directory se saiu do bloco do step/job
-    if (rawLine.trim().length > 0 && indent <= currentWorkingDirIndent) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('#')) continue;
+
+    // Job defaults survive the transition from defaults.run to steps.
+    // Per-step working-directory overrides apply only to that step.
+    if (indent === 2 && /^[A-Za-z_][A-Za-z0-9_-]*:$/.test(trimmed)) {
+      jobDefaultWorkingDir = null;
+      insideSteps = false;
+      currentWorkingDir = null;
+      currentWorkingDirIndent = -1;
+    }
+    if (indent === 4 && trimmed === 'steps:') insideSteps = true;
+    if (insideSteps && indent === 6 && trimmed.startsWith('- ')) {
+      currentWorkingDir = null;
+      currentWorkingDirIndent = -1;
+    }
+    if (
+      currentWorkingDirIndent >= 0 &&
+      indent < currentWorkingDirIndent &&
+      !trimmed.startsWith('- ')
+    ) {
       currentWorkingDir = null;
       currentWorkingDirIndent = -1;
     }
 
-    // Ignora comentários YAML
-    const trimmed = rawLine.trim();
-    if (trimmed.startsWith('#')) continue;
-
-    // Detecta working-directory no step ou defaults
     const wdMatch = trimmed.match(/^working-directory:\s*['"]?([^'"#\s]+)['"]?/);
     if (wdMatch) {
-      currentWorkingDir = wdMatch[1];
-      currentWorkingDirIndent = indent;
+      if (insideSteps) {
+        currentWorkingDir = wdMatch[1];
+        currentWorkingDirIndent = indent;
+      } else {
+        jobDefaultWorkingDir = wdMatch[1];
+      }
       continue;
     }
 
@@ -304,7 +324,7 @@ function analyzeWorkflowFile(absWorkflowPath, allRepoScripts, gitCtx) {
     if (/^(?:echo|printf)\s/.test(trimmed)) continue;
     // Track literal output paths produced earlier in this workflow.
     for (const output of rawLine.matchAll(/(?:^|\s)--out(?:=|\s+)["']?([\w./-]+\.(?:mjs|cjs|tsx|ts|js))(?=$|[\s"'])/g)) {
-      generated.add(path.resolve(repoRoot, currentWorkingDir || '.', output[1]));
+      generated.add(path.resolve(repoRoot, currentWorkingDir || jobDefaultWorkingDir || '.', output[1]));
     }
     fileRefRegex.lastIndex = 0;
     let match;
@@ -330,9 +350,7 @@ function analyzeWorkflowFile(absWorkflowPath, allRepoScripts, gitCtx) {
       }
 
       // Resolve o caminho considerando working-directory (se houver) ou a raiz do repositório
-      const baseDir = currentWorkingDir
-        ? path.resolve(repoRoot, currentWorkingDir)
-        : repoRoot;
+      const baseDir = path.resolve(repoRoot, currentWorkingDir || jobDefaultWorkingDir || '.');
 
       const resolvedAbs = path.resolve(baseDir, rawRef);
       const exists = fs.existsSync(resolvedAbs) && fs.statSync(resolvedAbs).isFile();
