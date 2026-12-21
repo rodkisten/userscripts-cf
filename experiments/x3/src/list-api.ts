@@ -3,6 +3,7 @@ import { parseRelayUsers } from './relay-users';
 import { parseRelayLists } from './relay-lists';
 import { RELAY_LIST_VARIABLES } from './graphql-catalog';
 import { isEnabledOperation, GQL_FEATURES } from './graphql-catalog';
+import { OBSERVED_GRAPHQL_CONTRACTS } from './graphql-observed.generated';
 import { observeOperation, resolveOperation, invalidateOperation } from './graphql-registry';
 import { debug } from './debug';
 import { accountId, type List, type Member } from './list-cache';
@@ -20,6 +21,25 @@ function* objects(root: unknown): Generator<Obj> {
   }
 }
 type Operation = { id: string; features: Record<string, boolean> };
+type PublishedContract = { queryId: string; features: readonly string[] };
+const publishedContracts = OBSERVED_GRAPHQL_CONTRACTS as Record<string, PublishedContract>;
+const invalidPublishedIds = new Set<string>();
+
+function publishedOperation(name: string, method: string): Operation | undefined {
+  // Persisted GET snapshots are fallbacks, never proof of a safe mutation.
+  if (method !== 'GET') return undefined;
+  const contract = publishedContracts[`${method}:${name}`];
+  if (!contract || invalidPublishedIds.has(`${name}:${contract.queryId}`)) return undefined;
+  return {
+    id: contract.queryId,
+    features: Object.fromEntries(
+      contract.features.map((key) => [
+        key,
+        (GQL_FEATURES as Record<string, boolean>)[key] ?? false,
+      ]),
+    ),
+  };
+}
 let cooldownUntil = 0;
 
 function assertRateLimit() {
@@ -131,6 +151,7 @@ async function request(name: string, variables: Obj, signal: AbortSignal, write 
   const account = accountId();
   if (!account) throw Error('Sessão indisponível');
   const observed = await resolveOperation(name, write ? 'POST' : 'GET');
+  const fromCatalog = publishedOperation(name, write ? 'POST' : 'GET');
 
   signal.throwIfAborted();
 
@@ -141,7 +162,7 @@ async function request(name: string, variables: Obj, signal: AbortSignal, write 
   let client = cachedClient;
 
   if (!client || (!observed && !client.ops.has(name))) {
-    const discovered = await bootstrap(observed ? undefined : name, signal);
+    const discovered = await bootstrap(observed || fromCatalog ? undefined : name, signal);
 
     signal.throwIfAborted();
 
@@ -161,7 +182,9 @@ async function request(name: string, variables: Obj, signal: AbortSignal, write 
 
   const op = observed
     ? { id: observed.queryId, features: observed.features }
-    : client.ops.get(name);
+    : fromCatalog
+      ? { ...fromCatalog, features: client.ops.get(name)?.features ?? fromCatalog.features }
+      : client.ops.get(name);
 
   if (!op) {
     cachedClient = undefined;
@@ -253,6 +276,7 @@ async function request(name: string, variables: Obj, signal: AbortSignal, write 
   if (!response.ok) {
     if ([400, 404, 410].includes(response.status)) {
       invalidateOperation(name, op.id);
+      invalidPublishedIds.add(name + ':' + op.id);
       cachedClient = undefined;
     }
     throw Error('X HTTP ' + response.status);
